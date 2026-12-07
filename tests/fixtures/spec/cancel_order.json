@@ -10,11 +10,11 @@
         "deal": 0,
         "order": 881402377,
         "position": 0,
-        "price": 0.0,
+        "price": 0,
         "retcode": 10009,
         "retcode_external": 0,
         "retcode_name": "TRADE_RETCODE_DONE",
-        "volume": 0.0
+        "volume": 0
       },
       "sent": {
         "action": "remove",
@@ -25,15 +25,15 @@
         "order": 881402377,
         "position": 0,
         "position_by": 0,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "",
-        "tp": 0.0,
+        "tp": 0,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "completed"
     }
@@ -52,15 +52,15 @@
         "order": 881402377,
         "position": 0,
         "position_by": 0,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "",
-        "tp": 0.0,
+        "tp": 0,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "pending"
     },
@@ -77,15 +77,15 @@
         "order": 881402377,
         "position": 0,
         "position_by": 0,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "",
-        "tp": 0.0,
+        "tp": 0,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "unknown"
     }
@@ -128,15 +128,15 @@
         "order": 881402377,
         "position": 0,
         "position_by": 0,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "",
-        "tp": 0.0,
+        "tp": 0,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "settlement": "evidence",
       "state": "not_executed"
@@ -169,11 +169,11 @@
         "deal": 0,
         "order": 0,
         "position": 0,
-        "price": 0.0,
+        "price": 0,
         "retcode": 10013,
         "retcode_external": 0,
         "retcode_name": "TRADE_RETCODE_INVALID",
-        "volume": 0.0
+        "volume": 0
       },
       "sent": {
         "action": "remove",
@@ -184,15 +184,15 @@
         "order": 881402377,
         "position": 0,
         "position_by": 0,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "",
-        "tp": 0.0,
+        "tp": 0,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "rejected"
     }
@@ -235,15 +235,15 @@
         "order": 881402377,
         "position": 0,
         "position_by": 0,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "",
-        "tp": 0.0,
+        "tp": 0,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "not_sent"
     }

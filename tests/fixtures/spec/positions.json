@@ -13,7 +13,7 @@
         "symbol": "EURUSD",
         "ticket": 881402311,
         "time_msc": 1794067801211,
-        "tp": 0.0,
+        "tp": 0,
         "type": "buy",
         "volume": 0.1
       }

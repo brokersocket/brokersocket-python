@@ -2,7 +2,7 @@
   "200": {
     "symbol": {
       "available": true,
-      "contract_size": 100000.0,
+      "contract_size": 100000,
       "currency_base": "EUR",
       "currency_margin": "EUR",
       "currency_profit": "USD",
@@ -36,10 +36,10 @@
       "point": 1e-05,
       "stops_level": 0,
       "tick_size": 1e-05,
-      "tick_value": 1.0,
+      "tick_value": 1,
       "trade_mode": 4,
       "trading": "full",
-      "volume_max": 500.0,
+      "volume_max": 500,
       "volume_min": 0.01,
       "volume_step": 0.01
     }

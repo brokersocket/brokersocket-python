@@ -6,10 +6,10 @@
         "magic": 0,
         "position": 0,
         "price_open": 1.075,
-        "sl": 0.0,
+        "sl": 0,
         "symbol": "EURUSD",
         "ticket": 881402377,
-        "tp": 0.0,
+        "tp": 0,
         "type": "buy_limit",
         "volume_current": 0.1,
         "volume_initial": 0.1

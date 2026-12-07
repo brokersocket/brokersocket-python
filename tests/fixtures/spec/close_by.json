@@ -25,15 +25,15 @@
         "order": 0,
         "position": 881402311,
         "position_by": 881402350,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
-        "tp": 0.0,
+        "tp": 0,
         "type": "close_by",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "completed"
     }
@@ -52,15 +52,15 @@
         "order": 0,
         "position": 881402311,
         "position_by": 881402350,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
-        "tp": 0.0,
+        "tp": 0,
         "type": "close_by",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "pending"
     },
@@ -77,15 +77,15 @@
         "order": 0,
         "position": 881402311,
         "position_by": 881402350,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
-        "tp": 0.0,
+        "tp": 0,
         "type": "close_by",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "unknown"
     }
@@ -128,15 +128,15 @@
         "order": 0,
         "position": 881402311,
         "position_by": 881402350,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
-        "tp": 0.0,
+        "tp": 0,
         "type": "close_by",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "settlement": "evidence",
       "state": "not_executed"
@@ -169,11 +169,11 @@
         "deal": 0,
         "order": 0,
         "position": 0,
-        "price": 0.0,
+        "price": 0,
         "retcode": 10013,
         "retcode_external": 0,
         "retcode_name": "TRADE_RETCODE_INVALID",
-        "volume": 0.0
+        "volume": 0
       },
       "sent": {
         "action": "close_by",
@@ -184,15 +184,15 @@
         "order": 0,
         "position": 881402311,
         "position_by": 881402350,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
-        "tp": 0.0,
+        "tp": 0,
         "type": "close_by",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "rejected"
     }
@@ -235,15 +235,15 @@
         "order": 0,
         "position": 881402311,
         "position_by": 881402350,
-        "price": 0.0,
-        "sl": 0.0,
-        "stoplimit": 0.0,
+        "price": 0,
+        "sl": 0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
-        "tp": 0.0,
+        "tp": 0,
         "type": "close_by",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "not_sent"
     }

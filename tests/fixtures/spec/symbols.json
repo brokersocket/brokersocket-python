@@ -3,7 +3,7 @@
     "symbols": [
       {
         "available": true,
-        "contract_size": 100000.0,
+        "contract_size": 100000,
         "currency_base": "EUR",
         "currency_margin": "EUR",
         "currency_profit": "USD",
@@ -13,7 +13,7 @@
         "name": "EURUSD",
         "path": "Forex\\EURUSD",
         "trading": "full",
-        "volume_max": 500.0,
+        "volume_max": 500,
         "volume_min": 0.01,
         "volume_step": 0.01
       }

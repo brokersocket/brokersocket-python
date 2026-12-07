@@ -19,12 +19,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -48,13 +48,13 @@
                   "connected": {
                     "summary": "Connected",
                     "value": {
-                      "balance": 10000.0,
+                      "balance": 10000,
                       "company": "FBS Markets Inc.",
                       "connected": true,
-                      "credit": 0.0,
+                      "credit": 0,
                       "currency": "USD",
                       "equity": 10012.4,
-                      "id": "acc_01m6tx3k9f2qw8r7bznd5yvh4c",
+                      "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
                       "kill_switch": {
                         "deviation": null,
                         "engaged": false,
@@ -174,12 +174,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -211,10 +211,10 @@
                         "magic": 0,
                         "position": 0,
                         "price_open": 1.075,
-                        "sl": 0.0,
+                        "sl": 0,
                         "symbol": "EURUSD",
                         "ticket": 881402377,
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy_limit",
                         "volume_current": 0.1,
                         "volume_initial": 0.1
@@ -404,11 +404,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -444,11 +444,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -472,11 +472,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -569,11 +569,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -636,11 +636,11 @@
                         "deal": 0,
                         "order": 0,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10016,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_INVALID_STOPS",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "deal",
@@ -651,11 +651,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -756,11 +756,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -800,12 +800,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -848,14 +848,14 @@
                     "value": {
                       "message": "The request passed the check.",
                       "result": {
-                        "balance": 10000.0,
+                        "balance": 10000,
                         "comment": "Done",
-                        "equity": 10000.0,
+                        "equity": 10000,
                         "margin": 108.41,
                         "margin_free": 9891.59,
                         "margin_level": 9224.24,
                         "passed": true,
-                        "profit": 0.0,
+                        "profit": 0,
                         "retcode": 0,
                         "retcode_name": "OK"
                       },
@@ -868,11 +868,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -1029,12 +1029,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -1092,11 +1092,11 @@
                         "deal": 0,
                         "order": 881402377,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10009,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_DONE",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "remove",
@@ -1107,15 +1107,15 @@
                         "order": 881402377,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "completed"
                     }
@@ -1147,15 +1147,15 @@
                         "order": 881402377,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "pending"
                     }
@@ -1175,15 +1175,15 @@
                         "order": 881402377,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "unknown"
                     }
@@ -1282,15 +1282,15 @@
                         "order": 881402377,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "settlement": "evidence",
                       "state": "not_executed"
@@ -1342,11 +1342,11 @@
                         "deal": 0,
                         "order": 0,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10013,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_INVALID",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "remove",
@@ -1357,15 +1357,15 @@
                         "order": 881402377,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "rejected"
                     }
@@ -1436,15 +1436,15 @@
                         "order": 881402377,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "not_sent"
                     }
@@ -1550,11 +1550,11 @@
                         "deal": 0,
                         "order": 881402377,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10009,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_DONE",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "modify",
@@ -1567,13 +1567,13 @@
                         "position_by": 0,
                         "price": 1.074,
                         "sl": 1.069,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "completed"
                     }
@@ -1607,13 +1607,13 @@
                         "position_by": 0,
                         "price": 1.074,
                         "sl": 1.069,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "pending"
                     }
@@ -1635,13 +1635,13 @@
                         "position_by": 0,
                         "price": 1.074,
                         "sl": 1.069,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "unknown"
                     }
@@ -1742,13 +1742,13 @@
                         "position_by": 0,
                         "price": 1.074,
                         "sl": 1.069,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "settlement": "evidence",
                       "state": "not_executed"
@@ -1800,11 +1800,11 @@
                         "deal": 0,
                         "order": 0,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10015,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_INVALID_PRICE",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "modify",
@@ -1817,13 +1817,13 @@
                         "position_by": 0,
                         "price": 1.074,
                         "sl": 1.069,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "rejected"
                     }
@@ -1922,13 +1922,13 @@
                         "position_by": 0,
                         "price": 1.074,
                         "sl": 1.069,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "not_sent"
                     }
@@ -1971,12 +1971,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -2015,7 +2015,7 @@
                         "symbol": "EURUSD",
                         "ticket": 881402311,
                         "time_msc": 1794067801211,
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "volume": 0.1
                       }
@@ -2137,12 +2137,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -2223,10 +2223,10 @@
                               "position": 881402311,
                               "position_by": 0,
                               "price": 1.0841,
-                              "sl": 0.0,
-                              "stoplimit": 0.0,
+                              "sl": 0,
+                              "stoplimit": 0,
                               "symbol": "EURUSD",
-                              "tp": 0.0,
+                              "tp": 0,
                               "type": "sell",
                               "type_filling": "ioc",
                               "type_time": "gtc",
@@ -2422,12 +2422,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -2499,11 +2499,11 @@
                         "deal": 0,
                         "order": 0,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10009,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_DONE",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "sltp",
@@ -2514,15 +2514,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "completed"
                     }
@@ -2554,15 +2554,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "pending"
                     }
@@ -2582,15 +2582,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "unknown"
                     }
@@ -2689,15 +2689,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "settlement": "evidence",
                       "state": "not_executed"
@@ -2749,11 +2749,11 @@
                         "deal": 0,
                         "order": 0,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10016,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_INVALID_STOPS",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "sltp",
@@ -2764,15 +2764,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "rejected"
                     }
@@ -2843,15 +2843,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
                         "tp": 1.09,
                         "type": "buy",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "not_sent"
                     }
@@ -2894,12 +2894,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -2986,11 +2986,11 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "sell",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -3026,11 +3026,11 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "sell",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -3054,11 +3054,11 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "sell",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -3161,11 +3161,11 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "sell",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -3228,11 +3228,11 @@
                         "deal": 0,
                         "order": 0,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10030,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_INVALID_FILL",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "deal",
@@ -3243,11 +3243,11 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "sell",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -3322,11 +3322,11 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 0,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "sell",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -3373,12 +3373,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -3464,15 +3464,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 881402350,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "close_by",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "completed"
                     }
@@ -3504,15 +3504,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 881402350,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "close_by",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "pending"
                     }
@@ -3532,15 +3532,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 881402350,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "close_by",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "unknown"
                     }
@@ -3639,15 +3639,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 881402350,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "close_by",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "settlement": "evidence",
                       "state": "not_executed"
@@ -3699,11 +3699,11 @@
                         "deal": 0,
                         "order": 0,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10013,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_INVALID",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "close_by",
@@ -3714,15 +3714,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 881402350,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "close_by",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "rejected"
                     }
@@ -3793,15 +3793,15 @@
                         "order": 0,
                         "position": 881402311,
                         "position_by": 881402350,
-                        "price": 0.0,
-                        "sl": 0.0,
-                        "stoplimit": 0.0,
+                        "price": 0,
+                        "sl": 0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "close_by",
                         "type_filling": "fok",
                         "type_time": "gtc",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "state": "not_sent"
                     }
@@ -3844,12 +3844,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -3909,11 +3909,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -3941,11 +3941,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -3974,11 +3974,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -4002,11 +4002,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -4028,11 +4028,11 @@
                         "deal": 0,
                         "order": 0,
                         "position": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "retcode": 10016,
                         "retcode_external": 0,
                         "retcode_name": "TRADE_RETCODE_INVALID_STOPS",
-                        "volume": 0.0
+                        "volume": 0
                       },
                       "sent": {
                         "action": "deal",
@@ -4043,11 +4043,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -4071,11 +4071,11 @@
                         "order": 0,
                         "position": 0,
                         "position_by": 0,
-                        "price": 0.0,
+                        "price": 0,
                         "sl": 1.079,
-                        "stoplimit": 0.0,
+                        "stoplimit": 0,
                         "symbol": "EURUSD",
-                        "tp": 0.0,
+                        "tp": 0,
                         "type": "buy",
                         "type_filling": "ioc",
                         "type_time": "gtc",
@@ -4193,12 +4193,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -4227,7 +4227,7 @@
                     "value": [
                       {
                         "available": true,
-                        "contract_size": 100000.0,
+                        "contract_size": 100000,
                         "currency_base": "EUR",
                         "currency_margin": "EUR",
                         "currency_profit": "USD",
@@ -4237,7 +4237,7 @@
                         "name": "EURUSD",
                         "path": "Forex\\EURUSD",
                         "trading": "full",
-                        "volume_max": 500.0,
+                        "volume_max": 500,
                         "volume_min": 0.01,
                         "volume_step": 0.01
                       }
@@ -4373,12 +4373,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -4415,7 +4415,7 @@
                     "summary": "EURUSD",
                     "value": {
                       "available": true,
-                      "contract_size": 100000.0,
+                      "contract_size": 100000,
                       "currency_base": "EUR",
                       "currency_margin": "EUR",
                       "currency_profit": "USD",
@@ -4446,13 +4446,13 @@
                         "tp",
                         "close_by"
                       ],
-                      "point": 1e-05,
+                      "point": 0.00001,
                       "stops_level": 0,
-                      "tick_size": 1e-05,
-                      "tick_value": 1.0,
+                      "tick_size": 0.00001,
+                      "tick_value": 1,
                       "trade_mode": 4,
                       "trading": "full",
-                      "volume_max": 500.0,
+                      "volume_max": 500,
                       "volume_min": 0.01,
                       "volume_step": 0.01
                     }
@@ -4587,12 +4587,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -4631,10 +4631,10 @@
                       "ask": 1.08412,
                       "bid": 1.0841,
                       "flags": 6,
-                      "last": 0.0,
+                      "last": 0,
                       "symbol": "EURUSD",
                       "time_msc": 1794067825114,
-                      "volume": 0.0
+                      "volume": 0
                     }
                   }
                 }
@@ -4774,12 +4774,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -5081,12 +5081,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -5143,14 +5143,14 @@
                         "comment": "",
                         "commission": -0.35,
                         "entry": "in",
-                        "fee": 0.0,
+                        "fee": 0,
                         "magic": 0,
                         "order": 881402311,
                         "position": 881402311,
                         "price": 1.08412,
-                        "profit": 0.0,
+                        "profit": 0,
                         "reason": "expert",
-                        "swap": 0.0,
+                        "swap": 0,
                         "symbol": "EURUSD",
                         "ticket": 771203455,
                         "time_msc": 1794067801211,
@@ -5161,14 +5161,14 @@
                         "comment": "[sl 1.07900]",
                         "commission": -0.35,
                         "entry": "out",
-                        "fee": 0.0,
+                        "fee": 0,
                         "magic": 0,
                         "order": 881402390,
                         "position": 881402311,
                         "price": 1.079,
                         "profit": -51.2,
                         "reason": "sl",
-                        "swap": 0.0,
+                        "swap": 0,
                         "symbol": "EURUSD",
                         "ticket": 771203498,
                         "time_msc": 1794071102540,
@@ -5333,12 +5333,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -5395,14 +5395,14 @@
                         "comment": "",
                         "magic": 0,
                         "position": 881402311,
-                        "price_open": 0.0,
+                        "price_open": 0,
                         "state": "filled",
                         "symbol": "EURUSD",
                         "ticket": 881402311,
                         "time_done_msc": 1794067801211,
                         "time_setup_msc": 1794067801150,
                         "type": "buy",
-                        "volume_current": 0.0,
+                        "volume_current": 0,
                         "volume_initial": 0.1
                       }
                     ]
@@ -5563,12 +5563,12 @@
         {
           "name": "account",
           "in": "path",
-          "description": "The account's id, `acc_` and 26 characters, as the dashboard shows it.",
+          "description": "The account's id, `acc_` and 32 hex characters, as the dashboard shows it.",
           "required": true,
           "schema": {
             "type": "string",
             "examples": [
-              "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+              "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
             ]
           }
         }
@@ -5769,10 +5769,10 @@
                               "position": 881402311,
                               "position_by": 0,
                               "price": 1.0841,
-                              "sl": 0.0,
-                              "stoplimit": 0.0,
+                              "sl": 0,
+                              "stoplimit": 0,
                               "symbol": "EURUSD",
-                              "tp": 0.0,
+                              "tp": 0,
                               "type": "sell",
                               "type_filling": "ioc",
                               "type_time": "gtc",

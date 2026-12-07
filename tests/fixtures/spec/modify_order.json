@@ -10,11 +10,11 @@
         "deal": 0,
         "order": 881402377,
         "position": 0,
-        "price": 0.0,
+        "price": 0,
         "retcode": 10009,
         "retcode_external": 0,
         "retcode_name": "TRADE_RETCODE_DONE",
-        "volume": 0.0
+        "volume": 0
       },
       "sent": {
         "action": "modify",
@@ -27,13 +27,13 @@
         "position_by": 0,
         "price": 1.074,
         "sl": 1.069,
-        "stoplimit": 0.0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
         "tp": 1.09,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "completed"
     }
@@ -54,13 +54,13 @@
         "position_by": 0,
         "price": 1.074,
         "sl": 1.069,
-        "stoplimit": 0.0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
         "tp": 1.09,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "pending"
     },
@@ -79,13 +79,13 @@
         "position_by": 0,
         "price": 1.074,
         "sl": 1.069,
-        "stoplimit": 0.0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
         "tp": 1.09,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "unknown"
     }
@@ -130,13 +130,13 @@
         "position_by": 0,
         "price": 1.074,
         "sl": 1.069,
-        "stoplimit": 0.0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
         "tp": 1.09,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "settlement": "evidence",
       "state": "not_executed"
@@ -169,11 +169,11 @@
         "deal": 0,
         "order": 0,
         "position": 0,
-        "price": 0.0,
+        "price": 0,
         "retcode": 10015,
         "retcode_external": 0,
         "retcode_name": "TRADE_RETCODE_INVALID_PRICE",
-        "volume": 0.0
+        "volume": 0
       },
       "sent": {
         "action": "modify",
@@ -186,13 +186,13 @@
         "position_by": 0,
         "price": 1.074,
         "sl": 1.069,
-        "stoplimit": 0.0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
         "tp": 1.09,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "rejected"
     }
@@ -247,13 +247,13 @@
         "position_by": 0,
         "price": 1.074,
         "sl": 1.069,
-        "stoplimit": 0.0,
+        "stoplimit": 0,
         "symbol": "EURUSD",
         "tp": 1.09,
         "type": "buy",
         "type_filling": "fok",
         "type_time": "gtc",
-        "volume": 0.0
+        "volume": 0
       },
       "state": "not_sent"
     }

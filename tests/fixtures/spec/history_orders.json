@@ -5,14 +5,14 @@
         "comment": "",
         "magic": 0,
         "position": 881402311,
-        "price_open": 0.0,
+        "price_open": 0,
         "state": "filled",
         "symbol": "EURUSD",
         "ticket": 881402311,
         "time_done_msc": 1794067801211,
         "time_setup_msc": 1794067801150,
         "type": "buy",
-        "volume_current": 0.0,
+        "volume_current": 0,
         "volume_initial": 0.1
       }
     ]

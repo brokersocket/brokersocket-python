@@ -1,13 +1,13 @@
 {
   "200": {
     "connected": {
-      "balance": 10000.0,
+      "balance": 10000,
       "company": "FBS Markets Inc.",
       "connected": true,
-      "credit": 0.0,
+      "credit": 0,
       "currency": "USD",
       "equity": 10012.4,
-      "id": "acc_01m6tx3k9f2qw8r7bznd5yvh4c",
+      "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
       "kill_switch": {
         "deviation": null,
         "engaged": false,

@@ -3,6 +3,10 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.1.1 (7 Dec 2026)
+
+- Added MetaTrader 5 / MT5 search keywords and updated package metadata and support contact. No code or API changes from `0.1.0`.
+
 ## 0.1.0
 
 The first release.

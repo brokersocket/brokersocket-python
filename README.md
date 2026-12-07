@@ -297,7 +297,7 @@ in an error message by this SDK.
 Versions follow semver and are 0.x for now: until 1.0, a minor release (0.2, 0.3) may change
 the API of this SDK, and the changelog says how. Report bugs in this SDK on
 [GitHub issues](https://github.com/brokersocket/brokersocket-python/issues). Questions about your account
-or billing go to [hello@brokersocket.com](mailto:hello@brokersocket.com).
+or billing go to [support@brokersocket.com](mailto:support@brokersocket.com).
 
 ## Licence
 

@@ -1,0 +1,100 @@
+{
+  "200": {
+    "bars": [
+      {
+        "close": 1.08412,
+        "high": 1.08455,
+        "low": 1.08372,
+        "open": 1.08391,
+        "real_volume": 0,
+        "spread": 2,
+        "tick_volume": 2814,
+        "time": 1794067200
+      },
+      {
+        "close": 1.08533,
+        "high": 1.08561,
+        "low": 1.08405,
+        "open": 1.08412,
+        "real_volume": 0,
+        "spread": 2,
+        "tick_volume": 1907,
+        "time": 1794070800
+      }
+    ]
+  },
+  "401": {
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    },
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    }
+  },
+  "404": {
+    "no_such_account": {
+      "error": "no_such_account",
+      "message": "There is no such account."
+    },
+    "no_such_symbol": {
+      "error": "no_such_symbol",
+      "message": "The broker has no symbol called XAUUSD.r."
+    }
+  },
+  "422": {
+    "history_limit": {
+      "error": "history_limit",
+      "message": "The range starts before the oldest bar the terminal keeps: the terminal keeps 100000 bars of M1."
+    },
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "price is required for pending orders"
+    }
+  },
+  "503": {
+    "account_not_connected": {
+      "error": "account_not_connected",
+      "message": "The account's terminal is not connected."
+    },
+    "bad_command": {
+      "error": "bad_command",
+      "message": "deviation, expiration, tickets and magic must not be negative"
+    },
+    "bridge_outdated": {
+      "error": "bridge_outdated",
+      "message": "The account's terminal runs bridge protocol v1; restart the account to update it."
+    },
+    "engine_busy": {
+      "error": "engine_busy",
+      "message": "The engine has too many calls in flight; try again."
+    },
+    "engine_unavailable": {
+      "error": "engine_unavailable",
+      "message": "The account's engine is not connected."
+    },
+    "history_syncing": {
+      "error": "history_syncing",
+      "message": "The terminal is still loading EURUSD's history from the broker; ask again in a second."
+    },
+    "symbol_unavailable": {
+      "error": "symbol_unavailable",
+      "message": "The terminal could not add XAUUSD.r to Market Watch, so it has no bars for it."
+    },
+    "terminal_error": {
+      "error": "terminal_error",
+      "message": "The account's terminal did not answer about the symbol."
+    }
+  },
+  "504": {
+    "engine_timeout": {
+      "error": "engine_timeout",
+      "message": "The account's engine did not answer in time."
+    },
+    "terminal_timeout": {
+      "error": "terminal_timeout",
+      "message": "The account's terminal did not answer in time."
+    }
+  }
+}

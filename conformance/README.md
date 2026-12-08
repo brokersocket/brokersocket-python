@@ -36,7 +36,8 @@ Each case scripts the answers to one SDK call. A test harness:
 
 - `return.trade_request`: the call returns a trade request with these fields (`kind` is the closed
   discriminator of the TypeScript SDK; the Python SDK checks `state` only). `idempotency_key` is always
-  set on the answer to a keyed call; the case names it only when the caller chose it.
+  set on the answer to a keyed call; the case names it only when the caller chose it. `retcode`,
+  `retcode_name`, `mt4_error`, `mt4_error_text` and `remainder_ticket` are fields of its `result`.
 - `return.json`: the call returns exactly this body. `return.json_has`: an object with these keys.
 - `raise.error`: the error's class, by its name in the SDK. `ArgumentError` means the language's own
   error for a bad argument (`ValueError` in Python, `TypeError` in TypeScript), raised before anything is

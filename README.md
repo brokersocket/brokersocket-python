@@ -1,7 +1,7 @@
 # brokersocket
 
-Python client for the Brokersocket API: trade MetaTrader 5 accounts hosted by Brokersocket from Linux,
-macOS or Windows.
+Python client for the Brokersocket API: trade MetaTrader 4 and 5 (MT4 and MT5) accounts hosted by
+Brokersocket from Linux, macOS or Windows.
 
 ## Why
 
@@ -12,6 +12,7 @@ terminal on your machine, and typed answers.
 | --- | --- | --- |
 | Runs on | Windows only (its wheels on PyPI are all `win_amd64`, checked 9 Nov 2026) | Linux, macOS, Windows |
 | Needs | An MT5 terminal running on the same machine | A Brokersocket account; the terminal is hosted |
+| Accounts | MT5 | MT5 and MT4, through the same calls |
 
 ## Install
 
@@ -26,8 +27,9 @@ Python 3.10 or later. Its dependency is [httpx](https://www.python-httpx.org).
 Make your workspace's API key on the dashboard's **API key** page, where your accounts' ids are
 listed too, and put the key in `BROKERSOCKET_API_KEY`. Use a demo account while you try things.
 
-Each symbol allows its own filling modes, and MT5 rejects an order with any other (retcode
-10030), so read them, and the smallest volume, from the symbol rather than assuming one:
+On MT5 each symbol allows its own filling modes, and MT5 rejects an order with any other (retcode
+10030), so read them, and the smallest volume, from the symbol rather than assuming one. MT4 has no
+filling modes (`filling_modes` is `[]`): leave `type_filling` out there.
 
 ```python
 from brokersocket import Brokersocket
@@ -35,16 +37,18 @@ from brokersocket import Brokersocket
 client = Brokersocket()  # reads BROKERSOCKET_API_KEY
 acct = client.account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
 
-print(acct.get()["balance"])
+account = acct.get()
+print(account["platform"], account["balance"])
 eurusd = acct.symbols.get("EURUSD")
-filling = eurusd["filling_modes"][0]  # one the symbol allows
 volume = eurusd["volume_min"]
+# MT5: a filling mode the symbol allows. MT4: None, which leaves type_filling out.
+filling = eurusd["filling_modes"][0] if account["platform"] == "mt5" else None
 
 order = acct.orders.place(symbol="EURUSD", type="buy", volume=volume, type_filling=filling)
 if order.outstanding:  # pending or unknown: it may still execute
     order = acct.requests.wait(order.id)
 
-if order.accepted and order.result["deal"]:  # MT5 took it and made a deal: filled
+if order.accepted and order.result["deal"]:  # the trade server took it and made a deal: filled
     print("filled:", order.result["deal"], "at", order.result["price"])
     # On a hedging account the position's ticket is the order's.
     position = order.result["position"] or order.result["order"]
@@ -76,7 +80,8 @@ if now is not None:
 ## Order outcomes
 
 Each trade call (`orders.place`, `orders.modify`, `orders.cancel`, `positions.close`,
-`positions.close_by`, `positions.set_levels`) is one MT5 trade request, sent once and recorded as
+`positions.close_by`, `positions.set_levels`) is one trade request to the account's terminal, sent
+once and recorded as
 a request (`req_...`). The call returns that request as a `TradeRequest`, **whatever its state**:
 a rejection is a result, not an exception. `acct.requests.get(id)` looks one up, and
 `acct.requests.wait(id, timeout=30)` looks it up until it is final or the time is up, then
@@ -126,8 +131,29 @@ has `result["order"]` set and `result["deal"]` 0.
 
 `raise_for_state()` raises `TradeNotAccepted` for `rejected`, `not_sent` and `not_executed`, for
 those who prefer exceptions. `orders.check(...)` is MT5's dry run of an order and sends nothing to
-the broker. A state this SDK doesn't know yet comes through as its string,
+the broker; it is MT5 only (an MT4 account raises `InvalidRequest`, code `not_supported_on_mt4`). A
+state this SDK doesn't know yet comes through as its string,
 neither accepted nor final. See [Errors and retcodes](https://docs.brokersocket.com/errors).
+
+## MT4 and MT5
+
+The calls are the same for MT5 and MT4 accounts, and `acct.get()["platform"]` says which an account
+is (`"mt5"` or `"mt4"`). Fields are MT5's, with readable values, on MT4 accounts too. Where MT4
+differs:
+
+- `type_filling` is optional on MT4 and ignored there (a symbol's `filling_modes` is `[]`). On MT5
+  it is required.
+- `orders.check`, stop-limit orders (`buy_stop_limit`, `sell_stop_limit`, `stoplimit`) and
+  `type_time` `"day"` or `"specified_day"` are MT5 only: an MT4 account raises `InvalidRequest`
+  with code `not_supported_on_mt4`, and nothing is sent.
+- `magic`, `deviation` and tickets go up to 2147483647, and `magic` from 2000000000 to 2147483647 is
+  kept by Brokersocket (`InvalidRequest`, code `magic_reserved`).
+- A trade's `result["retcode"]` is the MT5 retcode MT4's error maps to, and `result["mt4_error"]`
+  and `result["mt4_error_text"]` are MT4's own error.
+- A partial close gives the remaining volume a new ticket, `result["remainder_ticket"]`: use it for
+  the position from then on.
+- In `history.deals`, a closing deal's `ticket` and `order` are MT4's ticket + 4294967296; an
+  opening deal keeps MT4's own ticket, and `position` is the root ticket of the position's chain.
 
 ## Closing everything
 
@@ -218,7 +244,8 @@ def note(entry: dict[str, object]) -> None:
 
 
 eurusd = acct.symbols.get("EURUSD")
-filling, volume = eurusd["filling_modes"][0], eurusd["volume_min"]
+volume = eurusd["volume_min"]
+filling = eurusd["filling_modes"][0] if acct.get()["platform"] == "mt5" else None  # None on MT4
 key = brokersocket.new_key()
 note({"key": key, "symbol": "EURUSD", "volume": volume})  # saved before it is sent
 

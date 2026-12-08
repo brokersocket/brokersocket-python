@@ -1,29 +1,31 @@
 {
   "200": {
     "symbol": {
+      "name": "EURUSD",
       "available": true,
-      "contract_size": 100000,
-      "currency_base": "EUR",
-      "currency_margin": "EUR",
-      "currency_profit": "USD",
       "description": "Euro vs US Dollar",
       "digits": 5,
-      "execution": "market",
-      "execution_mode": 2,
-      "expiration_mode": 15,
-      "expirations": [
-        "gtc",
-        "day",
-        "specified",
-        "specified_day"
-      ],
+      "point": 1e-05,
+      "tick_size": 1e-05,
+      "tick_value": 1,
+      "contract_size": 100000,
+      "volume_min": 0.01,
+      "volume_max": 500,
+      "volume_step": 0.01,
+      "stops_level": 0,
+      "freeze_level": 0,
       "filling_mode": 2,
+      "trade_mode": 4,
+      "execution_mode": 2,
+      "order_mode": 127,
+      "expiration_mode": 15,
+      "currency_base": "EUR",
+      "currency_profit": "USD",
+      "currency_margin": "EUR",
       "filling_modes": [
         "ioc"
       ],
-      "freeze_level": 0,
-      "name": "EURUSD",
-      "order_mode": 127,
+      "execution": "market",
       "order_types": [
         "market",
         "limit",
@@ -33,15 +35,13 @@
         "tp",
         "close_by"
       ],
-      "point": 1e-05,
-      "stops_level": 0,
-      "tick_size": 1e-05,
-      "tick_value": 1,
-      "trade_mode": 4,
-      "trading": "full",
-      "volume_max": 500,
-      "volume_min": 0.01,
-      "volume_step": 0.01
+      "expirations": [
+        "gtc",
+        "day",
+        "specified",
+        "specified_day"
+      ],
+      "trading": "full"
     }
   },
   "401": {

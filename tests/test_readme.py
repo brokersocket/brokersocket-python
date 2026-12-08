@@ -23,8 +23,11 @@ EXAMPLES = re.findall(r"```python\n(.*?)```", (ROOT / "README.md").read_text(), 
 PREFIX = "/v1/accounts/acc_01m6tx3k9f2qw8r7bznd5yvh4c"
 
 
-def documented_answer(request: httpx.Request) -> httpx.Response:
-    """The first 200 or 202 example the document gives for the operation the request names."""
+def documented_answer(request: httpx.Request, platform: str) -> httpx.Response:
+    """The first 200 or 202 example the document gives for the operation the request names.
+
+    With platform "mt4", the account says so and its symbols have no filling modes, as on MT4.
+    """
     path = request.url.path.removeprefix(PREFIX) or "/"
     for operation in OPERATIONS:
         pattern = re.sub(r"\{[a-z_]+\}", "[^/]+", operation.path)
@@ -32,6 +35,10 @@ def documented_answer(request: httpx.Request) -> httpx.Response:
             examples: dict[str, Any] = json.loads((FIXTURES / f"{operation.id}.json").read_text())
             status = "200" if "200" in examples else "202"
             body = next(iter(examples[status].values()))
+            if platform == "mt4" and operation.id == "account":
+                body = {**body, "platform": "mt4"}
+            if platform == "mt4" and operation.id == "symbol":
+                body = {**body, "filling_modes": []}
             return httpx.Response(int(status), json=body)
     return httpx.Response(404, json={"error": "no_such_account", "message": "Not found."})
 
@@ -41,6 +48,7 @@ class FakeAPI:
         self.sent: list[httpx.Request] = []
         # When set, every trade call's answer is lost after the request was written.
         self.lose_trades = False
+        self.platform = "mt5"
 
 
 @pytest.fixture
@@ -55,7 +63,7 @@ def fake_api(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeAPI:
             pass
         if api.lose_trades and "Idempotency-Key" in request.headers:
             raise httpx.ReadError("connection reset")
-        return documented_answer(request)
+        return documented_answer(request, api.platform)
 
     async def handle_async(_: object, request: httpx.Request) -> httpx.Response:
         return handle(_, request)
@@ -79,6 +87,24 @@ def test_example_runs(source: str, fake_api: FakeAPI) -> None:
         exec(compile(source, "README.md", "exec"), {"__name__": "__main__"})
     assert fake_api.sent, "the example made no call"
     assert output.getvalue(), "the example printed nothing"
+
+
+TRADING = [example for example in EXAMPLES if "type_filling=filling" in example]
+
+
+@pytest.mark.parametrize("platform", ["mt5", "mt4"])
+@pytest.mark.parametrize("source", TRADING, ids=[f"trading-{i}" for i in range(len(TRADING))])
+def test_trading_examples_send_type_filling_only_on_mt5(
+    source: str, platform: str, fake_api: FakeAPI
+) -> None:
+    fake_api.platform = platform
+
+    with redirect_stdout(io.StringIO()):
+        exec(compile(source, "README.md", "exec"), {"__name__": "__main__"})
+
+    trades = [json.loads(request.content) for request in fake_api.sent if request.method == "POST"]
+    assert trades, "the example traded"
+    assert all(("type_filling" in body) == (platform == "mt5") for body in trades)
 
 
 JOURNAL = next(example for example in EXAMPLES if "orders.jsonl" in example)

@@ -200,6 +200,9 @@ class PendingOrderView(TypedDict):
     position: int
 
 
+Platform: TypeAlias = Literal["mt5", "mt4"] | str
+
+
 class PositionLevels(TypedDict):
     sl: float
     tp: float
@@ -296,6 +299,9 @@ class SymbolView(TypedDict):
     execution_mode: int
     order_mode: int
     expiration_mode: int
+    trade_allowed: NotRequired[bool | None]
+    swap_long: NotRequired[float | None]
+    swap_short: NotRequired[float | None]
     currency_base: str
     currency_profit: str
     currency_margin: str
@@ -386,6 +392,9 @@ class TradeResult(TypedDict):
     bid: float
     ask: float
     retcode_external: int
+    mt4_error: NotRequired[int | None]
+    mt4_error_text: NotRequired[str | None]
+    remainder_ticket: NotRequired[int | None]
 
 
 TypeTime: TypeAlias = Literal["gtc", "day", "specified", "specified_day"] | str
@@ -434,6 +443,7 @@ class AccountView(TypedDict):
     id: str
     login: int
     server: str
+    platform: Platform
     status: str
     connected: bool
     trade_allowed: NotRequired[bool | None]
@@ -468,7 +478,7 @@ class CloseAllPositions(TypedDict):
 
 class ClosePosition(TypedDict):
     volume: float
-    type_filling: FillingParam
+    type_filling: NotRequired[FillingParam | None]
     price: NotRequired[float | None]
     deviation: NotRequired[int | None]
     magic: NotRequired[int | None]
@@ -527,7 +537,7 @@ class PlaceOrder(TypedDict):
     symbol: str
     type: OrderTypeParam
     volume: float
-    type_filling: FillingParam
+    type_filling: NotRequired[FillingParam | None]
     price: NotRequired[float | None]
     stoplimit: NotRequired[float | None]
     sl: NotRequired[float | None]

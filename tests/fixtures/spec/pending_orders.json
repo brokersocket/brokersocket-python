@@ -2,17 +2,17 @@
   "200": {
     "orders": [
       {
-        "comment": "",
-        "magic": 0,
-        "position": 0,
+        "ticket": 881402377,
+        "symbol": "EURUSD",
+        "type": "buy_limit",
+        "volume_initial": 0.1,
+        "volume_current": 0.1,
         "price_open": 1.075,
         "sl": 0,
-        "symbol": "EURUSD",
-        "ticket": 881402377,
         "tp": 0,
-        "type": "buy_limit",
-        "volume_current": 0.1,
-        "volume_initial": 0.1
+        "magic": 0,
+        "comment": "",
+        "position": 0
       }
     ]
   },

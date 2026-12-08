@@ -1,4 +1,4 @@
-"""Python client for the Brokersocket API.
+"""Python client for the Brokersocket API: hosted MetaTrader 4 and 5 (MT4/MT5) accounts.
 
     from brokersocket import Brokersocket
 

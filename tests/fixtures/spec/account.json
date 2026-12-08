@@ -1,28 +1,29 @@
 {
   "200": {
     "connected": {
-      "balance": 10000,
-      "company": "FBS Markets Inc.",
-      "connected": true,
-      "credit": 0,
-      "currency": "USD",
-      "equity": 10012.4,
       "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
-      "kill_switch": {
-        "deviation": null,
-        "engaged": false,
-        "since": null
-      },
-      "leverage": 500,
       "login": 5058427372,
+      "server": "FBS-Demo",
+      "status": "connected",
+      "platform": "mt5",
+      "connected": true,
+      "trade_allowed": true,
+      "company": "FBS Markets Inc.",
+      "currency": "USD",
+      "leverage": 500,
+      "margin_mode": "hedging",
+      "trade_mode": "demo",
+      "balance": 10000,
+      "equity": 10012.4,
+      "credit": 0,
       "margin": 21.68,
       "margin_free": 9990.72,
-      "margin_mode": "hedging",
-      "server": "FBS-Demo",
       "server_time": 1794067825,
-      "status": "connected",
-      "trade_allowed": true,
-      "trade_mode": "demo"
+      "kill_switch": {
+        "engaged": false,
+        "since": null,
+        "deviation": null
+      }
     }
   },
   "401": {

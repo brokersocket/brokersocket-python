@@ -3,6 +3,34 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.2.0
+
+MT4 accounts. Brokersocket hosts MT4 accounts as well as MT5 ones, behind the same calls.
+
+### Added
+
+- `InvalidRequest` for the new 422 code `not_supported_on_mt4`: the account is MT4 and the call
+  needs MT5 (`orders.check`, a stop-limit order or price, or `type_time` "day" or
+  "specified_day"). It is never retried, on any kind of call.
+- Types for the MT4 fields: `platform` on the account (`"mt5"` or `"mt4"`, the new `Platform`
+  type), `mt4_error`, `mt4_error_text` and `remainder_ticket` on a trade result, and
+  `trade_allowed`, `swap_long` and `swap_short` on a symbol.
+- A README section on where MT4 differs from MT5.
+
+### Changed
+
+- `type_filling` is optional on `orders.place`, `orders.check` and `positions.close`, and left
+  out of the request when it is None. MT5 accounts still need it; MT4 accounts ignore it. Calls
+  that pass it work as before.
+- The README's quickstart and journal examples work on MT4 accounts: they pick a filling mode
+  only when the account's `platform` is `"mt5"`.
+- Package description and keywords name MT4.
+
+### Spec
+
+- Built from the API document snapshot, fingerprint `02c8e84aa5b9`. The `magic_reserved`,
+  `trade_rejected`, `not_executed` and `bad_command` descriptions now cover MT4.
+
 ## 0.1.1 (7 Dec 2026)
 
 - Added MetaTrader 5 / MT5 search keywords and updated package metadata and support contact. No code or API changes from `0.1.0`.

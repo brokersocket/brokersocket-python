@@ -1,9 +1,9 @@
 {
   "200": {
     "lifted": {
-      "deviation": null,
       "engaged": false,
-      "since": null
+      "since": null,
+      "deviation": null
     }
   },
   "401": {

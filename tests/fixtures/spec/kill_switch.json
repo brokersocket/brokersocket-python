@@ -1,14 +1,14 @@
 {
   "200": {
     "engaged": {
-      "deviation": 20,
       "engaged": true,
-      "since": 1794064225
+      "since": 1794064225,
+      "deviation": 20
     },
     "lifted": {
-      "deviation": null,
       "engaged": false,
-      "since": null
+      "since": null,
+      "deviation": null
     }
   },
   "401": {

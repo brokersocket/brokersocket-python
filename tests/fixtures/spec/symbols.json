@@ -2,20 +2,20 @@
   "200": {
     "symbols": [
       {
+        "name": "EURUSD",
+        "description": "Euro vs US Dollar",
+        "path": "Forex\\EURUSD",
         "available": true,
+        "digits": 5,
         "contract_size": 100000,
         "currency_base": "EUR",
-        "currency_margin": "EUR",
         "currency_profit": "USD",
-        "description": "Euro vs US Dollar",
-        "digits": 5,
-        "in_market_watch": true,
-        "name": "EURUSD",
-        "path": "Forex\\EURUSD",
+        "currency_margin": "EUR",
         "trading": "full",
-        "volume_max": 500,
         "volume_min": 0.01,
-        "volume_step": 0.01
+        "volume_max": 500,
+        "volume_step": 0.01,
+        "in_market_watch": true
       }
     ]
   },

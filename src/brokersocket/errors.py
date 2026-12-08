@@ -2,7 +2,8 @@
 
 An exception means there is no recorded request in hand: either nothing was sent, or the
 outcome is unknown and `OutcomeUnknown` carries the idempotency key to resolve it with. A trade
-that MT5 rejected, or that the terminal did not send, is returned as a `TradeRequest`, not raised.
+that the trade server rejected, or that the terminal did not send, is returned as a
+`TradeRequest`, not raised.
 """
 
 from __future__ import annotations
@@ -96,7 +97,11 @@ class NotFound(APIError):
 
 class InvalidRequest(APIError):
     """A field, query parameter or header was refused (422), or a path held a ticket that isn't a
-    whole number (400, with no body). Nothing was sent."""
+    whole number (400, with no body). Nothing was sent.
+
+    The 422 code `not_supported_on_mt4` means the account is MT4 and the call needs MT5: an
+    order check, a stop-limit order, or an expiry at the day's end.
+    """
 
 
 class RangeTooLarge(APIError):
@@ -241,6 +246,7 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "no_such_symbol": NotFound,
     "invalid_request": InvalidRequest,
     "magic_reserved": InvalidRequest,
+    "not_supported_on_mt4": InvalidRequest,
     "unsupported_media_type": InvalidRequest,
     "idempotency_key_reused": InvalidRequest,
     "history_limit": InvalidRequest,

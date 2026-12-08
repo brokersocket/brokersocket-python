@@ -278,7 +278,11 @@ class Account:
         self.kill_switch = KillSwitch(requester, account_id)
 
     def get(self, *, timeout: float | None = None, max_retries: int | None = None) -> AccountView:
-        """The account: its terminal's status, and figures from the terminal's last report."""
+        """The account: its terminal's status, and figures from the terminal's last report.
+
+        `platform` is "mt5" or "mt4": the calls are the same for both, and the ones MT4 can't do
+        raise InvalidRequest (not_supported_on_mt4) on an MT4 account.
+        """
         spec = safe("account", "GET", self.id, "/")
         return cast(AccountView, self._requester.call(spec, timeout, max_retries))
 
@@ -354,7 +358,7 @@ class Positions(_Resource):
         ticket: int,
         *,
         volume: float,
-        type_filling: FillingParam,
+        type_filling: FillingParam | None = None,
         price: float | None = None,
         deviation: int | None = None,
         magic: int | None = None,
@@ -363,7 +367,12 @@ class Positions(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> TradeRequest:
-        """Close all of a position, or part of it with a smaller volume."""
+        """Close all of a position, or part of it with a smaller volume.
+
+        `type_filling` is required on MT5 accounts and ignored on MT4 accounts: leave it out
+        there. On MT4 the remaining volume of a partial close gets a new ticket, in
+        `result["remainder_ticket"]`: use it for the position from then on.
+        """
         path = f"/positions/{ticket_segment(ticket)}/close"
         body = {
             "volume": volume,
@@ -406,7 +415,7 @@ class Orders(_Resource):
         symbol: str,
         type: OrderTypeParam,
         volume: float,
-        type_filling: FillingParam,
+        type_filling: FillingParam | None = None,
         price: float | None = None,
         stoplimit: float | None = None,
         sl: float | None = None,
@@ -420,7 +429,11 @@ class Orders(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> TradeRequest:
-        """Place a market or pending order: one MT5 trade request, sent once.
+        """Place a market or pending order: one trade request, sent once.
+
+        `type_filling` is required on MT5 accounts (one of the symbol's `filling_modes`) and
+        ignored on MT4 accounts: leave it out there. Stop-limit orders and `type_time` "day" or
+        "specified_day" are MT5 only: an MT4 account raises InvalidRequest (not_supported_on_mt4).
 
         The answer is the recorded request in whatever state it reached (read `state`). Every
         retry inside this call sends the same idempotency key; calling again is a new trade.
@@ -435,7 +448,7 @@ class Orders(_Resource):
         symbol: str,
         type: OrderTypeParam,
         volume: float,
-        type_filling: FillingParam,
+        type_filling: FillingParam | None = None,
         price: float | None = None,
         stoplimit: float | None = None,
         sl: float | None = None,
@@ -448,7 +461,10 @@ class Orders(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> CheckView:
-        """MT5's dry run of an order (OrderCheck): sends nothing to the broker."""
+        """MT5's dry run of an order (OrderCheck): sends nothing to the broker.
+
+        MT5 accounts only: an MT4 account raises InvalidRequest (not_supported_on_mt4).
+        """
         body = json_body(order_fields(locals()))
         spec = safe("check_order", "POST", self._account, "/orders/check", body=body)
         return cast(CheckView, self._requester.call(spec, timeout, max_retries))
@@ -467,7 +483,11 @@ class Orders(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> TradeRequest:
-        """Change a pending order's levels. MT5 replaces every level: give the ones you keep."""
+        """Change a pending order's levels. Every level is replaced: give the ones you keep.
+
+        `stoplimit` and `type_time` "day" or "specified_day" are MT5 only: an MT4 account raises
+        InvalidRequest (not_supported_on_mt4).
+        """
         path = f"/orders/{ticket_segment(ticket)}"
         body = {
             "price": price,

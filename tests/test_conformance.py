@@ -78,7 +78,7 @@ def sync_call(account: Account, case: Json) -> Any:
     call = case["call"]
     key = case.get("idempotency_key")
     body = SUITE["calls"][call].get("body", {})
-    if call == "place_order":
+    if call in ("place_order", "place_order_mt4"):
         return account.orders.place(**body, idempotency_key=key)
     if call == "cancel_order":
         return account.orders.cancel(ORDER_ID, idempotency_key=key)
@@ -107,7 +107,7 @@ async def async_call(account: AsyncAccount, case: Json) -> Any:
     call = case["call"]
     key = case.get("idempotency_key")
     body = SUITE["calls"][call].get("body", {})
-    if call == "place_order":
+    if call in ("place_order", "place_order_mt4"):
         return await account.orders.place(**body, idempotency_key=key)
     if call == "cancel_order":
         return await account.orders.cancel(ORDER_ID, idempotency_key=key)
@@ -231,6 +231,11 @@ def sent_key(transport: Transport) -> str | None:
     return transport.requests[0].headers.get("Idempotency-Key") if transport.requests else None
 
 
+# Fields an MT4 account's trade server answer adds to `result`; TradeRequest has no attribute
+# for them.
+MT4_RESULT_FIELDS = ("mt4_error", "mt4_error_text", "remainder_ticket")
+
+
 def check_return(case: Json, expected: Json, outcome: Any, transport: Transport) -> None:
     if "trade_request" in expected:
         fields = expected["trade_request"]
@@ -238,6 +243,9 @@ def check_return(case: Json, expected: Json, outcome: Any, transport: Transport)
         for name, value in fields.items():
             if name == "kind":
                 continue  # the TypeScript SDK's discriminator; Python checks `state`
+            if name in MT4_RESULT_FIELDS:
+                assert outcome.result[name] == value, name
+                continue
             assert getattr(outcome, name) == value, name
         keyed = SUITE["calls"][case["call"]]["keyed"]
         assert outcome.idempotency_key == (sent_key(transport) if keyed else None)

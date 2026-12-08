@@ -272,6 +272,34 @@ def test_fields_left_out_are_not_sent() -> None:
     assert sent.headers["Content-Type"] == "application/json"
 
 
+@pytest.mark.parametrize("flavour", ["sync", "async"])
+def test_type_filling_left_out_is_not_sent(flavour: str) -> None:
+    # MT4 accounts have no filling modes, so callers leave type_filling out.
+    check = {"sent": {}, "result": {"passed": True}, "message": "Ok."}
+    clients = scripted(completed(), respond(200, check), completed())
+    order = {"symbol": "EURUSD", "type": "buy", "volume": 0.1}
+
+    if flavour == "sync":
+        account = clients.sync().account(ACCOUNT)
+        account.orders.place(**order)
+        account.orders.check(**order)
+        account.positions.close(881402311, volume=0.1)
+    else:
+
+        async def calls() -> None:
+            account = clients.asyncio().account(ACCOUNT)
+            await account.orders.place(**order)
+            await account.orders.check(**order)
+            await account.positions.close(881402311, volume=0.1)
+
+        asyncio.run(calls())
+
+    placed, checked, closed = (json.loads(r.content) for r in clients.transport.requests)
+    assert placed == order
+    assert checked == order
+    assert closed == {"volume": 0.1}
+
+
 @pytest.mark.parametrize("ticket", [-1, True, 1.5, "881402311"])
 def test_a_ticket_must_be_a_whole_number(ticket: Any) -> None:
     clients = scripted()

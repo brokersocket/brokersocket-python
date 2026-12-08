@@ -112,6 +112,7 @@ SAFE_ERRORS = {
     "no_such_symbol": "NotFound",
     "invalid_request": "InvalidRequest",
     "magic_reserved": "InvalidRequest",
+    "not_supported_on_mt4": "InvalidRequest",
     "unsupported_media_type": "InvalidRequest",
     "idempotency_key_reused": "InvalidRequest",
     "history_limit": "InvalidRequest",

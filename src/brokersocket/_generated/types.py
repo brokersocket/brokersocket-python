@@ -200,7 +200,7 @@ class PendingOrderView(TypedDict):
     position: int
 
 
-Platform: TypeAlias = Literal["mt5", "mt4"] | str
+Platform: TypeAlias = Literal["mt5", "mt4", "ctrader"] | str
 
 
 class PositionLevels(TypedDict):
@@ -395,6 +395,10 @@ class TradeResult(TypedDict):
     mt4_error: NotRequired[int | None]
     mt4_error_text: NotRequired[str | None]
     remainder_ticket: NotRequired[int | None]
+    sl: NotRequired[float | None]
+    tp: NotRequired[float | None]
+    ctrader_error: NotRequired[str | None]
+    ctrader_error_text: NotRequired[str | None]
 
 
 TypeTime: TypeAlias = Literal["gtc", "day", "specified", "specified_day"] | str

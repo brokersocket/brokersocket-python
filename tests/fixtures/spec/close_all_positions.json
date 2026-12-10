@@ -85,6 +85,10 @@
     "invalid_request": {
       "error": "invalid_request",
       "message": "price is required for pending orders"
+    },
+    "not_supported_on_ctrader": {
+      "error": "not_supported_on_ctrader",
+      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
     }
   },
   "503": {

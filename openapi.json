@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Brokersocket trading API",
-    "description": "Hosted MetaTrader accounts (MT5 and MT4) behind an API. Every call is for one account, under `/v1/accounts/{account}`, with your workspace's API key in `Authorization: Bearer <key>`. One trade call is one trade request to the account's terminal, sent once: fields are MT5's `MqlTradeRequest` with readable values, on MT4 accounts too, and each field's `x-platform-note` says where MT4 differs.",
+    "description": "Hosted MetaTrader (MT5 and MT4) and cTrader accounts behind an API. Every call is for one account, under `/v1/accounts/{account}`, with your workspace's API key in `Authorization: Bearer <key>`. One trade call is one trade request to the account's terminal, sent once: fields are MT5's `MqlTradeRequest` with readable values, on MT4 and cTrader accounts too, and each field's `x-platform-note` says where MT4 or cTrader differs.",
     "license": {
       "name": ""
     },
@@ -170,7 +170,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -337,7 +338,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       },
       "post": {
@@ -345,13 +347,13 @@
           "Orders"
         ],
         "summary": "Place an order",
-        "description": "Sends one trade request (MT5's `TRADE_ACTION_DEAL` for `buy` and `sell`, `TRADE_ACTION_PENDING` for the rest) to the account's terminal, with the stop loss and take profit in the same request, and waits up to 5 seconds for the trade server's answer. The request goes as you send it: nothing is split, retried, rounded or adjusted.",
+        "description": "Sends one trade request (MT5's `TRADE_ACTION_DEAL` for `buy` and `sell`, `TRADE_ACTION_PENDING` for the rest) to the account's broker, with the stop loss and take profit in the same request, and waits up to 5 seconds for the trade server's answer. The request goes as you send it: nothing is split, retried, rounded or adjusted.",
         "operationId": "place_order",
         "parameters": [
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:` (Brokersocket's own\nrequests use that). A request with a key the account has used before (while that request is\nkept: until 7 days after it settled) is not sent: the first request's answer comes back\ninstead, as it stands now.",
+            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:`\n(Brokersocket's own requests use that). A request with a key the account has used before\n(while that request is kept: until 7 days after it settled) is not sent: the first\nrequest's answer comes back instead, as it stands now.",
             "required": false,
             "schema": {
               "type": "string",
@@ -611,7 +613,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `magic_reserved`: `magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5, and 2000000000 to 2147483647 on MT4. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `magic_reserved`: `magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -626,10 +628,17 @@
                     }
                   },
                   "magic_reserved": {
-                    "summary": "`magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5, and 2000000000 to 2147483647 on MT4. Nothing was sent.",
+                    "summary": "`magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.",
                     "value": {
                       "error": "magic_reserved",
-                      "message": "magic from 4503599627370496 to 9007199254740991 is reserved for Brokersocket's TradingView hooks; use a smaller number"
+                      "message": "magic from 4503599627370496 to 9007199254740991 is reserved for Brokersocket's own orders; use a smaller number"
+                    }
+                  },
+                  "not_supported_on_ctrader": {
+                    "summary": "The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.",
+                    "value": {
+                      "error": "not_supported_on_ctrader",
+                      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
                     }
                   },
                   "not_supported_on_mt4": {
@@ -640,7 +649,7 @@
                     }
                   },
                   "trade_rejected": {
-                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
                     "value": {
                       "request": "req_5f0c2a9e41d7b3a8c6e2f190",
                       "state": "rejected",
@@ -811,7 +820,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -835,7 +845,7 @@
           "Orders"
         ],
         "summary": "Check an order",
-        "description": "MT5's `OrderCheck`: whether the order would pass, and the margin it would take. Nothing is sent to the trade server. Takes the same body as Place an order. MT5 accounts only: MT4 accounts answer 422 `not_supported_on_mt4`.",
+        "description": "MT5's `OrderCheck`: whether the order would pass, and the margin it would take. Nothing is sent to the trade server. Takes the same body as Place an order. MT4 accounts answer 422 `not_supported_on_mt4`, and cTrader accounts 422 `not_supported_on_ctrader`.",
         "operationId": "check_order",
         "requestBody": {
           "content": {
@@ -950,7 +960,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.",
             "content": {
               "application/json": {
                 "schema": {
@@ -962,6 +972,13 @@
                     "value": {
                       "error": "invalid_request",
                       "message": "price is required for pending orders"
+                    }
+                  },
+                  "not_supported_on_ctrader": {
+                    "summary": "The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.",
+                    "value": {
+                      "error": "not_supported_on_ctrader",
+                      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
                     }
                   },
                   "not_supported_on_mt4": {
@@ -1092,7 +1109,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:` (Brokersocket's own\nrequests use that). A request with a key the account has used before (while that request is\nkept: until 7 days after it settled) is not sent: the first request's answer comes back\ninstead, as it stands now.",
+            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:`\n(Brokersocket's own requests use that). A request with a key the account has used before\n(while that request is kept: until 7 days after it settled) is not sent: the first\nrequest's answer comes back instead, as it stands now.",
             "required": false,
             "schema": {
               "type": "string",
@@ -1345,7 +1362,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1360,7 +1377,7 @@
                     }
                   },
                   "trade_rejected": {
-                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
                     "value": {
                       "request": "req_5f0c2a9e41d7b3a8c6e2f190",
                       "state": "rejected",
@@ -1512,7 +1529,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       },
       "patch": {
@@ -1538,7 +1556,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:` (Brokersocket's own\nrequests use that). A request with a key the account has used before (while that request is\nkept: until 7 days after it settled) is not sent: the first request's answer comes back\ninstead, as it stands now.",
+            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:`\n(Brokersocket's own requests use that). A request with a key the account has used before\n(while that request is kept: until 7 days after it settled) is not sent: the first\nrequest's answer comes back instead, as it stands now.",
             "required": false,
             "schema": {
               "type": "string",
@@ -1807,7 +1825,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1821,6 +1839,13 @@
                       "message": "price is required for pending orders"
                     }
                   },
+                  "not_supported_on_ctrader": {
+                    "summary": "The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.",
+                    "value": {
+                      "error": "not_supported_on_ctrader",
+                      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
+                    }
+                  },
                   "not_supported_on_mt4": {
                     "summary": "The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.",
                     "value": {
@@ -1829,7 +1854,7 @@
                     }
                   },
                   "trade_rejected": {
-                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
                     "value": {
                       "request": "req_5f0c2a9e41d7b3a8c6e2f190",
                       "state": "rejected",
@@ -2007,7 +2032,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -2177,7 +2203,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -2207,7 +2234,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:` (Brokersocket's own\nrequests use that). A request with a key the account has used before (while that request is\nkept: until 7 days after it settled) is not sent: the first request's answer comes back\ninstead, as it stands now.",
+            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:`\n(Brokersocket's own requests use that). A request with a key the account has used before\n(while that request is kept: until 7 days after it settled) is not sent: the first\nrequest's answer comes back instead, as it stands now.",
             "required": false,
             "schema": {
               "type": "string",
@@ -2379,7 +2406,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `idempotency_key_reused`: The `Idempotency-Key` was used before for a close-all with other filters. Nothing was sent: send the same filters, or use a new key.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `idempotency_key_reused`: The `Idempotency-Key` was used before for a close-all with other filters. Nothing was sent: send the same filters, or use a new key.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2398,6 +2425,13 @@
                     "value": {
                       "error": "invalid_request",
                       "message": "price is required for pending orders"
+                    }
+                  },
+                  "not_supported_on_ctrader": {
+                    "summary": "The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.",
+                    "value": {
+                      "error": "not_supported_on_ctrader",
+                      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
                     }
                   }
                 }
@@ -2466,7 +2500,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -2508,7 +2543,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:` (Brokersocket's own\nrequests use that). A request with a key the account has used before (while that request is\nkept: until 7 days after it settled) is not sent: the first request's answer comes back\ninstead, as it stands now.",
+            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:`\n(Brokersocket's own requests use that). A request with a key the account has used before\n(while that request is kept: until 7 days after it settled) is not sent: the first\nrequest's answer comes back instead, as it stands now.",
             "required": false,
             "schema": {
               "type": "string",
@@ -2775,7 +2810,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2790,7 +2825,7 @@
                     }
                   },
                   "trade_rejected": {
-                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
                     "value": {
                       "request": "req_5f0c2a9e41d7b3a8c6e2f190",
                       "state": "rejected",
@@ -2942,7 +2977,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -2984,7 +3020,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:` (Brokersocket's own\nrequests use that). A request with a key the account has used before (while that request is\nkept: until 7 days after it settled) is not sent: the first request's answer comes back\ninstead, as it stands now.",
+            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:`\n(Brokersocket's own requests use that). A request with a key the account has used before\n(while that request is kept: until 7 days after it settled) is not sent: the first\nrequest's answer comes back instead, as it stands now.",
             "required": false,
             "schema": {
               "type": "string",
@@ -3251,7 +3287,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `magic_reserved`: `magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5, and 2000000000 to 2147483647 on MT4. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `magic_reserved`: `magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3266,14 +3302,21 @@
                     }
                   },
                   "magic_reserved": {
-                    "summary": "`magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5, and 2000000000 to 2147483647 on MT4. Nothing was sent.",
+                    "summary": "`magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.",
                     "value": {
                       "error": "magic_reserved",
-                      "message": "magic from 4503599627370496 to 9007199254740991 is reserved for Brokersocket's TradingView hooks; use a smaller number"
+                      "message": "magic from 4503599627370496 to 9007199254740991 is reserved for Brokersocket's own orders; use a smaller number"
+                    }
+                  },
+                  "not_supported_on_ctrader": {
+                    "summary": "The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.",
+                    "value": {
+                      "error": "not_supported_on_ctrader",
+                      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
                     }
                   },
                   "trade_rejected": {
-                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
                     "value": {
                       "request": "req_5f0c2a9e41d7b3a8c6e2f190",
                       "state": "rejected",
@@ -3425,7 +3468,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -3449,7 +3493,7 @@
           "Positions"
         ],
         "summary": "Close by an opposite position",
-        "description": "Closes a position against an opposite position on the same symbol (`TRADE_ACTION_CLOSE_BY`).",
+        "description": "Closes a position against an opposite position on the same symbol (`TRADE_ACTION_CLOSE_BY`). cTrader accounts answer 422 `not_supported_on_ctrader`.",
         "operationId": "close_by",
         "parameters": [
           {
@@ -3467,7 +3511,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:` (Brokersocket's own\nrequests use that). A request with a key the account has used before (while that request is\nkept: until 7 days after it settled) is not sent: the first request's answer comes back\ninstead, as it stands now.",
+            "description": "Your own key for this request, 1 to 128 characters, not starting with `hk:`\n(Brokersocket's own requests use that). A request with a key the account has used before\n(while that request is kept: until 7 days after it settled) is not sent: the first\nrequest's answer comes back instead, as it stands now.",
             "required": false,
             "schema": {
               "type": "string",
@@ -3733,7 +3777,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3747,8 +3791,15 @@
                       "message": "price is required for pending orders"
                     }
                   },
+                  "not_supported_on_ctrader": {
+                    "summary": "The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.",
+                    "value": {
+                      "error": "not_supported_on_ctrader",
+                      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
+                    }
+                  },
                   "trade_rejected": {
-                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+                    "summary": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
                     "value": {
                       "request": "req_5f0c2a9e41d7b3a8c6e2f190",
                       "state": "rejected",
@@ -4253,7 +4304,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -4437,7 +4489,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -4491,8 +4544,8 @@
                       "available": true,
                       "description": "Euro vs US Dollar",
                       "digits": 5,
-                      "point": 0.00001,
-                      "tick_size": 0.00001,
+                      "point": 1e-05,
+                      "tick_size": 1e-05,
                       "tick_value": 1,
                       "contract_size": 100000,
                       "volume_min": 0.01,
@@ -4655,7 +4708,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -4846,7 +4900,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -5157,7 +5212,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -5413,7 +5469,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -5647,7 +5704,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     },
@@ -5795,7 +5853,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       },
       "post": {
@@ -6021,7 +6080,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       },
       "delete": {
@@ -6164,7 +6224,8 @@
         },
         "x-platforms": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       }
     }
@@ -6191,7 +6252,7 @@
           "login": {
             "type": "integer",
             "format": "int64",
-            "description": "The broker account login (MT5 or MT4).",
+            "description": "The broker account login (MT5 or MT4), or the cTrader account's trader login.",
             "minimum": 0
           },
           "server": {
@@ -6200,7 +6261,7 @@
           },
           "platform": {
             "$ref": "#/components/schemas/Platform",
-            "description": "The terminal the account runs in: `mt5` or `mt4`. Some trade shapes are MT5 only: see each\noperation's `x-platforms`."
+            "description": "The platform the account runs on: `mt5`, `mt4` or `ctrader`. Some trade shapes are MT5 only:\nsee each operation's `x-platforms`."
           },
           "status": {
             "type": "string",
@@ -6636,7 +6697,7 @@
             ],
             "description": "How the closing deals may fill. Left out, each takes the first mode its symbol allows (FOK,\nIOC, else return, as MT5's `CTrade` picks).",
             "x-mt5": "type_filling",
-            "x-platform-note": "Optional on both; MT4 ignores it."
+            "x-platform-note": "Optional on every platform; MT4 ignores it, and cTrader refuses return and boc."
           }
         },
         "additionalProperties": false
@@ -6681,9 +6742,9 @@
                 "type": "null"
               }
             ],
-            "description": "How the closing deal may fill. Required on MT5: each symbol allows its own modes (its\n`filling_modes`). Optional and ignored on MT4, which has no filling mode in a trade request.",
+            "description": "How the closing deal may fill. On MT5 each symbol allows its own modes (its `filling_modes`).",
             "x-mt5": "type_filling",
-            "x-platform-note": "Required on MT5. Optional on MT4, which ignores it."
+            "x-platform-note": "Required on MT5. Optional on MT4, which ignores it. Optional on cTrader (ioc if left out), which refuses return and boc."
           },
           "price": {
             "type": [
@@ -6711,10 +6772,10 @@
               "null"
             ],
             "format": "int64",
-            "description": "Your own number, kept on the closing deal. On MT4 accounts it is at most 2147483647,\nand 2000000000 to 2147483647 is reserved for Brokersocket's hooks.",
+            "description": "Your own number, kept on the closing deal.",
             "minimum": 0,
             "x-mt5": "magic",
-            "x-platform-note": "MT4: at most 2147483647; 2000000000 and above is reserved."
+            "x-platform-note": "MT4: at most 2147483647; 2000000000 and above is reserved for Brokersocket's hooks."
           },
           "comment": {
             "type": [
@@ -7250,9 +7311,9 @@
                 "$ref": "#/components/schemas/TypeTime"
               }
             ],
-            "description": "How long the order lasts. `day` and `specified_day` are MT5 only.",
+            "description": "How long the order lasts.",
             "x-mt5": "type_time",
-            "x-platform-note": "day and specified_day are MT5 only."
+            "x-platform-note": "day and specified_day are MT5 only. cTrader cannot make a specified order gtc: cancel it and place it again."
           },
           "stoplimit": {
             "type": [
@@ -7393,7 +7454,7 @@
                 "$ref": "#/components/schemas/OrderType"
               }
             ],
-            "description": "What to send. `buy` and `sell` fill now; the others wait at `price`. `close_by` is refused here:\nuse Close by. `buy_stop_limit` and `sell_stop_limit` are MT5 only.",
+            "description": "What to send. `buy` and `sell` fill now; the others wait at `price`. `close_by` is refused here:\nuse Close by.",
             "x-mt5": "type",
             "x-platform-note": "buy_stop_limit and sell_stop_limit are MT5 only."
           },
@@ -7412,9 +7473,9 @@
                 "type": "null"
               }
             ],
-            "description": "How the order may fill. Required on MT5: each symbol allows its own modes (its\n`filling_modes`). Optional and ignored on MT4, which has no filling mode in a trade request.",
+            "description": "How the order may fill. On MT5 each symbol allows its own modes (its `filling_modes`).",
             "x-mt5": "type_filling",
-            "x-platform-note": "Required on MT5. Optional on MT4, which ignores it."
+            "x-platform-note": "Required on MT5. Optional on MT4, which ignores it. Optional on cTrader (ioc if left out): a market order refuses return and boc, and a pending order ignores it."
           },
           "price": {
             "type": [
@@ -7444,7 +7505,8 @@
             ],
             "format": "double",
             "description": "Stop loss price, set in the same request. 0 or left out: none.",
-            "x-mt5": "sl"
+            "x-mt5": "sl",
+            "x-platform-note": "cTrader: on a market order, set at the same distance from the fill price as from the requested price. The result does not carry it: read the position for the level set."
           },
           "tp": {
             "type": [
@@ -7453,7 +7515,8 @@
             ],
             "format": "double",
             "description": "Take profit price, set in the same request. 0 or left out: none.",
-            "x-mt5": "tp"
+            "x-mt5": "tp",
+            "x-platform-note": "cTrader: on a market order, set at the same distance from the fill price as from the requested price. The result does not carry it: read the position for the level set."
           },
           "deviation": {
             "type": [
@@ -7475,7 +7538,7 @@
                 "type": "null"
               }
             ],
-            "description": "How long a pending order lasts. `gtc` if left out. `day` and `specified_day` are MT5 only.",
+            "description": "How long a pending order lasts. `gtc` if left out.",
             "x-mt5": "type_time",
             "x-platform-note": "day and specified_day are MT5 only."
           },
@@ -7494,10 +7557,10 @@
               "null"
             ],
             "format": "int64",
-            "description": "Your own number for the order, kept on the order, its deals and its position. On MT4\naccounts it is at most 2147483647, and 2000000000 to 2147483647 is reserved for Brokersocket's\nhooks.",
+            "description": "Your own number for the order, kept on the order, its deals and its position.",
             "minimum": 0,
             "x-mt5": "magic",
-            "x-platform-note": "MT4: at most 2147483647; 2000000000 and above is reserved."
+            "x-platform-note": "MT4: at most 2147483647; 2000000000 and above is reserved for Brokersocket's hooks."
           },
           "comment": {
             "type": [
@@ -7513,10 +7576,11 @@
       },
       "Platform": {
         "type": "string",
-        "description": "The terminal the account runs in: `mt5` or `mt4`.",
+        "description": "The platform the account runs on: `mt5`, `mt4` or `ctrader`.",
         "enum": [
           "mt5",
-          "mt4"
+          "mt4",
+          "ctrader"
         ]
       },
       "PositionLevels": {
@@ -7729,7 +7793,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/RequestResult",
-                "description": "The trade result (MT5's `MqlTradeResult`, on MT4 accounts too) once the terminal answered; why\nit was not sent once `not_sent` or `not_executed`; who settled it and why, when the account's\nowner did; otherwise null."
+                "description": "The trade result (MT5's `MqlTradeResult`, on MT4 and cTrader accounts too) once the terminal answered; why\nit was not sent once `not_sent` or `not_executed`; who settled it and why, when the account's\nowner did; otherwise null."
               },
               {
                 "type": "null"
@@ -8413,7 +8477,7 @@
       },
       "TradeResult": {
         "type": "object",
-        "description": "MT5's `MqlTradeResult`, as the trade server (or the terminal, refusing to send) answered. MT4 accounts\nanswer in the same shape, with MT4's own error in `mt4_error`.",
+        "description": "MT5's `MqlTradeResult`, as the trade server (or the terminal, refusing to send) answered. MT4 accounts\nanswer in the same shape, with MT4's own error in `mt4_error`, and cTrader accounts too, with\ncTrader's error in `ctrader_error`.",
         "required": [
           "retcode",
           "retcode_name",
@@ -8569,6 +8633,48 @@
             "minimum": 0,
             "x-platforms": [
               "mt4"
+            ]
+          },
+          "sl": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "cTrader accounts only, on pending order, modify, remove (0) and set-stops (sltp) results: the\nstop loss the pending order or position has after the request, 0 for none. Absent on market\norders and closes: cTrader attaches a market order's stops after the fill, so read the\nposition (`GET /positions`) for the levels set.",
+            "x-platforms": [
+              "ctrader"
+            ]
+          },
+          "tp": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "cTrader accounts only, on pending order, modify, remove (0) and set-stops (sltp) results: the\ntake profit the pending order or position has after the request, 0 for none. Absent on market\norders and closes: cTrader attaches a market order's stops after the fill, so read the\nposition (`GET /positions`) for the levels set.",
+            "x-platforms": [
+              "ctrader"
+            ]
+          },
+          "ctrader_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "cTrader accounts only, when cTrader refused the request: its error code (a ProtoOA error code,\nsuch as `MARKET_CLOSED`). `retcode` is the MT5 code it maps to.",
+            "x-platforms": [
+              "ctrader"
+            ]
+          },
+          "ctrader_error_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "cTrader accounts only: cTrader's description of `ctrader_error`.",
+            "x-platforms": [
+              "ctrader"
             ]
           }
         }
@@ -8903,6 +9009,12 @@
         "from": "engine"
       },
       {
+        "code": "not_supported_on_ctrader",
+        "status": 422,
+        "meaning": "The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, `return` or `boc` filling on a market order or close, or taking the expiry off a pending order. Nothing was sent.",
+        "from": "engine"
+      },
+      {
         "code": "unsupported_media_type",
         "status": 415,
         "meaning": "A body was sent without `Content-Type: application/json` (parameters such as `; charset=utf-8` are fine). Nothing was sent. An empty body needs no Content-Type.",
@@ -8935,13 +9047,13 @@
       {
         "code": "magic_reserved",
         "status": 422,
-        "meaning": "`magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5, and 2000000000 to 2147483647 on MT4. Nothing was sent.",
+        "meaning": "`magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.",
         "from": "engine"
       },
       {
         "code": "trade_rejected",
         "status": 422,
-        "meaning": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, and on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+        "meaning": "The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
         "from": "engine"
       },
       {

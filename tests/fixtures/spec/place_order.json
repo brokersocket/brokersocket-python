@@ -156,7 +156,11 @@
     },
     "magic_reserved": {
       "error": "magic_reserved",
-      "message": "magic from 4503599627370496 to 9007199254740991 is reserved for Brokersocket's TradingView hooks; use a smaller number"
+      "message": "magic from 4503599627370496 to 9007199254740991 is reserved for Brokersocket's own orders; use a smaller number"
+    },
+    "not_supported_on_ctrader": {
+      "error": "not_supported_on_ctrader",
+      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
     },
     "not_supported_on_mt4": {
       "error": "not_supported_on_mt4",

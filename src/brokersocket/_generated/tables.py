@@ -15,6 +15,7 @@ ERROR_STATUS: Final[dict[str, int]] = {
     "no_such_symbol": 404,
     "invalid_request": 422,
     "not_supported_on_mt4": 422,
+    "not_supported_on_ctrader": 422,
     "unsupported_media_type": 415,
     "idempotency_key_reused": 422,
     "too_late": 409,

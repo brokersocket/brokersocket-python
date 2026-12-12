@@ -1,0 +1,152 @@
+{
+  "200": {
+    "retried": {
+      "id": "wdl_01j7k3p0x8w7v6t5s4r3q2p1n0",
+      "event_id": "evt_01j7k3p0x8w7v6t5s4r3q2p1n0",
+      "event_type": "account.disconnected",
+      "endpoint": {
+        "id": "wh_01j7k3m9qf2v8s5t6x4b0c1d2e",
+        "name": "Trade journal sync",
+        "url": "https://example.com/hooks/brokersocket"
+      },
+      "account": {
+        "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+        "server": "ICMarketsSC-Live07",
+        "login": 51288410
+      },
+      "test": false,
+      "replay_of": null,
+      "state": "delivered",
+      "attempts": 3,
+      "max_attempts": 8,
+      "last_status": 200,
+      "last_error": null,
+      "last_latency_ms": 96,
+      "next_attempt_at": null,
+      "delivered_at": 1796739070596,
+      "happened_at": 1796739048911,
+      "created_at": 1796739048930,
+      "payload": {
+        "id": "evt_01j7k3p0x8w7v6t5s4r3q2p1n0",
+        "type": "account.disconnected",
+        "created_at": "2026-12-08T14:10:48.911Z",
+        "account": {
+          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+          "server": "ICMarketsSC-Live07",
+          "login": 51288410
+        },
+        "data": {
+          "status": "disconnected",
+          "since": "2026-12-08T14:10:48.911Z"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/hooks/brokersocket",
+        "headers": {
+          "Content-Type": "application/json",
+          "Webhook-Id": "evt_01j7k3p0x8w7v6t5s4r3q2p1n0",
+          "Webhook-Timestamp": "1796739070",
+          "Webhook-Signature": "v1,yrQOt8044vbelXEz29fYiYVYod4H/oglilulR0AUs0U="
+        }
+      },
+      "attempt_log": [
+        {
+          "number": 3,
+          "started_at": 1796739070500,
+          "status": 200,
+          "error": null,
+          "latency_ms": 96,
+          "response": {
+            "headers": {
+              "content-type": "application/json"
+            },
+            "body": "{\"ok\":true}"
+          }
+        },
+        {
+          "number": 2,
+          "started_at": 1796739059940,
+          "status": null,
+          "error": "timeout",
+          "latency_ms": 10002,
+          "response": {
+            "headers": {},
+            "body": ""
+          }
+        },
+        {
+          "number": 1,
+          "started_at": 1796739048935,
+          "status": null,
+          "error": "timeout",
+          "latency_ms": 10002,
+          "response": {
+            "headers": {},
+            "body": ""
+          }
+        }
+      ]
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such delivery."
+    }
+  },
+  "409": {
+    "not_retrying": {
+      "error": "not_retrying",
+      "message": "That delivery is not waiting for another attempt."
+    },
+    "endpoint_paused": {
+      "error": "endpoint_paused",
+      "message": "This webhook is paused. Resume it first."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

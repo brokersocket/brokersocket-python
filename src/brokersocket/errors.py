@@ -2,7 +2,8 @@
 
 An exception means there is no recorded request in hand: either nothing was sent, or the
 outcome is unknown and `OutcomeUnknown` carries the idempotency key to resolve it with. A trade
-that MT5 rejected, or that the terminal did not send, is returned as a `TradeRequest`, not raised.
+that the trade server rejected, or that the terminal did not send, is returned as a
+`TradeRequest`, not raised.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ __all__ = [
     "AuthenticationError",
     "BillingHold",
     "BrokersocketError",
+    "Conflict",
     "EngineBusy",
     "HistorySyncing",
     "InvalidRequest",
@@ -29,6 +31,7 @@ __all__ = [
     "NotFound",
     "OutcomeUnknown",
     "RangeTooLarge",
+    "RateLimited",
     "SymbolBusy",
     "TerminalError",
     "TerminalTimeout",
@@ -91,12 +94,24 @@ class AuthenticationError(APIError):
 
 
 class NotFound(APIError):
-    """404: no such account, order, position, request or symbol."""
+    """404: no such account, order, position, request or symbol, or no such copier, Follower,
+    trace, webhook or delivery in the key's workspace (`not_found`)."""
 
 
 class InvalidRequest(APIError):
     """A field, query parameter or header was refused (422), or a path held a ticket that isn't a
-    whole number (400, with no body). Nothing was sent."""
+    whole number (400, with no body). Nothing was sent.
+
+    The 422 code `not_supported_on_mt4` means the account is MT4 and the call needs MT5: an
+    order check, a stop-limit order, or an expiry at the day's end. `not_supported_on_ctrader`
+    means the account is cTrader and the call uses something cTrader can't do: an order check,
+    close by, a stop-limit order, an expiry at the day's end, filling other than "ioc" on a
+    market order or close, or taking the expiry off a pending order.
+
+    A copier call refused with `invalid` lists each wrong field in `body["errors"]`, by its path
+    in the request (such as "followers.0.settings.sizing.value"). A body over the size limit is
+    413 `payload_too_large`.
+    """
 
 
 class RangeTooLarge(APIError):
@@ -127,6 +142,38 @@ class SymbolBusy(APIError):
         super().__init__(message, status=status, code=code, body=body, raw=raw)
         self.blocking = blocking
         self.retry_after = retry_after
+
+
+class RateLimited(APIError):
+    """429 rate_limited: too many calls, for the key or the client's IP address, or more reads
+    at once than the account takes. Nothing reached the account or the copier and webhook
+    service.
+
+    `retry_after` is the answer's Retry-After in seconds. Reads and keyed trade calls are tried
+    again after it, within `max_retries` and the retry deadline; copier and webhook changes are
+    never repeated by the SDK.
+    """
+
+    retry_after: int | None
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status: int,
+        code: str | None,
+        body: Any,
+        raw: bytes,
+        retry_after: int | None,
+    ) -> None:
+        super().__init__(message, status=status, code=code, body=body, raw=raw)
+        self.retry_after = retry_after
+
+
+class Conflict(APIError):
+    """409 from a copier or webhook call: the change doesn't fit what is there now (`conflict`,
+    `too_many_webhooks`, `endpoint_paused`, `not_retrying` or `not_replayable`). Nothing was
+    changed: `message` says why."""
 
 
 class KillSwitchEngaged(APIError):
@@ -170,7 +217,14 @@ class HistorySyncing(APIError):
 
 
 class Unavailable(APIError):
-    """503 engine_unavailable or 504 engine_timeout, on a call that is safe to repeat."""
+    """503 engine_unavailable or 504 engine_timeout, on a call that is safe to repeat.
+
+    On a copier or webhook call: 503 not_ready (the gateway hasn't loaded its routing table, so
+    nothing was forwarded), host_unavailable (a copier account's host didn't answer) or
+    control_unavailable (the gateway didn't get the copier service's answer). Reads are tried
+    again. A change never is, and after control_unavailable it may have been made: read it
+    back before sending it again.
+    """
 
 
 class TerminalTimeout(APIError):
@@ -241,12 +295,14 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "no_such_symbol": NotFound,
     "invalid_request": InvalidRequest,
     "magic_reserved": InvalidRequest,
+    "not_supported_on_mt4": InvalidRequest,
+    "not_supported_on_ctrader": InvalidRequest,
     "unsupported_media_type": InvalidRequest,
     "idempotency_key_reused": InvalidRequest,
     "history_limit": InvalidRequest,
     "range_too_large": RangeTooLarge,
     "symbol_busy": SymbolBusy,
-    "too_late": APIError,
+    "rate_limited": RateLimited,
     "kill_switch_engaged": KillSwitchEngaged,
     "billing_hold": BillingHold,
     "account_not_connected": AccountUnavailable,
@@ -267,4 +323,19 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "trade_rejected": APIError,
     "not_executed": APIError,
     "not_sent": APIError,
+    # The copier and webhook calls' own codes, and the gateway's in front of them.
+    "not_found": NotFound,
+    "invalid": InvalidRequest,
+    "payload_too_large": InvalidRequest,
+    "conflict": Conflict,
+    "too_many_webhooks": Conflict,
+    "endpoint_paused": Conflict,
+    "not_retrying": Conflict,
+    "not_replayable": Conflict,
+    "not_ready": Unavailable,
+    "host_unavailable": Unavailable,
+    "control_unavailable": Unavailable,
+    # 403: a copier refusal the dashboard gets (an unconfirmed email); an API key acts as the
+    # workspace, so it isn't expected here.
+    "forbidden": APIError,
 }

@@ -1,0 +1,94 @@
+{
+  "200": {
+    "filled": {
+      "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f-1842-acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+      "copier": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
+      "master": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+      "seq": 1842,
+      "follower": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+      "position": "410771510",
+      "kind": "open",
+      "master_symbol": "EURUSD",
+      "follower_symbol": "EURUSD",
+      "side": "buy",
+      "master_side": "buy",
+      "master_volume": 1,
+      "follower_volume": 2,
+      "result": "filled",
+      "code": "copied",
+      "message": null,
+      "master_fill_ms": 1796911512304,
+      "seen_ms": 1796911512309,
+      "decided_ms": 1796911512310,
+      "sent_ms": 1796911512311,
+      "follower_fill_ms": 1796911512398,
+      "master_price": 1.08412,
+      "follower_price": 1.08414,
+      "slippage_pips": 0.2,
+      "slippage_money": 4,
+      "currency": "USD",
+      "ticket": 88120457,
+      "plan": "cp:cp_01kc3m9qf2v8s5t6x4b0c1d2e7:acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f:1842",
+      "delay_ms": 94,
+      "steps": [
+        {
+          "name": "master_fill",
+          "at_ms": 1796911512304,
+          "ms": null
+        },
+        {
+          "name": "seen",
+          "at_ms": 1796911512309,
+          "ms": 5
+        },
+        {
+          "name": "decided",
+          "at_ms": 1796911512310,
+          "ms": 1
+        },
+        {
+          "name": "sent",
+          "at_ms": 1796911512311,
+          "ms": 1
+        },
+        {
+          "name": "follower_fill",
+          "at_ms": 1796911512398,
+          "ms": 87
+        }
+      ]
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such copier."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

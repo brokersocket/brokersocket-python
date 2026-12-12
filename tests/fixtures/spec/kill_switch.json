@@ -1,14 +1,14 @@
 {
   "200": {
     "engaged": {
-      "deviation": 20,
       "engaged": true,
-      "since": 1794064225
+      "since": 1794064225,
+      "deviation": 20
     },
     "lifted": {
-      "deviation": null,
       "engaged": false,
-      "since": null
+      "since": null,
+      "deviation": null
     }
   },
   "401": {
@@ -25,6 +25,12 @@
     "no_such_account": {
       "error": "no_such_account",
       "message": "There is no such account."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

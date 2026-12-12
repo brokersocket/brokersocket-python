@@ -34,6 +34,11 @@ jobs:
         run: |
           bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/914e7df21a07ef503a81201c76d2b11c789d3fca/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
+      - name: Workflow scripts
+        run: |
+          shellcheck .github/scripts/*.sh
+          bash .github/scripts/spec-github.test.sh
+          uv run bash .github/scripts/spec-diff.test.sh
 
   test:
     name: Tests (Python ${{ matrix.python }}, ${{ matrix.os }})

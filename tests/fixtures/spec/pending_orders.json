@@ -2,17 +2,17 @@
   "200": {
     "orders": [
       {
-        "comment": "",
-        "magic": 0,
-        "position": 0,
-        "price_open": 1.075,
-        "sl": 0.0,
-        "symbol": "EURUSD",
         "ticket": 881402377,
-        "tp": 0.0,
+        "symbol": "EURUSD",
         "type": "buy_limit",
+        "volume_initial": 0.1,
         "volume_current": 0.1,
-        "volume_initial": 0.1
+        "price_open": 1.075,
+        "sl": 0,
+        "tp": 0,
+        "magic": 0,
+        "comment": "",
+        "position": 0
       }
     ]
   },
@@ -30,6 +30,12 @@
     "no_such_account": {
       "error": "no_such_account",
       "message": "There is no such account."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

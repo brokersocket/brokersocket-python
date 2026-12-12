@@ -11,6 +11,21 @@ from typing import Any, cast
 
 import httpx
 
+from ._control import (
+    COPIER_TIMEOUT,
+    COPIERS,
+    WEBHOOKS,
+    DeliveryStatus,
+    SizingMode,
+    TraceCode,
+    TraceResult,
+    copier_path,
+    delivery_path,
+    follower_path,
+    id_segment,
+    query,
+    webhook_path,
+)
 from ._core import (
     SEND,
     Attempt,
@@ -21,6 +36,8 @@ from ._core import (
     account_path,
     attach_key,
     bars_query,
+    control_change,
+    control_read,
     drive,
     drive_wait,
     history_range,
@@ -49,25 +66,52 @@ from .models import TradeRequest
 from .types import (
     AccountView,
     BarView,
+    ChangeFollower,
+    ChangeWebhook,
     CheckView,
     CloseAllOutcome,
+    Copier,
+    CopierDeleted,
+    CopierFollowerRemoved,
+    CopierFollowerSymbols,
+    CopierList,
+    CopierLotPreview,
+    CopierSandboxTest,
+    CopierSandboxTestResult,
+    CopierScorecard,
+    CopierStatus,
+    CopyTraceDetail,
+    CopyTracePage,
+    CreateCopier,
+    CreateCopierFollower,
     DealView,
     FillingParam,
     HistoryOrderView,
     KillSwitchOutcome,
     KillSwitchView,
+    NewWebhook,
     OrderTypeParam,
     PendingOrderView,
     PositionSide,
     PositionView,
+    PutFollowerSymbols,
+    SandboxCopierLaunch,
     SymbolSummaryView,
     SymbolView,
     TickView,
     Timeframe,
     TypeTimeParam,
+    UpdateCopier,
+    Webhook,
+    WebhookDeleted,
+    WebhookDeliveryDetail,
+    WebhookDeliveryPage,
+    WebhookList,
+    WebhookTestOutcome,
+    WebhookTestRequest,
 )
 
-__all__ = ["AsyncAccount", "AsyncBrokersocket"]
+__all__ = ["AsyncAccount", "AsyncBrokersocket", "Copiers", "Webhooks"]
 
 
 class AsyncBrokersocket:
@@ -75,9 +119,10 @@ class AsyncBrokersocket:
 
     `api_key` defaults to the BROKERSOCKET_API_KEY environment variable. `timeout` is per
     attempt, in seconds. A call that fails in a way worth repeating is tried again up to
-    `max_retries`
-    times, with the same idempotency key, and no new attempt starts `retry_deadline` seconds
-    after the first one began. Pass your own `http_client` for proxies or custom transports.
+    `max_retries` times, with the same idempotency key, and no new attempt starts
+    `retry_deadline` seconds after the first one began. Copier and webhook changes carry no
+    key, so they are sent once and never repeated. Pass your own `http_client` for proxies or
+    custom transports.
     """
 
     def __init__(
@@ -85,7 +130,7 @@ class AsyncBrokersocket:
         api_key: str | None = None,
         *,
         base_url: str | None = None,
-        timeout: float = DEFAULT_TIMEOUT,
+        timeout: float | None = None,
         max_retries: int = DEFAULT_MAX_RETRIES,
         retry_deadline: float = DEFAULT_RETRY_DEADLINE,
         http_client: httpx.AsyncClient | None = None,
@@ -98,6 +143,8 @@ class AsyncBrokersocket:
         self._requester = _Requester(
             opts, http_client or httpx.AsyncClient(), _sleep or asyncio.sleep
         )
+        self.copiers = Copiers(self._requester)
+        self.webhooks = Webhooks(self._requester)
 
     def account(self, account_id: str) -> AsyncAccount:
         """The handle for one account: every call is for one account."""
@@ -134,9 +181,15 @@ class _Requester:
         self.http = http
         self.sleep = sleep
 
-    async def call(self, spec: Spec, timeout: float | None, max_retries: int | None) -> Any:
+    async def call(
+        self,
+        spec: Spec,
+        timeout: float | None,
+        max_retries: int | None,
+        default_timeout: float = DEFAULT_TIMEOUT,
+    ) -> Any:
         settings = self.options.settings(max_retries)
-        attempt_timeout = self.options.attempt_timeout(timeout)
+        attempt_timeout = self.options.attempt_timeout(timeout, default_timeout)
         run = drive(spec, settings)
         step = next(run)
         try:
@@ -187,7 +240,7 @@ class _Requester:
         each network operation, so a slow answer could otherwise run past wait()'s deadline).
         A lookup that runs over is cancelled and left to wind down on its own (its cleanup may
         be slow): it is only a read."""
-        attempt_timeout = min(self.options.timeout, seconds)
+        attempt_timeout = min(self.options.attempt_timeout(None), seconds)
         try:
             if math.isinf(seconds):
                 return cast(TradeRequest, await self.call(spec, attempt_timeout, 0))
@@ -267,7 +320,12 @@ class AsyncAccount:
     async def get(
         self, *, timeout: float | None = None, max_retries: int | None = None
     ) -> AccountView:
-        """The account: its terminal's status, and figures from the terminal's last report."""
+        """The account: its terminal's status, and figures from the terminal's last report.
+
+        `platform` is "mt5", "mt4" or "ctrader": the calls are the same for all three, and the
+        ones the account's platform can't do raise InvalidRequest (not_supported_on_mt4 or
+        not_supported_on_ctrader).
+        """
         spec = safe("account", "GET", self.id, "/")
         return cast(AccountView, await self._requester.call(spec, timeout, max_retries))
 
@@ -343,7 +401,7 @@ class Positions(_Resource):
         ticket: int,
         *,
         volume: float,
-        type_filling: FillingParam,
+        type_filling: FillingParam | None = None,
         price: float | None = None,
         deviation: int | None = None,
         magic: int | None = None,
@@ -352,7 +410,13 @@ class Positions(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> TradeRequest:
-        """Close all of a position, or part of it with a smaller volume."""
+        """Close all of a position, or part of it with a smaller volume.
+
+        `type_filling` is required on MT5 accounts and ignored on MT4 accounts: leave it out
+        there. cTrader takes "ioc" only, the default. On MT4 the remaining volume of a partial
+        close gets a new ticket, in `result["remainder_ticket"]`: use it for the position from
+        then on.
+        """
         path = f"/positions/{ticket_segment(ticket)}/close"
         body = {
             "volume": volume,
@@ -374,7 +438,8 @@ class Positions(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> TradeRequest:
-        """Close a position against an opposite one on the same symbol."""
+        """Close a position against an opposite one on the same symbol. Not on cTrader: it
+        raises InvalidRequest (not_supported_on_ctrader)."""
         path = f"/positions/{ticket_segment(ticket)}/close-by"
         body = {"position_by": position_by}
         spec = trade("close_by", "POST", self._account, path, body, idempotency_key)
@@ -395,7 +460,7 @@ class Orders(_Resource):
         symbol: str,
         type: OrderTypeParam,
         volume: float,
-        type_filling: FillingParam,
+        type_filling: FillingParam | None = None,
         price: float | None = None,
         stoplimit: float | None = None,
         sl: float | None = None,
@@ -409,7 +474,14 @@ class Orders(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> TradeRequest:
-        """Place a market or pending order: one MT5 trade request, sent once.
+        """Place a market or pending order: one trade request, sent once.
+
+        `type_filling` is required on MT5 accounts (one of the symbol's `filling_modes`) and
+        ignored on MT4 accounts: leave it out there. On cTrader a market order takes "ioc" only,
+        the default. Stop-limit orders and `type_time` "day" or "specified_day" are MT5 only:
+        other accounts raise InvalidRequest (not_supported_on_mt4 or not_supported_on_ctrader).
+        On cTrader a market order's `sl` and `tp` are set after the fill: read the position for
+        them.
 
         The answer is the recorded request in whatever state it reached (read `state`). Every
         retry inside this call sends the same idempotency key; calling again is a new trade.
@@ -424,7 +496,7 @@ class Orders(_Resource):
         symbol: str,
         type: OrderTypeParam,
         volume: float,
-        type_filling: FillingParam,
+        type_filling: FillingParam | None = None,
         price: float | None = None,
         stoplimit: float | None = None,
         sl: float | None = None,
@@ -437,7 +509,11 @@ class Orders(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> CheckView:
-        """MT5's dry run of an order (OrderCheck): sends nothing to the broker."""
+        """MT5's dry run of an order (OrderCheck): sends nothing to the broker.
+
+        MT5 accounts only: others raise InvalidRequest (not_supported_on_mt4 or
+        not_supported_on_ctrader).
+        """
         body = json_body(order_fields(locals()))
         spec = safe("check_order", "POST", self._account, "/orders/check", body=body)
         return cast(CheckView, await self._requester.call(spec, timeout, max_retries))
@@ -456,7 +532,12 @@ class Orders(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> TradeRequest:
-        """Change a pending order's levels. MT5 replaces every level: give the ones you keep."""
+        """Change a pending order's levels. Every level is replaced: give the ones you keep.
+
+        `stoplimit` and `type_time` "day" or "specified_day" are MT5 only: other accounts raise
+        InvalidRequest (not_supported_on_mt4 or not_supported_on_ctrader). cTrader can't make a
+        specified-time order "gtc": cancel it and place it again.
+        """
         path = f"/orders/{ticket_segment(ticket)}"
         body = {
             "price": price,
@@ -614,6 +695,342 @@ class KillSwitch(_Resource):
         """Lift the kill switch, so new exposure is allowed again."""
         spec = safe("lift_kill_switch", "DELETE", self._account, "/kill-switch")
         return cast(KillSwitchView, await self._requester.call(spec, timeout, max_retries))
+
+
+class Copiers:
+    """The Trade copier: `client.copiers`, its calls awaited. Every call is for the key's
+    workspace.
+
+    Reads are tried again like any read. A change (create, update, delete, the kill switch, a
+    Follower or symbol change, a sandbox launch or test) is sent once and never repeated, since
+    the copier service can't recognise a repeat: if it raises APIConnectionError, or
+    Unavailable with code control_unavailable, the change may have been made, so read the
+    copier before sending it again. Answers are the API's JSON as it came.
+    """
+
+    def __init__(self, requester: _Requester) -> None:
+        self._requester = requester
+
+    async def _call(self, spec: Spec, timeout: float | None, max_retries: int | None) -> Any:
+        return await self._requester.call(spec, timeout, max_retries, COPIER_TIMEOUT)
+
+    async def list(
+        self, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> CopierList:
+        """Every copier, briefly, in `copiers`: the sandbox copier last."""
+        spec = control_read("list_copiers", COPIERS)
+        return cast(CopierList, await self._call(spec, timeout, max_retries))
+
+    async def get(
+        self, copier_id: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> Copier:
+        """One copier, with its Followers and whether every host has its current revision."""
+        spec = control_read("copier", copier_path(copier_id))
+        return cast(Copier, await self._call(spec, timeout, max_retries))
+
+    async def create(self, body: CreateCopier, *, timeout: float | None = None) -> Copier:
+        """Make a copier from a Master account to 1 to 20 Followers. It starts at once; each
+        Follower's exact symbol matches are confirmed, and the rest wait for
+        `put_follower_symbols`."""
+        spec = control_change("create_copier", "POST", COPIERS, body)
+        return cast(Copier, await self._call(spec, timeout, None))
+
+    async def update(
+        self, copier_id: str, body: UpdateCopier, *, timeout: float | None = None
+    ) -> Copier:
+        """Rename, pause or resume a copier. Paused, closes still reach the Followers."""
+        spec = control_change("update_copier", "PATCH", copier_path(copier_id), body)
+        return cast(Copier, await self._call(spec, timeout, None))
+
+    async def delete(self, copier_id: str, *, timeout: float | None = None) -> CopierDeleted:
+        """Delete a copier. Copied positions stay open and nothing closes them any more: to
+        keep closes flowing, pause it instead."""
+        spec = control_change("delete_copier", "DELETE", copier_path(copier_id))
+        return cast(CopierDeleted, await self._call(spec, timeout, None))
+
+    async def preview(
+        self,
+        *,
+        master: str,
+        follower: str,
+        mode: SizingMode,
+        value: float,
+        max_lots: float | str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> CopierLotPreview:
+        """What a 1.00 lot Master trade would be on a Follower with this sizing, capped at
+        `max_lots` (a number such as 6 or "6", or "off" for no cap; left out, the default
+        cap). Stores nothing."""
+        params = query(master=master, follower=follower, mode=mode, value=value, max_lots=max_lots)
+        spec = control_read("preview_copier", f"{COPIERS}/preview", params)
+        return cast(CopierLotPreview, await self._call(spec, timeout, max_retries))
+
+    async def launch_sandbox(self, *, timeout: float | None = None) -> SandboxCopierLaunch:
+        """Make the workspace's free sandbox copier, or get the one it has (`created` says
+        which)."""
+        spec = control_change("launch_sandbox_copier", "POST", f"{COPIERS}/sandbox")
+        return cast(SandboxCopierLaunch, await self._call(spec, timeout, None))
+
+    async def engage_kill_switch(self, copier_id: str, *, timeout: float | None = None) -> Copier:
+        """Engage the copier's kill switch: every copied position on every Follower is closed,
+        and new copies are skipped until it is lifted. The Master isn't touched."""
+        path = copier_path(copier_id, "/kill-switch")
+        spec = control_change("engage_copier_kill_switch", "POST", path)
+        return cast(Copier, await self._call(spec, timeout, None))
+
+    async def lift_kill_switch(self, copier_id: str, *, timeout: float | None = None) -> Copier:
+        """Lift the copier's kill switch: the Master's next trades copy again."""
+        path = copier_path(copier_id, "/kill-switch")
+        spec = control_change("lift_copier_kill_switch", "DELETE", path)
+        return cast(Copier, await self._call(spec, timeout, None))
+
+    async def add_follower(
+        self, copier_id: str, body: CreateCopierFollower, *, timeout: float | None = None
+    ) -> Copier:
+        """Add a Follower, with optional settings (any left out get the default)."""
+        path = copier_path(copier_id, "/followers")
+        spec = control_change("add_follower", "POST", path, body)
+        return cast(Copier, await self._call(spec, timeout, None))
+
+    async def change_follower(
+        self,
+        copier_id: str,
+        follower_id: str,
+        body: ChangeFollower,
+        *,
+        timeout: float | None = None,
+    ) -> Copier:
+        """Change a Follower's settings, turn its copying off or on, or resume it."""
+        path = follower_path(copier_id, follower_id)
+        spec = control_change("change_follower", "PATCH", path, body)
+        return cast(Copier, await self._call(spec, timeout, None))
+
+    async def remove_follower(
+        self, copier_id: str, follower_id: str, *, timeout: float | None = None
+    ) -> CopierFollowerRemoved:
+        """Remove a Follower. Its copied positions stay open for you to manage."""
+        path = follower_path(copier_id, follower_id)
+        spec = control_change("remove_follower", "DELETE", path)
+        return cast(CopierFollowerRemoved, await self._call(spec, timeout, None))
+
+    async def follower_symbols(
+        self,
+        copier_id: str,
+        follower_id: str,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> CopierFollowerSymbols:
+        """A Follower's symbol mappings as a scan would leave them now. Stores nothing."""
+        path = follower_path(copier_id, follower_id, "/symbols")
+        spec = control_read("follower_symbols", path)
+        return cast(
+            CopierFollowerSymbols,
+            await self._call(spec, timeout, max_retries),
+        )
+
+    async def put_follower_symbols(
+        self,
+        copier_id: str,
+        follower_id: str,
+        body: PutFollowerSymbols,
+        *,
+        timeout: float | None = None,
+    ) -> CopierFollowerSymbols:
+        """Save your choices for 1 to 500 Master symbols; the rest stay as they are."""
+        path = follower_path(copier_id, follower_id, "/symbols")
+        spec = control_change("put_follower_symbols", "PUT", path, body)
+        return cast(CopierFollowerSymbols, await self._call(spec, timeout, None))
+
+    async def rescan_follower_symbols(
+        self, copier_id: str, follower_id: str, *, timeout: float | None = None
+    ) -> CopierFollowerSymbols:
+        """Scan both accounts' symbols again and store what changed."""
+        path = follower_path(copier_id, follower_id, "/symbols/rescan")
+        spec = control_change("rescan_follower_symbols", "POST", path)
+        return cast(CopierFollowerSymbols, await self._call(spec, timeout, None))
+
+    async def status(
+        self, copier_id: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> CopierStatus:
+        """What every host the copier involves holds now. A host that doesn't answer within 3
+        seconds is listed in `unanswered_hosts`."""
+        spec = control_read("copier_status", copier_path(copier_id, "/status"))
+        return cast(CopierStatus, await self._call(spec, timeout, max_retries))
+
+    async def sandbox_test(
+        self, copier_id: str, body: CopierSandboxTest, *, timeout: float | None = None
+    ) -> CopierSandboxTestResult:
+        """Run one quick test on the sandbox copier, such as `{"action": "buy"}`."""
+        path = copier_path(copier_id, "/sandbox-tests")
+        spec = control_change("sandbox_test", "POST", path, body)
+        return cast(CopierSandboxTestResult, await self._call(spec, timeout, None))
+
+    async def traces(
+        self,
+        copier_id: str,
+        *,
+        follower: str | None = None,
+        code: TraceCode | None = None,
+        result: TraceResult | None = None,
+        cursor: str | None = None,
+        limit: int | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> CopyTracePage:
+        """A page of the copier's Copy trace, newest Master fill first. Pass the page's `next`
+        as `cursor` for the next (older) page."""
+        params = query(follower=follower, code=code, result=result, cursor=cursor, limit=limit)
+        spec = control_read("copy_traces", copier_path(copier_id, "/traces"), params)
+        return cast(CopyTracePage, await self._call(spec, timeout, max_retries))
+
+    async def trace(
+        self,
+        copier_id: str,
+        trace_id: str,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> CopyTraceDetail:
+        """One copy with its steps and their timings."""
+        path = copier_path(copier_id, f"/traces/{id_segment('trace', trace_id)}")
+        spec = control_read("copy_trace", path)
+        return cast(CopyTraceDetail, await self._call(spec, timeout, max_retries))
+
+    async def scorecard(
+        self,
+        copier_id: str,
+        *,
+        days: int | None = None,
+        follower: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> CopierScorecard:
+        """How the copier did over its last `days`, for every Follower or one."""
+        params = query(days=days, follower=follower)
+        spec = control_read("copier_scorecard", copier_path(copier_id, "/scorecard"), params)
+        return cast(CopierScorecard, await self._call(spec, timeout, max_retries))
+
+
+class Webhooks:
+    """Webhook endpoints: `client.webhooks`, its calls awaited. Every call is for the key's
+    workspace.
+
+    Reads are tried again like any read. A change is sent once and never repeated: if it raises
+    APIConnectionError, or Unavailable with code control_unavailable, it may have been made, so
+    read the webhook before sending it again. Answers never carry the signing secret, which is
+    only in the dashboard.
+    """
+
+    def __init__(self, requester: _Requester) -> None:
+        self._requester = requester
+
+    async def list(
+        self, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> WebhookList:
+        """Every webhook, oldest first, in `webhooks`."""
+        spec = control_read("list_webhooks", WEBHOOKS)
+        return cast(WebhookList, await self._requester.call(spec, timeout, max_retries))
+
+    async def get(
+        self, webhook_id: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> Webhook:
+        """One webhook, with its health and delivery counts."""
+        spec = control_read("webhook", webhook_path(webhook_id))
+        return cast(Webhook, await self._requester.call(spec, timeout, max_retries))
+
+    async def create(self, body: NewWebhook, *, timeout: float | None = None) -> Webhook:
+        """Make a webhook, active. A workspace has at most 20."""
+        spec = control_change("create_webhook", "POST", WEBHOOKS, body)
+        return cast(Webhook, await self._requester.call(spec, timeout, None))
+
+    async def update(
+        self, webhook_id: str, body: ChangeWebhook, *, timeout: float | None = None
+    ) -> Webhook:
+        """Change any of `name`, `url`, `events` and `accounts`. A field left out keeps its
+        value; `"accounts": None` opens the webhook to every account."""
+        spec = control_change("update_webhook", "PATCH", webhook_path(webhook_id), body)
+        return cast(Webhook, await self._requester.call(spec, timeout, None))
+
+    async def delete(self, webhook_id: str, *, timeout: float | None = None) -> WebhookDeleted:
+        """Delete a webhook, with its deliveries."""
+        spec = control_change("delete_webhook", "DELETE", webhook_path(webhook_id))
+        return cast(WebhookDeleted, await self._requester.call(spec, timeout, None))
+
+    async def rotate_secret(self, webhook_id: str, *, timeout: float | None = None) -> Webhook:
+        """Make a new signing secret; the previous one keeps signing for 24 hours."""
+        path = webhook_path(webhook_id, "/rotate")
+        spec = control_change("rotate_webhook_secret", "POST", path)
+        return cast(Webhook, await self._requester.call(spec, timeout, None))
+
+    async def pause(self, webhook_id: str, *, timeout: float | None = None) -> Webhook:
+        """Pause a webhook: deliveries wait for the resume."""
+        spec = control_change("pause_webhook", "POST", webhook_path(webhook_id, "/pause"))
+        return cast(Webhook, await self._requester.call(spec, timeout, None))
+
+    async def resume(self, webhook_id: str, *, timeout: float | None = None) -> Webhook:
+        """Make a paused or auto-paused webhook active again, its failures back at 0."""
+        spec = control_change("resume_webhook", "POST", webhook_path(webhook_id, "/resume"))
+        return cast(Webhook, await self._requester.call(spec, timeout, None))
+
+    async def test(
+        self,
+        webhook_id: str,
+        body: WebhookTestRequest | None = None,
+        *,
+        timeout: float | None = None,
+    ) -> WebhookTestOutcome:
+        """Send a `webhook.test` event now, with one attempt, and answer once it is done. With
+        `{"resume": True}`, a delivered test makes a paused webhook active again."""
+        spec = control_change("test_webhook", "POST", webhook_path(webhook_id, "/test"), body)
+        return cast(WebhookTestOutcome, await self._requester.call(spec, timeout, None))
+
+    async def deliveries(
+        self,
+        webhook_id: str,
+        *,
+        event: str | None = None,
+        account: str | None = None,
+        status: DeliveryStatus | None = None,
+        before: str | None = None,
+        limit: int | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> WebhookDeliveryPage:
+        """A page of the webhook's deliveries from the last 30 days, newest first. Pass the
+        page's `next` as `before` for the next page."""
+        params = query(event=event, account=account, status=status, before=before, limit=limit)
+        spec = control_read("webhook_deliveries", webhook_path(webhook_id, "/deliveries"), params)
+        return cast(WebhookDeliveryPage, await self._requester.call(spec, timeout, max_retries))
+
+    async def delivery(
+        self,
+        webhook_id: str,
+        delivery_id: str,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> WebhookDeliveryDetail:
+        """One delivery with the payload sent and every attempt's answer."""
+        spec = control_read("webhook_delivery", delivery_path(webhook_id, delivery_id))
+        return cast(WebhookDeliveryDetail, await self._requester.call(spec, timeout, max_retries))
+
+    async def replay_delivery(
+        self, webhook_id: str, delivery_id: str, *, timeout: float | None = None
+    ) -> WebhookDeliveryDetail:
+        """Send a delivered or failed delivery's event again, as a new delivery."""
+        path = delivery_path(webhook_id, delivery_id, "/replay")
+        spec = control_change("replay_webhook_delivery", "POST", path)
+        return cast(WebhookDeliveryDetail, await self._requester.call(spec, timeout, None))
+
+    async def retry_delivery(
+        self, webhook_id: str, delivery_id: str, *, timeout: float | None = None
+    ) -> WebhookDeliveryDetail:
+        """Make a pending or retrying delivery's next attempt now."""
+        path = delivery_path(webhook_id, delivery_id, "/retry")
+        spec = control_change("retry_webhook_delivery", "POST", path)
+        return cast(WebhookDeliveryDetail, await self._requester.call(spec, timeout, None))
 
 
 ORDER_FIELDS = (

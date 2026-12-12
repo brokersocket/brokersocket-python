@@ -1,38 +1,38 @@
 {
   "200": {
     "passed": {
-      "message": "The request passed the check.",
-      "result": {
-        "balance": 10000.0,
-        "comment": "Done",
-        "equity": 10000.0,
-        "margin": 108.41,
-        "margin_free": 9891.59,
-        "margin_level": 9224.24,
-        "passed": true,
-        "profit": 0.0,
-        "retcode": 0,
-        "retcode_name": "OK"
-      },
       "sent": {
         "action": "deal",
-        "comment": "",
+        "symbol": "EURUSD",
+        "type": "buy",
+        "volume": 0.1,
+        "price": 0,
+        "stoplimit": 0,
+        "sl": 1.079,
+        "tp": 0,
         "deviation": 0,
+        "type_filling": "ioc",
+        "type_time": "gtc",
         "expiration": 0,
-        "magic": 0,
         "order": 0,
         "position": 0,
         "position_by": 0,
-        "price": 0.0,
-        "sl": 1.079,
-        "stoplimit": 0.0,
-        "symbol": "EURUSD",
-        "tp": 0.0,
-        "type": "buy",
-        "type_filling": "ioc",
-        "type_time": "gtc",
-        "volume": 0.1
-      }
+        "magic": 0,
+        "comment": ""
+      },
+      "result": {
+        "passed": true,
+        "retcode": 0,
+        "retcode_name": "OK",
+        "comment": "Done",
+        "balance": 10000,
+        "equity": 10000,
+        "profit": 0,
+        "margin": 108.41,
+        "margin_free": 9891.59,
+        "margin_level": 9224.24
+      },
+      "message": "The request passed the check."
     }
   },
   "401": {
@@ -55,6 +55,20 @@
     "invalid_request": {
       "error": "invalid_request",
       "message": "price is required for pending orders"
+    },
+    "not_supported_on_ctrader": {
+      "error": "not_supported_on_ctrader",
+      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
+    },
+    "not_supported_on_mt4": {
+      "error": "not_supported_on_mt4",
+      "message": "MT4 has no order check (OrderCheck): place the order, or use an MT5 account"
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

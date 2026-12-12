@@ -1,0 +1,123 @@
+{
+  "200": {
+    "balance_ratio": {
+      "master": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+      "follower": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+      "sizing": {
+        "mode": "balance_ratio",
+        "value": 1
+      },
+      "max_lots": 6,
+      "factor": 2,
+      "master_balance": 100000,
+      "follower_balance": 200000,
+      "master_equity": 100412.5,
+      "follower_equity": 200180,
+      "master_currency": "USD",
+      "follower_currency": "USD",
+      "rows": [
+        {
+          "master_symbol": "EURUSD",
+          "follower_symbol": "EURUSD",
+          "tier": "exact",
+          "master_contract_size": 100000,
+          "follower_contract_size": 100000,
+          "lots": 2,
+          "capped": false,
+          "normalized": false
+        },
+        {
+          "master_symbol": "XAUUSD",
+          "follower_symbol": "GOLD",
+          "tier": "alias",
+          "master_contract_size": 100,
+          "follower_contract_size": 10,
+          "lots": 6,
+          "capped": true,
+          "normalized": true
+        }
+      ]
+    },
+    "risk_pct": {
+      "master": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+      "follower": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+      "sizing": {
+        "mode": "risk_pct",
+        "value": 1
+      },
+      "max_lots": null,
+      "factor": null,
+      "master_balance": 100000,
+      "follower_balance": 200000,
+      "master_equity": 100412.5,
+      "follower_equity": 200180,
+      "master_currency": "USD",
+      "follower_currency": "USD",
+      "rows": [
+        {
+          "master_symbol": "EURUSD",
+          "follower_symbol": "EURUSD",
+          "tier": "exact",
+          "master_contract_size": 100000,
+          "follower_contract_size": 100000,
+          "lots": null,
+          "capped": false,
+          "normalized": false
+        },
+        {
+          "master_symbol": "XAUUSD",
+          "follower_symbol": "GOLD",
+          "tier": "alias",
+          "master_contract_size": 100,
+          "follower_contract_size": 10,
+          "lots": null,
+          "capped": false,
+          "normalized": true
+        }
+      ]
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such account."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "Max lots is a number above 0, or off.",
+      "errors": {
+        "max_lots": [
+          "Max lots is a number above 0, or off."
+        ]
+      }
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

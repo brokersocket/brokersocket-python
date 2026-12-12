@@ -2,20 +2,20 @@
   "200": {
     "positions": [
       {
-        "comment": "",
-        "identifier": 881402311,
-        "magic": 0,
-        "price_current": 1.08533,
-        "price_open": 1.08412,
-        "profit": 12.1,
-        "sl": 1.079,
-        "swap": -0.42,
-        "symbol": "EURUSD",
         "ticket": 881402311,
-        "time_msc": 1794067801211,
-        "tp": 0.0,
+        "identifier": 881402311,
+        "symbol": "EURUSD",
         "type": "buy",
-        "volume": 0.1
+        "volume": 0.1,
+        "price_open": 1.08412,
+        "sl": 1.079,
+        "tp": 0,
+        "magic": 0,
+        "comment": "",
+        "time_msc": 1794067801211,
+        "price_current": 1.08533,
+        "profit": 12.1,
+        "swap": -0.42
       }
     ]
   },
@@ -33,6 +33,12 @@
     "no_such_account": {
       "error": "no_such_account",
       "message": "There is no such account."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

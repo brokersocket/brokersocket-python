@@ -1,0 +1,204 @@
+{
+  "200": {
+    "synced": {
+      "copier": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
+      "revision": 4,
+      "master": {
+        "account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+        "connected": true,
+        "balance": 100000,
+        "equity": 100412.5,
+        "currency": "USD",
+        "open_positions": 1,
+        "positions": [
+          {
+            "ticket": 410771510,
+            "symbol": "EURUSD",
+            "side": "buy",
+            "volume": 1,
+            "price_open": 1.08412,
+            "sl": 1.0812,
+            "tp": 1.0902,
+            "profit": 412.5
+          }
+        ],
+        "feed": "push"
+      },
+      "followers": [
+        {
+          "follower": "cf_01kc3m9qf3a1b2c3d4e5f6g7h8",
+          "account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+          "status": "synced",
+          "reason": null,
+          "symbol": null,
+          "symbols": [],
+          "balance": 200000,
+          "equity": 200810,
+          "currency": "USD",
+          "open_positions": 1,
+          "positions": [
+            {
+              "ticket": 88120457,
+              "symbol": "EURUSD",
+              "side": "buy",
+              "volume": 2,
+              "price_open": 1.08414,
+              "sl": 1.08122,
+              "tp": 1.09022,
+              "profit": 810
+            }
+          ],
+          "daily_drawdown_pct": 0,
+          "daily_drawdown_limit_pct": null,
+          "last_snapshot_ms": 1796911512100,
+          "hop": "same_host"
+        }
+      ],
+      "unanswered_hosts": [],
+      "checked_ms": 1796911513020
+    },
+    "held": {
+      "copier": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
+      "revision": 4,
+      "master": {
+        "account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+        "connected": true,
+        "balance": 100000,
+        "equity": 100412.5,
+        "currency": "USD",
+        "open_positions": 1,
+        "positions": [
+          {
+            "ticket": 410771510,
+            "symbol": "EURUSD",
+            "side": "buy",
+            "volume": 1,
+            "price_open": 1.08412,
+            "sl": 1.0812,
+            "tp": 1.0902,
+            "profit": 412.5
+          }
+        ],
+        "feed": "push"
+      },
+      "followers": [
+        {
+          "follower": "cf_01kc3m9qf3a1b2c3d4e5f6g7h8",
+          "account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+          "status": "conflict",
+          "reason": "A position on the Follower's EURUSD was changed outside the copier.",
+          "symbol": "EURUSD",
+          "symbols": [
+            {
+              "symbol": "EURUSD",
+              "status": "conflict",
+              "reason": "A position on the Follower's EURUSD was changed outside the copier."
+            }
+          ],
+          "balance": 200000,
+          "equity": 200810,
+          "currency": "USD",
+          "open_positions": 1,
+          "positions": [
+            {
+              "ticket": 88120457,
+              "symbol": "EURUSD",
+              "side": "buy",
+              "volume": 2,
+              "price_open": 1.08414,
+              "sl": 1.08122,
+              "tp": 1.09022,
+              "profit": 810
+            }
+          ],
+          "daily_drawdown_pct": 0,
+          "daily_drawdown_limit_pct": null,
+          "last_snapshot_ms": 1796911512100,
+          "hop": "same_host"
+        }
+      ],
+      "unanswered_hosts": [],
+      "checked_ms": 1796911513020
+    },
+    "unanswered": {
+      "copier": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
+      "revision": 4,
+      "master": {
+        "account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+        "connected": true,
+        "balance": 100000,
+        "equity": 100412.5,
+        "currency": "USD",
+        "open_positions": 1,
+        "positions": [
+          {
+            "ticket": 410771510,
+            "symbol": "EURUSD",
+            "side": "buy",
+            "volume": 1,
+            "price_open": 1.08412,
+            "sl": 1.0812,
+            "tp": 1.0902,
+            "profit": 412.5
+          }
+        ],
+        "feed": "push"
+      },
+      "followers": [
+        {
+          "follower": "cf_01kc3m9qf3a1b2c3d4e5f6g7h8",
+          "account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+          "status": "disconnected",
+          "reason": "The follower's host did not answer.",
+          "symbol": null,
+          "symbols": [],
+          "balance": null,
+          "equity": null,
+          "currency": null,
+          "open_positions": 0,
+          "positions": [],
+          "daily_drawdown_pct": null,
+          "daily_drawdown_limit_pct": null,
+          "last_snapshot_ms": null,
+          "hop": "cross_host"
+        }
+      ],
+      "unanswered_hosts": [
+        "ny-01"
+      ],
+      "checked_ms": 1796911513020
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such copier."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

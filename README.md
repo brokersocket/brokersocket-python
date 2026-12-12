@@ -1,17 +1,20 @@
 # brokersocket
 
-Python client for the Brokersocket API: trade MetaTrader 5 accounts hosted by Brokersocket from Linux,
-macOS or Windows.
+Python client for the Brokersocket API: trade MetaTrader 5, MetaTrader 4 and cTrader accounts
+hosted by Brokersocket from Linux, macOS or Windows, and run the Trade copier and webhooks between
+them.
 
 ## Why
 
-The terminal runs at Brokersocket, so your code runs anywhere Python does: one `pip install`, no
-terminal on your machine, and typed answers.
+The terminal (or cTrader connection) runs at Brokersocket, so your code runs anywhere Python does:
+one `pip install`, no terminal on your machine, and typed answers. It covers every call in the API
+document: 21 account calls, 20 Trade copier calls and 13 webhook calls.
 
 | | The MetaTrader5 package | brokersocket |
 | --- | --- | --- |
 | Runs on | Windows only (its wheels on PyPI are all `win_amd64`, checked 9 Nov 2026) | Linux, macOS, Windows |
 | Needs | An MT5 terminal running on the same machine | A Brokersocket account; the terminal is hosted |
+| Accounts | MT5 | MT5, MT4 and cTrader, through the same calls |
 
 ## Install
 
@@ -24,32 +27,50 @@ Python 3.10 or later. Its dependency is [httpx](https://www.python-httpx.org).
 ## Quickstart
 
 Make your workspace's API key on the dashboard's **API key** page, where your accounts' ids are
-listed too, and put the key in `BROKERSOCKET_API_KEY`. Use a demo account while you try things.
+listed too, and put the key in `BROKERSOCKET_API_KEY`. Try this on a demo account, and a hedging
+one: on a netting account an order adds to the symbol's existing position, and closing that would
+close more than this script opened. The script refuses any other account, and closes only the
+position its own order opened, found by its ticket.
 
-Each symbol allows its own filling modes, and MT5 rejects an order with any other (retcode
-10030), so read them, and the smallest volume, from the symbol rather than assuming one:
+On MT5 each symbol allows its own filling modes, and MT5 rejects an order with any other (retcode
+10030), so read them, and the smallest volume, from the symbol rather than assuming one. MT4 has no
+filling modes (`filling_modes` is `[]`), and cTrader fills a market order `ioc` only, its default:
+leave `type_filling` out on both.
 
 ```python
 from brokersocket import Brokersocket
 
 client = Brokersocket()  # reads BROKERSOCKET_API_KEY
-acct = client.account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+acct = client.account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 
-print(acct.get()["balance"])
+account = acct.get()
+print(account["platform"], account["balance"])
+if account["trade_mode"] != "demo" or account["margin_mode"] != "hedging":
+    raise SystemExit(
+        f"Not a demo hedging account: {account['trade_mode']}, {account['margin_mode']}"
+    )
 eurusd = acct.symbols.get("EURUSD")
-filling = eurusd["filling_modes"][0]  # one the symbol allows
 volume = eurusd["volume_min"]
+# MT5: a filling mode the symbol allows. MT4 and cTrader: None, which leaves type_filling out.
+filling = eurusd["filling_modes"][0] if account["platform"] == "mt5" else None
 
 order = acct.orders.place(symbol="EURUSD", type="buy", volume=volume, type_filling=filling)
 if order.outstanding:  # pending or unknown: it may still execute
     order = acct.requests.wait(order.id)
 
-if order.accepted and order.result["deal"]:  # MT5 took it and made a deal: filled
+if order.accepted and order.result["deal"]:  # the trade server took it and made a deal: filled
     print("filled:", order.result["deal"], "at", order.result["price"])
-    # On a hedging account the position's ticket is the order's.
-    position = order.result["position"] or order.result["order"]
-    closed = acct.positions.close(position, volume=volume, type_filling=filling)
-    print("closed:", closed.state)
+    # The position this order opened: cTrader gives its ticket in result["position"], and on MT5
+    # and MT4 a hedging position takes the ticket of the order that opened it.
+    opened = order.result["position"]
+    if not opened and account["platform"] != "ctrader":
+        opened = order.result["order"]
+    position = next((p for p in acct.positions.list() if p["ticket"] == opened), None)
+    if position is None:
+        print("no open position from this order: read positions before closing anything")
+    else:
+        closed = acct.positions.close(opened, volume=position["volume"], type_filling=filling)
+        print("closed:", closed.state)
 elif order.state == "rejected":
     print("rejected:", order.retcode_name)
 else:
@@ -62,10 +83,10 @@ Answers are plain dicts, typed with `TypedDict`s from the API's OpenAPI document
 ```python
 from brokersocket import Brokersocket
 
-acct = Brokersocket().account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 
-# History ranges are the broker's server time in seconds, both ends included, not UTC: take
-# them from the account's server_time (None until its terminal has reported).
+# History ranges are the account's server time in seconds, both ends included: the broker's on
+# MT5 and MT4, UTC on cTrader. Take them from server_time (None until the account has reported).
 now = acct.get()["server_time"]
 if now is not None:
     deals = acct.history.deals(now - 86400, now)  # the last 24 hours
@@ -76,7 +97,8 @@ if now is not None:
 ## Order outcomes
 
 Each trade call (`orders.place`, `orders.modify`, `orders.cancel`, `positions.close`,
-`positions.close_by`, `positions.set_levels`) is one MT5 trade request, sent once and recorded as
+`positions.close_by`, `positions.set_levels`) is one trade request to the account's terminal, sent
+once and recorded as
 a request (`req_...`). The call returns that request as a `TradeRequest`, **whatever its state**:
 a rejection is a result, not an exception. `acct.requests.get(id)` looks one up, and
 `acct.requests.wait(id, timeout=30)` looks it up until it is final or the time is up, then
@@ -89,7 +111,7 @@ whole body as `raw`, the `idempotency_key` it was sent with and the `http_status
 ```python
 from brokersocket import Brokersocket
 
-acct = Brokersocket().account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 
 request = acct.requests.get("req_5f0c2a9e41d7b3a8c6e2f190")
 match request.state:
@@ -99,7 +121,7 @@ match request.state:
         else:  # a pending order placed, or a change made: no deal
             print("done, no deal: order", request.result["order"])
     case "rejected":
-        print("MT5 rejected it:", request.retcode, request.retcode_name)
+        print("rejected:", request.retcode, request.retcode_name)
     case "pending" | "unknown":
         print("no outcome yet: it may still execute")
     case _:
@@ -108,26 +130,126 @@ match request.state:
 
 | `state` | Meaning |
 | --- | --- |
-| `completed` | MT5 completed the request (retcode 10009). Not necessarily a fill: see below. Final. |
-| `placed` | MT5 placed it (retcode 10008), such as a pending order. Final. |
-| `partial` | MT5 completed part of it (retcode 10010). Final. |
-| `rejected` | MT5 rejected it: `retcode` says why. Final. |
+| `completed` | The trade server completed the request (retcode 10009). Not necessarily a fill: see below. Final. |
+| `placed` | The trade server placed it (retcode 10008), such as a pending order. Final. |
+| `partial` | The trade server completed part of it (retcode 10010). Final. |
+| `rejected` | The trade server rejected it: `retcode` says why. Final. |
 | `pending` | Sent, no answer from the trade server yet. Never sent again. |
 | `unknown` | No answer within 130 seconds: it may have executed. Settled by proof only. |
 | `not_sent` | The terminal didn't send it: `result["error"]` says why. Final. |
 | `not_executed` | Was `unknown`, settled as never executed (`settlement` says by whom). Final. |
 | `executed` | Was `unknown`, settled as executed by the account's owner. Final. |
 
-`completed` means MT5 completed the request, whatever it was: a market order filled, but also a
-pending order placed, an order modified or cancelled, or stops set. So `accepted` (completed,
-placed or partial) says MT5 took the request, not that anything filled. A fill shows as a deal:
+On every platform the retcodes are MT5's. `completed` means the trade server completed the
+request, whatever it was: a market order filled, but also a pending order placed, an order modified
+or cancelled, or stops set. So `accepted` (completed, placed or partial) says the trade server took
+the request, not that anything filled. A fill shows as a deal:
 `result["deal"]` is non-zero (and `sent["action"]` is `"deal"`). A pending order that was placed
 has `result["order"]` set and `result["deal"]` 0.
 
 `raise_for_state()` raises `TradeNotAccepted` for `rejected`, `not_sent` and `not_executed`, for
 those who prefer exceptions. `orders.check(...)` is MT5's dry run of an order and sends nothing to
-the broker. A state this SDK doesn't know yet comes through as its string,
+the broker; it is MT5 only (an MT4 account raises `InvalidRequest`, code `not_supported_on_mt4`, and
+a cTrader one code `not_supported_on_ctrader`). A
+state this SDK doesn't know yet comes through as its string,
 neither accepted nor final. See [Errors and retcodes](https://docs.brokersocket.com/errors).
+
+## MT5, MT4 and cTrader
+
+The calls are the same for MT5, MT4 and cTrader accounts, and `acct.get()["platform"]` says which
+an account is (`"mt5"`, `"mt4"` or `"ctrader"`; it never changes once the account exists). Fields
+are MT5's, with readable values, on every platform. On MT5 and cTrader a `magic` from 0 to
+2^52 - 1 is yours, and from 2^52 to 2^53 - 1 is kept by Brokersocket (`InvalidRequest`, code
+`magic_reserved`).
+
+Where MT4 differs:
+
+- `type_filling` is optional on MT4 and ignored there (a symbol's `filling_modes` is `[]`). On MT5
+  it is required.
+- `orders.check`, stop-limit orders (`buy_stop_limit`, `sell_stop_limit`, `stoplimit`) and
+  `type_time` `"day"` or `"specified_day"` are MT5 only: an MT4 account raises `InvalidRequest`
+  with code `not_supported_on_mt4`, and nothing is sent.
+- `magic`, `deviation` and tickets go up to 2147483647, and `magic` from 2000000000 to 2147483647 is
+  kept by Brokersocket (`InvalidRequest`, code `magic_reserved`).
+- A trade's `result["retcode"]` is the MT5 retcode MT4's error maps to, and `result["mt4_error"]`
+  and `result["mt4_error_text"]` are MT4's own error.
+- A partial close gives the remaining volume a new ticket, `result["remainder_ticket"]`: use it for
+  the position from then on.
+- In `history.deals`, a closing deal's `ticket` and `order` are MT4's ticket + 4294967296; an
+  opening deal keeps MT4's own ticket, and `position` is the root ticket of the position's chain.
+
+Where cTrader differs (you connect cTrader accounts with your cTrader ID in the dashboard, and
+Brokersocket never sees the password):
+
+- `orders.check`, `positions.close_by`, stop-limit orders, `type_time` `"day"` or
+  `"specified_day"`, and `type_filling` `"fok"`, `"return"` or `"boc"` on a market order are not on
+  cTrader: they raise `InvalidRequest` with code `not_supported_on_ctrader`, and nothing is sent.
+- `type_filling` is optional and `"ioc"` when left out; a symbol's `filling_modes` is `["ioc"]`. A
+  pending order ignores it.
+- `volume` must be a whole multiple of the symbol's `volume_step`, within `volume_min` and
+  `volume_max`. Any other comes back `rejected` with retcode 10014, and nothing reaches the broker.
+- `sl` and `tp` on a market order are set with the order, at the same distance from the fill as
+  from the price asked for. Its result carries no levels: read them from `positions.list()`. A
+  pending order's, a modify's and a `set_levels` result has `sl` and `tp` (0 for none).
+- A refused trade's `result["ctrader_error"]` (such as `"MARKET_CLOSED"`) and
+  `result["ctrader_error_text"]` are cTrader's own error, beside the MT5 retcode it maps to.
+- Times are UTC: `server_time`, `time_msc`, history ranges and a pending order's `expiration`.
+  History is read in windows of up to a week, and a range too long for one answer raises
+  `RangeTooLarge`.
+
+See [MT4 accounts](https://docs.brokersocket.com/mt4) and
+[cTrader accounts](https://docs.brokersocket.com/ctrader) for the rest.
+
+## Every call
+
+The client covers all 54 operations of the
+[API document](https://docs.brokersocket.com/openapi.json): the account calls on a handle from
+`client.account(id)`, and the workspace's Trade copier and webhooks on `client.copiers` and
+`client.webhooks`. `AsyncBrokersocket` has the same calls, awaited.
+
+### Accounts
+
+| Call | Method |
+| --- | --- |
+| The account | `acct.get()` |
+| Positions | `acct.positions.list()`, `acct.positions.close(ticket, ...)`, `acct.positions.close_by(ticket, position_by)` (not on cTrader), `acct.positions.close_all(...)`, `acct.positions.set_levels(ticket, ...)` |
+| Pending orders | `acct.orders.list()`, `acct.orders.place(...)`, `acct.orders.check(...)` (MT5 only), `acct.orders.modify(ticket, ...)`, `acct.orders.cancel(ticket)` |
+| Requests | `acct.requests.get(id)`, and `acct.requests.wait(id)` until it is final |
+| History | `acct.history.deals(from_, to)`, `acct.history.orders(from_, to)` |
+| Symbols and prices | `acct.symbols.list()`, `acct.symbols.get(name)`, `acct.symbols.tick(name)`, `acct.symbols.bars(name, timeframe=...)` |
+| Kill switch | `acct.kill_switch.get()`, `acct.kill_switch.engage(...)`, `acct.kill_switch.lift()` |
+
+### Trade copier
+
+A copier's id is `cp_...`; a Follower's own id is `cf_...`, from the copier's `followers` (not its
+account id). Bodies are dicts with the API's field names.
+
+| Call | Method |
+| --- | --- |
+| Copiers | `client.copiers.list()`, `client.copiers.create(body)`, `client.copiers.get(copier)`, `client.copiers.update(copier, body)`, `client.copiers.delete(copier)` |
+| Live status | `client.copiers.status(copier)` |
+| Followers | `client.copiers.add_follower(copier, body)`, `client.copiers.change_follower(copier, follower, body)`, `client.copiers.remove_follower(copier, follower)` |
+| A Follower's symbols, preview the lots | `client.copiers.follower_symbols(copier, follower)`, `client.copiers.put_follower_symbols(copier, follower, body)`, `client.copiers.rescan_follower_symbols(copier, follower)`, `client.copiers.preview(master=..., follower=..., mode=..., value=..., max_lots=...)` |
+| The copier's kill switch | `client.copiers.engage_kill_switch(copier)`, `client.copiers.lift_kill_switch(copier)` |
+| Copy trace and scorecard | `client.copiers.traces(copier, follower=..., code=..., result=..., cursor=..., limit=...)`, `client.copiers.trace(copier, trace)`, `client.copiers.scorecard(copier, days=..., follower=...)` |
+| The sandbox copier | `client.copiers.launch_sandbox()`, `client.copiers.sandbox_test(copier, body)` |
+
+### Webhooks
+
+A webhook's id is `wh_...` and a delivery's `wdl_...`.
+
+| Call | Method |
+| --- | --- |
+| Webhooks | `client.webhooks.list()`, `client.webhooks.create(body)`, `client.webhooks.get(webhook)`, `client.webhooks.update(webhook, body)`, `client.webhooks.delete(webhook)` |
+| Secret, pause, resume, test | `client.webhooks.rotate_secret(webhook)`, `client.webhooks.pause(webhook)`, `client.webhooks.resume(webhook)`, `client.webhooks.test(webhook, body)` (the body is optional) |
+| Deliveries | `client.webhooks.deliveries(webhook, event=..., account=..., status=..., before=..., limit=...)`, `client.webhooks.delivery(webhook, delivery)`, `client.webhooks.replay_delivery(webhook, delivery)`, `client.webhooks.retry_delivery(webhook, delivery)` |
+
+Query arguments are keywords, and any left out are not sent. Answers are the API's JSON as it is,
+envelopes included: `copiers.list()` answers a `CopierList` (`{"copiers": [...]}`),
+`webhooks.list()` a `WebhookList` (`{"webhooks": [...]}`), and a page answers `next`, `None` on the
+last page: pass it as `cursor=` to `copiers.traces`, or as `before=` to `webhooks.deliveries`, for
+the page after. Each call's fields, answers and refusals are in the
+[API reference](https://docs.brokersocket.com/api/copiers).
 
 ## Closing everything
 
@@ -137,7 +259,7 @@ neither accepted nor final. See [Errors and retcodes](https://docs.brokersocket.
 ```python
 from brokersocket import Brokersocket
 
-acct = Brokersocket().account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 
 outcome = acct.positions.close_all(symbol="EURUSD", deviation=20)
 print(outcome["flat"], len(outcome["closed"]), len(outcome["failed"]))
@@ -155,7 +277,7 @@ calling again with that key is safe.
 ```python
 from brokersocket import Brokersocket
 
-acct = Brokersocket().account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 
 for bar in acct.symbols.bars("EURUSD", timeframe="H1", count=100):
     print(bar["time"], bar["open"], bar["high"], bar["low"], bar["close"])
@@ -163,7 +285,7 @@ for bar in acct.symbols.bars("EURUSD", timeframe="H1", count=100):
 
 `timeframe` is one of `M1`, `M5`, `M15`, `M30`, `H1`, `H4`, `D1`, `W1` or `MN1`. `count` is a
 whole number of at least 1 (100 if left out; the server accepts up to 1000); `from_` and `to` are
-broker server time in seconds, both included. A symbol or bar size the terminal has not loaded yet
+the account's server time in seconds (UTC on cTrader), both included. A symbol or bar size the terminal has not loaded yet
 answers `HistorySyncing`: the SDK retries while `Retry-After` is present, and raises
 `HistorySyncing` otherwise.
 
@@ -172,9 +294,13 @@ answers `HistorySyncing`: the SDK retries while `Retry-After` is present, and ra
 An exception means there is no recorded request in hand. Every exception derives from
 `BrokersocketError`. A refusal from the API is an `APIError` with `status`, `code` (the API's
 `error`), `message`, `body` and `raw`, and a subclass for each kind: `AuthenticationError`,
-`NotFound`, `InvalidRequest`, `SymbolBusy`, `KillSwitchEngaged`, `BillingHold`,
-`AccountUnavailable`, `EngineBusy`, `Unavailable`, `TerminalTimeout`, `TerminalError`, `NoPrice`
-and the rest. A network failure is an `APIConnectionError` (or `APITimeoutError`). None of
+`NotFound`, `InvalidRequest`, `Conflict`, `SymbolBusy`, `RateLimited`, `KillSwitchEngaged`,
+`BillingHold`, `AccountUnavailable`, `EngineBusy`, `Unavailable`, `TerminalTimeout`,
+`TerminalError`, `NoPrice` and the rest. `RateLimited` is a `429 rate_limited`, over the gateway's
+request rate or with too many reads in progress on one account; nothing was sent, and its
+`retry_after` is the wait in seconds. Every account call (reads, order checks, the kill switch and
+trade calls) and the copier and webhook reads wait that long and try again on their own; a copier
+or webhook change never does. A network failure is an `APIConnectionError` (or `APITimeoutError`). None of
 these, raised from a trade call, means anything was sent, with one exception:
 
 **`OutcomeUnknown`** means the trade may have reached the account's host and no answer came
@@ -184,8 +310,8 @@ trade is sent if it never arrived. Or read positions and history first.
 
 Every trade call sends an `Idempotency-Key`: a new one per call, the same one on every retry
 inside the call. Calls that fail in a way worth repeating (the host busy or away, a dropped
-connection, an answer that isn't the API's JSON, `symbol_busy` or `history_syncing` with
-`Retry-After`) are tried
+connection, an answer that isn't the API's JSON, `symbol_busy`, `rate_limited` or
+`history_syncing` with `Retry-After`) are tried
 again, twice by default, waiting 0.5 s and then 1 s (or what `Retry-After` says), and no new
 attempt starts 60 seconds after the first: a market order sent minutes late is not what you
 asked for. Refusals that won't change, such as a bad key or `kill_switch_engaged`, are raised at
@@ -208,7 +334,7 @@ import pathlib
 import brokersocket
 from brokersocket import OutcomeUnknown, Brokersocket
 
-acct = Brokersocket().account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 journal = pathlib.Path("orders.jsonl")
 
 
@@ -218,7 +344,8 @@ def note(entry: dict[str, object]) -> None:
 
 
 eurusd = acct.symbols.get("EURUSD")
-filling, volume = eurusd["filling_modes"][0], eurusd["volume_min"]
+volume = eurusd["volume_min"]
+filling = eurusd["filling_modes"][0] if acct.get()["platform"] == "mt5" else None  # MT4, cTrader
 key = brokersocket.new_key()
 note({"key": key, "symbol": "EURUSD", "volume": volume})  # saved before it is sent
 
@@ -237,13 +364,15 @@ else:
     print(order.id, order.state)
 ```
 
-Timeouts and retries can be set on the client, or per call:
+Timeouts and retries can be set on the client, or per call. An attempt may take 40 seconds by
+default, and a copier call's 95 (the gateway gives it up to 90, as it may wait on several hosts); a
+`timeout` you set replaces both:
 
 ```python
 from brokersocket import Brokersocket
 
 client = Brokersocket(timeout=20, max_retries=4, retry_deadline=30)  # timeout is per attempt
-acct = client.account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+acct = client.account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 print(acct.kill_switch.get(max_retries=0)["engaged"])
 ```
 
@@ -253,13 +382,95 @@ until it is lifted. Engaging it again retries whatever is left:
 ```python
 from brokersocket import AccountUnavailable, Brokersocket
 
-acct = Brokersocket().account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 try:
     outcome = acct.kill_switch.engage(deviation=20)
     print("flat:", outcome["flat"])
 except AccountUnavailable as error:
     print("engaged, but the terminal didn't answer:", error.kill_switch)
 ```
+
+## Trade copier
+
+The Trade copier copies one account's trades, the Master's, to up to 20 Followers in the same
+workspace, MT5, MT4 and cTrader in any mix, each sized for its own balance. The calls act for the
+key's workspace, with no prompt to confirm, so know what each does to positions before you
+automate it:
+
+- **Nothing copies on a symbol until its mapping is confirmed.** Exact matches are confirmed when a
+  Follower joins; read the rest with `follower_symbols` and confirm them with
+  `put_follower_symbols`.
+- **Pausing keeps closes flowing; removing and deleting don't.** `update(copier, {"status":
+  "paused"})`, or `change_follower(copier, follower, {"enabled": False})`, stops new copies while
+  closes and reductions of copied positions still reach the Followers. `remove_follower` and
+  `delete` stop everything: copied positions stay open and nothing manages them any more.
+- **The copier's kill switch closes positions.** `engage_kill_switch(copier)` closes every copied
+  position on every Follower and skips new copies until `lift_kill_switch(copier)`; the Master is
+  not touched, and lifting reopens nothing. An account's own kill switch is `acct.kill_switch`.
+- **A change is sent once.** The copier and webhook changes (every call but their reads) take
+  `timeout` and no `max_retries`, and are never repeated: they carry no idempotency key, so if one
+  raises `APIConnectionError` or `Unavailable` 503 `control_unavailable`, the change may have been
+  made. Read the copier before you send it again. Their reads retry like the account reads.
+
+Every workspace has a free sandbox copier: a simulated MT5 Master and Follower with live prices and
+simulated fills, no broker and no slot. `launch_sandbox()` makes it, or answers the one the
+workspace has, so it is safe to call again. This tries it end to end:
+
+```python
+from brokersocket import Brokersocket
+
+client = Brokersocket()
+
+launch = client.copiers.launch_sandbox()
+copier = launch["copier"]
+print(copier["id"], "made" if launch["created"] else "already there")
+
+# Buys 1.00 EURUSD on the sandbox Master, for the sandbox Follower to copy.
+test = client.copiers.sandbox_test(copier["id"], {"action": "buy"})
+print(test["message"])
+
+for trace in client.copiers.traces(copier["id"], limit=5)["traces"]:
+    print(trace["master_symbol"], trace["result"], trace["code"], trace["delay_ms"], "ms")
+```
+
+`client.copiers.preview(master=..., follower=..., mode=..., value=...)` shows what a 1.00 lot
+Master trade would be on a Follower before you add it, and stores nothing. `status(copier)` asks
+every host for its positions and each Follower's copy status, and `scorecard(copier, days=7)` sums
+up delay, fill rate, slippage and drawdown. A refusal raises `NotFound` (`not_found`),
+`InvalidRequest` (`invalid`, with each field's messages in `body["errors"]` by the field's path,
+such as `"followers.0.settings.sizing.value"`), `Conflict` (`conflict`: the copier doesn't allow it
+now) or `Unavailable` (`host_unavailable`: a host didn't answer). See the
+[Trade copier guide](https://docs.brokersocket.com/trade-copier) for sizing, stops, stale guards
+and the equity protector.
+
+## Webhooks
+
+A webhook is a URL on your own HTTPS server that Brokersocket posts signed events to: a deal
+filled, a request settled, an account disconnected, the kill switch engaged, a TradingView alert
+refused. A workspace has at most 20. The API never answers a webhook's signing secret, only
+`secret_hint`, its last four characters: the secret itself is in the dashboard.
+`rotate_secret(webhook)` makes a new one, and the old one keeps signing for 24 hours.
+
+```python
+from brokersocket import Brokersocket
+
+client = Brokersocket()
+
+for webhook in client.webhooks.list()["webhooks"]:
+    page = client.webhooks.deliveries(webhook["id"], status="failed", limit=10)
+    print(webhook["name"], webhook["status"], len(page["deliveries"]), "failed deliveries")
+```
+
+`test(webhook)` sends a `webhook.test` event with one attempt and answers it; `test(webhook,
+{"resume": True})` also makes a paused webhook active again when your server answers `2xx`.
+`replay_delivery` sends a delivered or failed event again, as a new delivery with the same event
+id, and `retry_delivery` makes a waiting delivery's next attempt now. Like the copier's, these
+changes are sent once: read the delivery before you send one again. A refusal raises `NotFound`,
+`InvalidRequest` (`invalid_request`: a bad URL, name, events or accounts), or `Conflict` with the
+webhook's own `code`: `too_many_webhooks`, `endpoint_paused`, `not_retrying` or
+`not_replayable`. Verify each delivery's signature on your server with a
+[Standard Webhooks](https://www.standardwebhooks.com) library: see
+[Verify the signature](https://docs.brokersocket.com/webhooks#verify-the-signature).
 
 ## Sync and async
 
@@ -273,7 +484,7 @@ from brokersocket import AsyncBrokersocket
 
 async def main() -> None:
     async with AsyncBrokersocket() as client:
-        acct = client.account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+        acct = client.account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
         account, positions = await asyncio.gather(acct.get(), acct.positions.list())
         print(account["equity"], len(positions))
 
@@ -288,7 +499,12 @@ in an error message by this SDK.
 
 - Docs: [Quickstart](https://docs.brokersocket.com/quickstart),
   [API reference](https://docs.brokersocket.com/api/place-an-order),
-  [Errors and retcodes](https://docs.brokersocket.com/errors)
+  [Errors and retcodes](https://docs.brokersocket.com/errors),
+  [Rate limits](https://docs.brokersocket.com/rate-limits)
+- Guides: [MT4 accounts](https://docs.brokersocket.com/mt4),
+  [cTrader accounts](https://docs.brokersocket.com/ctrader),
+  [Trade copier](https://docs.brokersocket.com/trade-copier),
+  [Webhooks](https://docs.brokersocket.com/webhooks)
 - [MCP server](https://docs.brokersocket.com/mcp) for AI apps
 - [Changelog](CHANGELOG.md)
 
@@ -297,7 +513,7 @@ in an error message by this SDK.
 Versions follow semver and are 0.x for now: until 1.0, a minor release (0.2, 0.3) may change
 the API of this SDK, and the changelog says how. Report bugs in this SDK on
 [GitHub issues](https://github.com/brokersocket/brokersocket-python/issues). Questions about your account
-or billing go to [hello@brokersocket.com](mailto:hello@brokersocket.com).
+or billing go to [support@brokersocket.com](mailto:support@brokersocket.com).
 
 ## Licence
 

@@ -3,6 +3,99 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.3.0 (12 Dec 2026)
+
+cTrader accounts, the Trade copier and webhooks. The SDK now covers all 54 operations of the API
+document: 21 account calls, 20 Trade copier calls and 13 webhook calls, on `Brokersocket` and
+`AsyncBrokersocket` alike.
+
+### Added
+
+- `client.copiers`, the workspace's Trade copier: `list`, `get`, `create`, `update`, `delete`,
+  `preview`, `launch_sandbox`, `engage_kill_switch`, `lift_kill_switch`, `add_follower`,
+  `change_follower`, `remove_follower`, `follower_symbols`, `put_follower_symbols`,
+  `rescan_follower_symbols`, `status`, `sandbox_test`, `traces`, `trace` and `scorecard`. Ids are
+  positional, bodies are typed dicts, and query parameters are keyword arguments (left out when
+  None). Answers are the API's JSON as it is: `list()` answers a `CopierList`
+  (`{"copiers": [...]}`), and `traces` a page with `next`.
+- `client.webhooks`, the workspace's outbound webhooks: `list`, `get`, `create`, `update`,
+  `delete`, `rotate_secret`, `pause`, `resume`, `test`, `deliveries`, `delivery`,
+  `replay_delivery` and `retry_delivery`. `list()` answers a `WebhookList`
+  (`{"webhooks": [...]}`), and `deliveries` a page with `next`. No answer carries a signing
+  secret, only `secret_hint`.
+- cTrader accounts: `platform` can be `"ctrader"`, and the 422 code `not_supported_on_ctrader`
+  raises `InvalidRequest`, never retried: nothing was sent. Types for a trade result's
+  `ctrader_error`, `ctrader_error_text`, `sl` and `tp`.
+- `RateLimited`, for `429 rate_limited` from the gateway or an account's read limits, with
+  `retry_after` in seconds. Nothing was sent.
+- `Conflict`, for a copier or webhook call's 409 (`conflict`, `too_many_webhooks`,
+  `endpoint_paused`, `not_retrying`, `not_replayable`): nothing was changed. The other copier and
+  webhook refusals: `not_found` raises `NotFound`, `invalid` and `payload_too_large` raise
+  `InvalidRequest` (a copier's `invalid` lists each field in `body["errors"]`), and the 503s
+  (`not_ready`, `host_unavailable`, `control_unavailable`) raise `Unavailable`, on a read or a
+  change.
+
+### Changed
+
+- `rate_limited` with a `Retry-After` is tried again on every account call (reads, order checks,
+  the kill switch and trade calls) and on copier and webhook reads, waiting what `Retry-After`
+  says; without one it raises `RateLimited` at once. A copier or webhook change is never tried
+  again.
+- A copier or webhook change (every call but their reads) is sent once and never repeated, and
+  takes `timeout` but no `max_retries`: it carries no idempotency key, so if it raises
+  `APIConnectionError` or `Unavailable` 503 `control_unavailable`, the change may have been made.
+  Their reads retry like the account reads.
+- A copier call's attempt may take 95 seconds by default (the gateway gives it up to 90), where
+  other calls keep 40. A `timeout` you set, on the client or the call, replaces both defaults.
+- The README covers cTrader, lists every call, and adds Trade copier and webhook sections with
+  examples that use only the sandbox copier and reads. Its quickstart and journal leave
+  `type_filling` out on cTrader as on MT4. The quickstart runs only on a demo hedging account,
+  and closes only the position its order opened: the one whose ticket is the result's `position`
+  (on MT5 and MT4, the order's ticket when the result gives none).
+
+### Fixed
+
+- The README examples use the account id format the API has (`acc_` and 32 hex characters).
+
+### Spec
+
+- Built from the API document snapshot, fingerprint `3c696bce0c49`: the Trade copier
+  (`/v1/copiers`) and webhook (`/v1/webhooks`) operations, cTrader accounts (`ctrader` in
+  `Platform`, and `x-platform-note` on the fields where cTrader differs), the
+  `not_supported_on_ctrader` and `rate_limited` codes, and `429` on every account call.
+
+## 0.2.0
+
+MT4 accounts. Brokersocket hosts MT4 accounts as well as MT5 ones, behind the same calls.
+
+### Added
+
+- `InvalidRequest` for the new 422 code `not_supported_on_mt4`: the account is MT4 and the call
+  needs MT5 (`orders.check`, a stop-limit order or price, or `type_time` "day" or
+  "specified_day"). It is never retried, on any kind of call.
+- Types for the MT4 fields: `platform` on the account (`"mt5"` or `"mt4"`, the new `Platform`
+  type), `mt4_error`, `mt4_error_text` and `remainder_ticket` on a trade result, and
+  `trade_allowed`, `swap_long` and `swap_short` on a symbol.
+- A README section on where MT4 differs from MT5.
+
+### Changed
+
+- `type_filling` is optional on `orders.place`, `orders.check` and `positions.close`, and left
+  out of the request when it is None. MT5 accounts still need it; MT4 accounts ignore it. Calls
+  that pass it work as before.
+- The README's quickstart and journal examples work on MT4 accounts: they pick a filling mode
+  only when the account's `platform` is `"mt5"`.
+- Package description and keywords name MT4.
+
+### Spec
+
+- Built from the API document snapshot, fingerprint `02c8e84aa5b9`. The `magic_reserved`,
+  `trade_rejected`, `not_executed` and `bad_command` descriptions now cover MT4.
+
+## 0.1.1 (7 Dec 2026)
+
+- Added MetaTrader 5 / MT5 search keywords and updated package metadata and support contact. No code or API changes from `0.1.0`.
+
 ## 0.1.0
 
 The first release.

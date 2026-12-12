@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from brokersocket import TradeNotAccepted, TradeRequest
+from brokersocket.types import TradeResult
 
 LOOKUPS = json.loads(
     (Path(__file__).resolve().parent / "fixtures" / "spec" / "request.json").read_text()
@@ -68,3 +69,34 @@ def test_every_documented_lookup_reads() -> None:
         request = TradeRequest(body)
         assert request.state == body["state"]
         assert request.idempotency_key is None
+
+
+def test_an_mt4_rejection_reads_like_an_mt5_one() -> None:
+    # MT4's own error comes beside the MT5 retcode it maps to; the retcode drives the state.
+    result: TradeResult = {
+        "retcode": 10019,
+        "retcode_name": "TRADE_RETCODE_NO_MONEY",
+        "comment": "not enough money",
+        "order": 0,
+        "deal": 0,
+        "position": 0,
+        "volume": 0,
+        "price": 0,
+        "bid": 1.0841,
+        "ask": 1.08412,
+        "retcode_external": 0,
+        "mt4_error": 134,
+        "mt4_error_text": "not enough money",
+        "remainder_ticket": 0,
+    }
+    body: Any = {**LOOKUPS["trade_rejected"], "result": result}
+
+    request = TradeRequest(body, http_status=422)
+
+    assert (request.retcode, request.retcode_name) == (10019, "TRADE_RETCODE_NO_MONEY")
+    assert (request.result["mt4_error"], request.result["mt4_error_text"]) == (
+        134,
+        "not enough money",
+    )
+    with pytest.raises(TradeNotAccepted):
+        request.raise_for_state()

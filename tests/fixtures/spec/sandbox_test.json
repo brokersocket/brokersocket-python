@@ -1,0 +1,79 @@
+{
+  "200": {
+    "buy": {
+      "action": "buy",
+      "ticket": 1000231,
+      "message": "Bought 1.00 EURUSD at 1.08412, stop loss 20 pips and take profit 40 pips away."
+    },
+    "kill_switch": {
+      "action": "kill_switch",
+      "ticket": null,
+      "message": "The kill switch is engaged: the Sandbox Follower's copied positions close and nothing new copies."
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such copier."
+    }
+  },
+  "409": {
+    "conflict": {
+      "error": "conflict",
+      "message": "Quick tests run on the sandbox copier only."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "The request body isn't valid JSON for this request: unknown variant `fly`, expected one of `buy`, `partial_close`, `move_sl_breakeven`, `stale_price`, `kill_switch` at line 1 column 15.",
+      "errors": {}
+    },
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "host_unavailable": {
+      "error": "host_unavailable",
+      "message": "The sandbox did not answer. Try again shortly."
+    },
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

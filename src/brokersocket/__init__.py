@@ -1,10 +1,12 @@
-"""Python client for the Brokersocket API.
+"""Python client for the Brokersocket API: hosted MetaTrader 4 and 5 (MT4/MT5) and cTrader
+accounts, the Trade copier and webhooks.
 
     from brokersocket import Brokersocket
 
     client = Brokersocket()  # reads BROKERSOCKET_API_KEY
-    acct = client.account("acc_01m6tx3k9f2qw8r7bznd5yvh4c")
+    acct = client.account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
     print(acct.get()["balance"])
+    print(client.copiers.list()["copiers"])
 
 See https://docs.brokersocket.com for the API itself.
 """
@@ -21,6 +23,7 @@ from .errors import (
     AuthenticationError,
     BillingHold,
     BrokersocketError,
+    Conflict,
     EngineBusy,
     HistorySyncing,
     InvalidRequest,
@@ -29,6 +32,7 @@ from .errors import (
     NotFound,
     OutcomeUnknown,
     RangeTooLarge,
+    RateLimited,
     SymbolBusy,
     TerminalError,
     TerminalTimeout,
@@ -47,6 +51,7 @@ __all__ = [
     "BillingHold",
     "Brokersocket",
     "BrokersocketError",
+    "Conflict",
     "EngineBusy",
     "HistorySyncing",
     "InvalidRequest",
@@ -55,6 +60,7 @@ __all__ = [
     "NotFound",
     "OutcomeUnknown",
     "RangeTooLarge",
+    "RateLimited",
     "SymbolBusy",
     "TerminalError",
     "TerminalTimeout",

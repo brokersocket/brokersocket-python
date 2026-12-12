@@ -1,0 +1,462 @@
+"""The Trade copier and webhook calls: what each sends, what it returns, how its refusals raise,
+and that a change is sent once however many retries the client allows."""
+
+from __future__ import annotations
+
+import asyncio
+import inspect
+import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from brokersocket import (
+    APIConnectionError,
+    APIError,
+    APITimeoutError,
+    AuthenticationError,
+    Conflict,
+    InvalidRequest,
+    NotFound,
+    RateLimited,
+    Unavailable,
+)
+from brokersocket._generated.operations import OPERATIONS
+from brokersocket.types import CreateCopier, NewWebhook
+
+from .fakes import BASE_URL, CutShort, answer_lost, connect_failed, respond, scripted
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "spec"
+
+CP = "cp_01kc3m9qf2v8s5t6x4b0c1d2e7"
+CF = "cf_01kc3m9qf3a1b2c3d4e5f6g7h8"
+TRACE = "acc_1-42-cf_y"
+WH = "wh_01jabc0000000000000000000a"
+DL = "wdl_01jxyz000000000000000000b"
+
+NEW_COPIER: CreateCopier = {
+    "name": "Prop 100k to 200k",
+    "master_account": "acc_master",
+    "followers": [
+        {
+            "account": "acc_follower",
+            "settings": {"sizing": {"mode": "balance_ratio", "value": 1.0}, "max_lots": None},
+        }
+    ],
+}
+NEW_WEBHOOK: NewWebhook = {
+    "name": "Fills",
+    "url": "https://example.com/hooks",
+    "events": ["deal.created"],
+}
+
+Call = Callable[[Any], Any]
+
+# Each copier and webhook operation: the call, the path and query it must send, and the exact
+# body (None: no body at all). A new operation in the document fails
+# test_every_control_operation_is_covered until it's added here.
+CONTROL_CALLS: dict[str, tuple[Call, str, Any]] = {
+    "list_copiers": (lambda c: c.copiers.list(), "/v1/copiers", None),
+    "create_copier": (lambda c: c.copiers.create(NEW_COPIER), "/v1/copiers", NEW_COPIER),
+    "preview_copier": (
+        lambda c: c.copiers.preview(
+            master="acc_m", follower="acc_f", mode="multiplier", value=1.5, max_lots="off"
+        ),
+        "/v1/copiers/preview?master=acc_m&follower=acc_f&mode=multiplier&value=1.5&max_lots=off",
+        None,
+    ),
+    "launch_sandbox_copier": (lambda c: c.copiers.launch_sandbox(), "/v1/copiers/sandbox", None),
+    "copier": (lambda c: c.copiers.get(CP), f"/v1/copiers/{CP}", None),
+    "update_copier": (
+        lambda c: c.copiers.update(CP, {"status": "paused"}),
+        f"/v1/copiers/{CP}",
+        {"status": "paused"},
+    ),
+    "delete_copier": (lambda c: c.copiers.delete(CP), f"/v1/copiers/{CP}", None),
+    "engage_copier_kill_switch": (
+        lambda c: c.copiers.engage_kill_switch(CP),
+        f"/v1/copiers/{CP}/kill-switch",
+        None,
+    ),
+    "lift_copier_kill_switch": (
+        lambda c: c.copiers.lift_kill_switch(CP),
+        f"/v1/copiers/{CP}/kill-switch",
+        None,
+    ),
+    "add_follower": (
+        lambda c: c.copiers.add_follower(CP, {"account": "acc_f"}),
+        f"/v1/copiers/{CP}/followers",
+        {"account": "acc_f"},
+    ),
+    "change_follower": (
+        lambda c: c.copiers.change_follower(
+            CP, CF, {"settings": {"daily_drawdown_pct": None}, "resume": True}
+        ),
+        f"/v1/copiers/{CP}/followers/{CF}",
+        {"settings": {"daily_drawdown_pct": None}, "resume": True},
+    ),
+    "remove_follower": (
+        lambda c: c.copiers.remove_follower(CP, CF),
+        f"/v1/copiers/{CP}/followers/{CF}",
+        None,
+    ),
+    "follower_symbols": (
+        lambda c: c.copiers.follower_symbols(CP, CF),
+        f"/v1/copiers/{CP}/followers/{CF}/symbols",
+        None,
+    ),
+    "put_follower_symbols": (
+        lambda c: c.copiers.put_follower_symbols(
+            CP, CF, {"mappings": [{"master": "XAUUSD", "follower": None, "confirmed": False}]}
+        ),
+        f"/v1/copiers/{CP}/followers/{CF}/symbols",
+        {"mappings": [{"master": "XAUUSD", "follower": None, "confirmed": False}]},
+    ),
+    "rescan_follower_symbols": (
+        lambda c: c.copiers.rescan_follower_symbols(CP, CF),
+        f"/v1/copiers/{CP}/followers/{CF}/symbols/rescan",
+        None,
+    ),
+    "copier_status": (lambda c: c.copiers.status(CP), f"/v1/copiers/{CP}/status", None),
+    "sandbox_test": (
+        lambda c: c.copiers.sandbox_test(CP, {"action": "buy"}),
+        f"/v1/copiers/{CP}/sandbox-tests",
+        {"action": "buy"},
+    ),
+    "copy_traces": (
+        lambda c: c.copiers.traces(CP, follower=CF, result="skipped", cursor="t_9", limit=20),
+        f"/v1/copiers/{CP}/traces?follower={CF}&result=skipped&cursor=t_9&limit=20",
+        None,
+    ),
+    "copy_trace": (lambda c: c.copiers.trace(CP, TRACE), f"/v1/copiers/{CP}/traces/{TRACE}", None),
+    "copier_scorecard": (
+        lambda c: c.copiers.scorecard(CP, days=7),
+        f"/v1/copiers/{CP}/scorecard?days=7",
+        None,
+    ),
+    "list_webhooks": (lambda c: c.webhooks.list(), "/v1/webhooks", None),
+    "create_webhook": (lambda c: c.webhooks.create(NEW_WEBHOOK), "/v1/webhooks", NEW_WEBHOOK),
+    "webhook": (lambda c: c.webhooks.get(WH), f"/v1/webhooks/{WH}", None),
+    "update_webhook": (
+        lambda c: c.webhooks.update(WH, {"accounts": None}),
+        f"/v1/webhooks/{WH}",
+        {"accounts": None},
+    ),
+    "delete_webhook": (lambda c: c.webhooks.delete(WH), f"/v1/webhooks/{WH}", None),
+    "rotate_webhook_secret": (
+        lambda c: c.webhooks.rotate_secret(WH),
+        f"/v1/webhooks/{WH}/rotate",
+        None,
+    ),
+    "pause_webhook": (lambda c: c.webhooks.pause(WH), f"/v1/webhooks/{WH}/pause", None),
+    "resume_webhook": (lambda c: c.webhooks.resume(WH), f"/v1/webhooks/{WH}/resume", None),
+    "test_webhook": (
+        lambda c: c.webhooks.test(WH, {"resume": True}),
+        f"/v1/webhooks/{WH}/test",
+        {"resume": True},
+    ),
+    "webhook_deliveries": (
+        lambda c: c.webhooks.deliveries(WH, event="deal.created", status="failed", before=DL),
+        f"/v1/webhooks/{WH}/deliveries?event=deal.created&status=failed&before={DL}",
+        None,
+    ),
+    "webhook_delivery": (
+        lambda c: c.webhooks.delivery(WH, DL),
+        f"/v1/webhooks/{WH}/deliveries/{DL}",
+        None,
+    ),
+    "replay_webhook_delivery": (
+        lambda c: c.webhooks.replay_delivery(WH, DL),
+        f"/v1/webhooks/{WH}/deliveries/{DL}/replay",
+        None,
+    ),
+    "retry_webhook_delivery": (
+        lambda c: c.webhooks.retry_delivery(WH, DL),
+        f"/v1/webhooks/{WH}/deliveries/{DL}/retry",
+        None,
+    ),
+}
+
+CONTROL_OPERATIONS = {op.id: op for op in OPERATIONS if not op.template.startswith("/v1/accounts")}
+CHANGES = sorted(op.id for op in CONTROL_OPERATIONS.values() if op.method != "GET")
+READS = sorted(op.id for op in CONTROL_OPERATIONS.values() if op.method == "GET")
+
+
+def run(call: Call, clients: Any, flavour: str, **options: Any) -> Any:
+    if flavour == "sync":
+        with clients.sync(**options) as client:
+            return call(client)
+
+    async def go() -> Any:
+        async with clients.asyncio(**options) as client:
+            outcome = call(client)
+            return await outcome if inspect.isawaitable(outcome) else outcome
+
+    return asyncio.run(go())
+
+
+def documented_answer(operation: str) -> Any:
+    """The operation's first documented 200 answer, as the API sends it."""
+    examples = json.loads((FIXTURES / f"{operation}.json").read_text())
+    return next(iter(examples["200"].values()))
+
+
+def test_every_control_operation_is_covered() -> None:
+    assert set(CONTROL_CALLS) == set(CONTROL_OPERATIONS)
+
+
+@pytest.mark.parametrize("flavour", ["sync", "async"])
+@pytest.mark.parametrize("operation", sorted(CONTROL_CALLS))
+def test_each_call_sends_its_operation_and_returns_the_answer(operation: str, flavour: str) -> None:
+    call, path, body = CONTROL_CALLS[operation]
+    answer = documented_answer(operation)
+    clients = scripted(respond(200, answer))
+
+    outcome = run(call, clients, flavour)
+
+    assert outcome == answer, "the envelope comes back as the API sent it"
+    (request,) = clients.transport.requests
+    assert request.method == CONTROL_OPERATIONS[operation].method
+    assert str(request.url) == BASE_URL + path
+    assert "Idempotency-Key" not in request.headers
+    if body is None:
+        assert request.content == b""
+        assert "Content-Type" not in request.headers
+    else:
+        assert json.loads(request.content) == body
+        assert request.headers["Content-Type"] == "application/json"
+
+
+def test_a_webhook_test_with_no_options_sends_no_body() -> None:
+    clients = scripted(respond(200, documented_answer("test_webhook")))
+
+    clients.sync().webhooks.test(WH)
+
+    (request,) = clients.transport.requests
+    assert request.content == b""
+
+
+def test_ids_are_escaped_as_one_path_segment() -> None:
+    clients = scripted(respond(200, {}), respond(200, {}))
+    client = clients.sync()
+
+    client.copiers.trace("cp/../x", "..a b")
+    client.webhooks.delivery("wh?x", "#1")
+
+    first, second = clients.transport.requests
+    assert first.url.raw_path.decode() == "/v1/copiers/cp%2F..%2Fx/traces/..a%20b"
+    assert second.url.raw_path.decode() == "/v1/webhooks/wh%3Fx/deliveries/%231"
+
+
+# The exception each documented code raises, on a read and on a change. The exception is the
+# same for both: what differs is that a change is never sent again (see below).
+REFUSALS = [
+    (401, "missing_api_key", AuthenticationError, AuthenticationError),
+    (401, "invalid_api_key", AuthenticationError, AuthenticationError),
+    (404, "not_found", NotFound, NotFound),
+    (400, "invalid_request", InvalidRequest, InvalidRequest),
+    (422, "invalid_request", InvalidRequest, InvalidRequest),
+    (422, "invalid", InvalidRequest, InvalidRequest),
+    (413, "payload_too_large", InvalidRequest, InvalidRequest),
+    (429, "rate_limited", RateLimited, RateLimited),
+    (503, "not_ready", Unavailable, Unavailable),
+    (503, "control_unavailable", Unavailable, Unavailable),
+    (503, "host_unavailable", Unavailable, Unavailable),
+    (409, "conflict", Conflict, Conflict),
+    (409, "too_many_webhooks", Conflict, Conflict),
+    (409, "endpoint_paused", Conflict, Conflict),
+    (409, "not_retrying", Conflict, Conflict),
+    (409, "not_replayable", Conflict, Conflict),
+    (403, "forbidden", APIError, APIError),
+]
+
+
+@pytest.mark.parametrize("flavour", ["sync", "async"])
+@pytest.mark.parametrize(("status", "code", "on_read", "on_change"), REFUSALS)
+def test_refusals_raise_their_exception(
+    status: int, code: str, on_read: type[APIError], on_change: type[APIError], flavour: str
+) -> None:
+    body = {"error": code, "message": "Refused.", "errors": {}}
+    for call, expected in (
+        (lambda c: c.copiers.get(CP), on_read),
+        (lambda c: c.copiers.update(CP, {"name": "x"}), on_change),
+    ):
+        clients = scripted(respond(status, body))
+
+        with pytest.raises(APIError) as caught:
+            run(call, clients, flavour, max_retries=0)
+
+        assert type(caught.value) is expected
+        assert (caught.value.status, caught.value.code, caught.value.body) == (status, code, body)
+        assert caught.value.idempotency_key is None
+
+
+def test_an_invalid_copier_body_names_each_field() -> None:
+    body = {
+        "error": "invalid",
+        "message": "The value must be above 0.",
+        "errors": {"followers.0.settings.sizing.value": ["The value must be above 0."]},
+    }
+    clients = scripted(respond(422, body))
+
+    with pytest.raises(InvalidRequest) as caught:
+        clients.sync().copiers.create(NEW_COPIER)
+
+    assert caught.value.body["errors"] == body["errors"]
+
+
+UNAVAILABLE = {"error": "control_unavailable", "message": "Couldn't reach it."}
+LIMITED = {"error": "rate_limited", "message": "Too many requests."}
+
+
+@pytest.mark.parametrize(
+    ("reply", "raised"),
+    [
+        (lambda: respond(503, UNAVAILABLE), Unavailable),
+        (lambda: respond(503, {"error": "not_ready", "message": "Starting."}), Unavailable),
+        (lambda: respond(429, LIMITED, headers={"Retry-After": "1"}), RateLimited),
+        (lambda: respond(502, text="<html>Bad gateway</html>"), APIError),
+        (answer_lost, APITimeoutError),
+        (lambda: httpx.ReadError("reset after writing"), APIConnectionError),
+        (connect_failed, APIConnectionError),
+        (lambda: httpx.Response(200, stream=CutShort()), APIConnectionError),
+    ],
+)
+@pytest.mark.parametrize("operation", CHANGES)
+def test_a_change_is_sent_once_whatever_max_retries_says(
+    operation: str, reply: Callable[[], Any], raised: type[Exception]
+) -> None:
+    call = CONTROL_CALLS[operation][0]
+    clients = scripted(reply())
+
+    with pytest.raises(raised) as caught:
+        call(clients.sync(max_retries=5))
+
+    assert type(caught.value) is raised
+    assert len(clients.transport.requests) == 1
+    assert clients.clock.sleeps == []
+
+
+def test_a_change_is_sent_once_async() -> None:
+    clients = scripted(answer_lost())
+
+    with pytest.raises(APITimeoutError):
+        run(lambda c: c.webhooks.replay_delivery(WH, DL), clients, "async", max_retries=5)
+
+    assert len(clients.transport.requests) == 1
+
+
+@pytest.mark.parametrize("flavour", ["sync", "async"])
+@pytest.mark.parametrize(
+    "first",
+    [
+        lambda: respond(503, UNAVAILABLE),
+        lambda: respond(503, {"error": "not_ready", "message": "Starting."}),
+        lambda: respond(500, text="Internal Server Error"),
+        answer_lost,
+        lambda: httpx.Response(200, stream=CutShort()),
+    ],
+)
+@pytest.mark.parametrize("operation", READS)
+def test_a_read_is_tried_again(operation: str, first: Callable[[], Any], flavour: str) -> None:
+    call = CONTROL_CALLS[operation][0]
+    answer = documented_answer(operation)
+    clients = scripted(first(), respond(200, answer))
+
+    assert run(call, clients, flavour) == answer
+    first_request, second_request = clients.transport.requests
+    assert second_request.url == first_request.url
+
+
+def test_a_rate_limited_read_waits_for_retry_after() -> None:
+    answer = documented_answer("list_webhooks")
+    clients = scripted(respond(429, LIMITED, headers={"Retry-After": "4"}), respond(200, answer))
+
+    assert clients.sync().webhooks.list() == answer
+    assert clients.clock.sleeps == [4.0]
+
+
+def test_a_rate_limited_read_without_retry_after_raises_at_once() -> None:
+    clients = scripted(respond(429, LIMITED))
+
+    with pytest.raises(RateLimited) as caught:
+        clients.sync().copiers.list()
+
+    assert caught.value.retry_after is None
+    assert len(clients.transport.requests) == 1
+
+
+def test_a_rate_limited_change_carries_retry_after_and_is_not_repeated() -> None:
+    clients = scripted(respond(429, LIMITED, headers={"Retry-After": "2"}))
+
+    with pytest.raises(RateLimited) as caught:
+        clients.sync(max_retries=3).copiers.engage_kill_switch(CP)
+
+    assert caught.value.retry_after == 2
+    assert len(clients.transport.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda c: c.copiers.get(""),
+        lambda c: c.copiers.change_follower(CP, "", {}),
+        lambda c: c.copiers.trace(CP, ""),
+        lambda c: c.webhooks.delivery(WH, ""),
+        lambda c: c.webhooks.delete(None),
+        lambda c: c.copiers.traces(CP, limit=True),
+        lambda c: c.copiers.preview(master="a", follower="b", mode="fixed", value=float("nan")),
+        lambda c: c.copiers.update(CP, {"name": float("inf")}),
+        lambda c: c.copiers.list(max_retries=-1),
+        lambda c: c.webhooks.pause(WH, timeout=0),
+        # Dot segments: URL handling would read ".." as the copier, and send it DELETE.
+        lambda c: c.copiers.remove_follower(CP, ".."),
+        lambda c: c.copiers.delete("."),
+        lambda c: c.webhooks.retry_delivery(WH, ".."),
+    ],
+)
+def test_bad_arguments_are_refused_before_sending(call: Call) -> None:
+    clients = scripted()
+
+    with pytest.raises(ValueError):
+        call(clients.sync())
+
+    assert clients.transport.requests == []
+
+
+@pytest.mark.parametrize(
+    ("options", "call", "seconds"),
+    [
+        # The gateway waits up to 90 s for the copier service: a copier call outlasts it.
+        ({}, lambda c: c.copiers.launch_sandbox(), 95.0),
+        ({}, lambda c: c.copiers.status(CP), 95.0),
+        ({}, lambda c: c.webhooks.list(), 40.0),
+        ({"timeout": 10}, lambda c: c.copiers.launch_sandbox(), 10.0),
+        ({"timeout": 10}, lambda c: c.copiers.status(CP, timeout=3), 3.0),
+        ({}, lambda c: c.copiers.sandbox_test(CP, {"action": "buy"}, timeout=120), 120.0),
+    ],
+)
+@pytest.mark.parametrize("flavour", ["sync", "async"])
+def test_a_copier_call_waits_95_seconds_unless_told_otherwise(
+    options: dict[str, Any], call: Call, seconds: float, flavour: str
+) -> None:
+    clients = scripted(respond(200, {}))
+
+    run(call, clients, flavour, **options)
+
+    (request,) = clients.transport.requests
+    assert request.extensions["timeout"] == httpx.Timeout(seconds).as_dict()
+
+
+def test_a_preview_cap_is_a_number_or_its_text() -> None:
+    clients = scripted(respond(200, {}), respond(200, {}))
+    client = clients.sync()
+
+    client.copiers.preview(master="acc_m", follower="acc_f", mode="fixed", value=0.5, max_lots="6")
+    client.copiers.preview(master="acc_m", follower="acc_f", mode="fixed", value=0.5, max_lots=6)
+
+    first, second = clients.transport.requests
+    assert first.url.params["max_lots"] == second.url.params["max_lots"] == "6"

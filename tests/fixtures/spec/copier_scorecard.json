@@ -1,0 +1,65 @@
+{
+  "200": {
+    "week": {
+      "days": 7,
+      "median_delay_ms": 88,
+      "p95_delay_ms": 214,
+      "fill_rate": 0.97,
+      "avg_slippage_pips": 0.3,
+      "avg_slippage_money": 2.1,
+      "currency": "USD",
+      "worst_daily_drawdown_pct": 1.8,
+      "last_snapshot_ms": 1796911512100
+    },
+    "quiet": {
+      "days": 30,
+      "median_delay_ms": null,
+      "p95_delay_ms": null,
+      "fill_rate": null,
+      "avg_slippage_pips": null,
+      "avg_slippage_money": null,
+      "currency": null,
+      "worst_daily_drawdown_pct": null,
+      "last_snapshot_ms": null
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such copier."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "The query string isn't valid for this request: days: invalid digit found in string.",
+      "errors": {}
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

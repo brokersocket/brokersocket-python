@@ -1,0 +1,178 @@
+{
+  "200": {
+    "rescanned": {
+      "copier": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
+      "follower": "cf_01kc3m9qf3a1b2c3d4e5f6g7h8",
+      "master_account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+      "follower_account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+      "mappings": [
+        {
+          "master": "EURUSD",
+          "follower": "EURUSD",
+          "tier": "exact",
+          "confirmed": true,
+          "source": "traded",
+          "master_spec": {
+            "name": "EURUSD",
+            "contract_size": 100000,
+            "digits": 5,
+            "profit_currency": "USD",
+            "volume_min": 0.01,
+            "volume_step": 0.01,
+            "volume_max": 100
+          },
+          "follower_spec": {
+            "name": "EURUSD",
+            "contract_size": 100000,
+            "digits": 5,
+            "profit_currency": "USD",
+            "volume_min": 0.01,
+            "volume_step": 0.01,
+            "volume_max": 100
+          },
+          "master_fingerprint": {
+            "contract_size": 100000,
+            "digits": 5,
+            "profit_currency": "USD"
+          },
+          "follower_fingerprint": {
+            "contract_size": 100000,
+            "digits": 5,
+            "profit_currency": "USD"
+          },
+          "drift": false,
+          "preview_lots": 2,
+          "capped": false,
+          "normalized": false
+        },
+        {
+          "master": "XAUUSD",
+          "follower": "GOLD",
+          "tier": "alias",
+          "confirmed": false,
+          "source": "traded",
+          "master_spec": {
+            "name": "XAUUSD",
+            "contract_size": 100,
+            "digits": 2,
+            "profit_currency": "USD",
+            "volume_min": 0.01,
+            "volume_step": 0.01,
+            "volume_max": 100
+          },
+          "follower_spec": {
+            "name": "GOLD",
+            "contract_size": 10,
+            "digits": 2,
+            "profit_currency": "USD",
+            "volume_min": 0.01,
+            "volume_step": 0.01,
+            "volume_max": 500
+          },
+          "master_fingerprint": {
+            "contract_size": 100,
+            "digits": 2,
+            "profit_currency": "USD"
+          },
+          "follower_fingerprint": {
+            "contract_size": 10,
+            "digits": 2,
+            "profit_currency": "USD"
+          },
+          "drift": false,
+          "preview_lots": 6,
+          "capped": true,
+          "normalized": true
+        },
+        {
+          "master": "NZDUSD",
+          "follower": null,
+          "tier": "unmapped",
+          "confirmed": false,
+          "source": "fx_major",
+          "master_spec": {
+            "name": "NZDUSD",
+            "contract_size": 100000,
+            "digits": 5,
+            "profit_currency": "USD",
+            "volume_min": 0.01,
+            "volume_step": 0.01,
+            "volume_max": 100
+          },
+          "follower_spec": null,
+          "master_fingerprint": null,
+          "follower_fingerprint": null,
+          "drift": false,
+          "preview_lots": null,
+          "capped": false,
+          "normalized": false
+        }
+      ],
+      "counts": {
+        "to_check": 1,
+        "unmapped": 1,
+        "confirmed": 1
+      },
+      "follower_symbols": [
+        "AUDUSD",
+        "EURUSD",
+        "GBPUSD",
+        "GOLD",
+        "US30",
+        "USDJPY"
+      ],
+      "master_specs_read": true,
+      "follower_specs_read": true
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such copier."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

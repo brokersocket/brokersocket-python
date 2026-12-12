@@ -30,6 +30,12 @@
       "message": "The broker has no symbol called XAUUSD.r."
     }
   },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
   "503": {
     "account_not_connected": {
       "error": "account_not_connected",

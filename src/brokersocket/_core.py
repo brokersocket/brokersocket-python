@@ -13,11 +13,13 @@ The rules, in short (the README has them for users):
   with a recorded request or with OutcomeUnknown carrying the key. Never with an error that says
   nothing was sent.
 - No new attempt starts after the retry deadline, counted from the start of the first attempt.
+- A copier or webhook change is sent once: it carries no key, so a repeat can't be recognised.
 """
 
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import json
 import math
 import re
@@ -39,6 +41,7 @@ from .errors import (
     InvalidRequest,
     NotFound,
     OutcomeUnknown,
+    RateLimited,
     SymbolBusy,
 )
 from .models import TradeRequest, is_recorded_request
@@ -60,6 +63,9 @@ class Kind(Enum):
     LOOKUP = "lookup"
     # The trade calls: keyed, and their failures follow the trade rules.
     TRADE = "trade"
+    # A copier or webhook change: no key reaches the copier and webhook service, so it is sent
+    # once and never repeated, whatever max_retries says. Its answer is JSON returned as it is.
+    CHANGE = "change"
 
 
 @dataclass(frozen=True)
@@ -178,6 +184,22 @@ def trade(
     )
 
 
+def control_read(operation: str, path: str, query: tuple[tuple[str, str], ...] = ()) -> Spec:
+    """A copier or webhook read: safe to repeat. `path` is the whole path."""
+    return Spec(operation, "GET", path, Kind.SAFE, query=query)
+
+
+def control_change(
+    operation: str, method: str, path: str, body: Mapping[str, Any] | None = None
+) -> Spec:
+    """A copier or webhook change. The body is sent exactly as given: a field set to None is
+    sent as null, which some fields need (null `accounts` opens a webhook to every account)."""
+    if body is None:
+        return Spec(operation, method, path, Kind.CHANGE)
+    data = json.dumps(body, separators=(",", ":"), allow_nan=False).encode()
+    return Spec(operation, method, path, Kind.CHANGE, body=data)
+
+
 def account_path(account: str, path: str) -> str:
     if not account:
         raise ValueError("An account id is required.")
@@ -293,13 +315,15 @@ TRADE_POLICY: dict[str, Policy] = {
     "invalid_request": _STOP,
     "magic_reserved": _STOP,
     "not_supported_on_mt4": _STOP,
+    "not_supported_on_ctrader": _STOP,
     "unsupported_media_type": _STOP,
     "idempotency_key_reused": _STOP,
     "history_limit": _STOP,
     "range_too_large": _STOP,
     # Retried after Retry-After: nothing was sent. Without it a blocker is unknown: stop.
     "symbol_busy": Policy("if_retry_after"),
-    "too_late": _STOP,
+    # Refused before it reached the account: retried after Retry-After, with the same key.
+    "rate_limited": Policy("if_retry_after"),
     "kill_switch_engaged": _STOP,
     "billing_hold": _STOP,
     "account_not_connected": _STOP,
@@ -340,12 +364,13 @@ SAFE_POLICY: dict[str, Policy] = {
     "invalid_request": _STOP,
     "magic_reserved": _STOP,
     "not_supported_on_mt4": _STOP,
+    "not_supported_on_ctrader": _STOP,
     "unsupported_media_type": _STOP,
     "idempotency_key_reused": _STOP,
     "history_limit": _STOP,
     "range_too_large": _STOP,
     "symbol_busy": _STOP,
-    "too_late": _STOP,
+    "rate_limited": Policy("if_retry_after"),
     "kill_switch_engaged": _STOP,
     "billing_hold": _STOP,
     "account_not_connected": _STOP,
@@ -439,7 +464,7 @@ def read_answer(spec: Spec, answer: Answer) -> Verdict:
         return Verdict(value=body)
 
     recorded = (
-        spec.kind is not Kind.SAFE
+        spec.kind in (Kind.LOOKUP, Kind.TRADE)
         and not spec.returns_json
         and parsed
         and is_recorded_request(body)
@@ -451,7 +476,7 @@ def read_answer(spec: Spec, answer: Answer) -> Verdict:
         return Verdict(value=request)
 
     if 200 <= status < 300:
-        if spec.kind is Kind.SAFE and parsed:
+        if spec.kind in (Kind.SAFE, Kind.CHANGE) and parsed:
             return Verdict(value=body)
         return unreadable(status, raw, body, "The answer isn't what the call returns")
 
@@ -520,6 +545,10 @@ def refusal(
     kind = ERROR_CLASSES.get(code, APIError)
     if spec.kind is Kind.TRADE and code in _MAYBE_SENT_CODES:
         kind = APIError
+    if kind is RateLimited:
+        return RateLimited(
+            text, status=status, code=code, body=body, raw=raw, retry_after=retry_after
+        )
     if kind is SymbolBusy:
         blocking = body.get("blocking")
         return SymbolBusy(
@@ -571,6 +600,8 @@ def describe(error: BaseException) -> str:
 
 def drive(spec: Spec, settings: Settings) -> Generator[Step, Attempt | None, Any]:
     """Run one call: yields SEND (send back an Attempt) or a Wait (send back None)."""
+    if spec.kind is Kind.CHANGE:
+        settings = dataclasses.replace(settings, max_retries=0)
     start = settings.clock()
     deadline = start + settings.retry_deadline
     maybe_sent = False

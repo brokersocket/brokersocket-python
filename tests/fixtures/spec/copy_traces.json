@@ -1,0 +1,120 @@
+{
+  "200": {
+    "first": {
+      "traces": [
+        {
+          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f-1842-acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+          "copier": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
+          "master": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+          "seq": 1842,
+          "follower": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+          "position": "410771510",
+          "kind": "open",
+          "master_symbol": "EURUSD",
+          "follower_symbol": "EURUSD",
+          "side": "buy",
+          "master_side": "buy",
+          "master_volume": 1,
+          "follower_volume": 2,
+          "result": "filled",
+          "code": "copied",
+          "message": null,
+          "master_fill_ms": 1796911512304,
+          "seen_ms": 1796911512309,
+          "decided_ms": 1796911512310,
+          "sent_ms": 1796911512311,
+          "follower_fill_ms": 1796911512398,
+          "master_price": 1.08412,
+          "follower_price": 1.08414,
+          "slippage_pips": 0.2,
+          "slippage_money": 4,
+          "currency": "USD",
+          "ticket": 88120457,
+          "plan": "cp:cp_01kc3m9qf2v8s5t6x4b0c1d2e7:acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f:1842",
+          "delay_ms": 94
+        },
+        {
+          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f-1841-acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+          "copier": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
+          "master": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+          "seq": 1841,
+          "follower": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+          "position": "410771488",
+          "kind": "open",
+          "master_symbol": "XAUUSD",
+          "follower_symbol": "GOLD",
+          "side": "buy",
+          "master_side": "buy",
+          "master_volume": 1,
+          "follower_volume": 2,
+          "result": "skipped",
+          "code": "stale_price",
+          "message": "The Follower's price was 7.2 pips from the Master's fill, past the 5 pip guard.",
+          "master_fill_ms": 1796911402110,
+          "seen_ms": 1796911402116,
+          "decided_ms": 1796911402118,
+          "sent_ms": null,
+          "follower_fill_ms": null,
+          "master_price": 2412.35,
+          "follower_price": null,
+          "slippage_pips": null,
+          "slippage_money": null,
+          "currency": null,
+          "ticket": null,
+          "plan": null,
+          "delay_ms": null
+        }
+      ],
+      "next": "1796911402110-acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f-1841-acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+      "count_24h": 16
+    },
+    "last": {
+      "traces": [],
+      "next": null,
+      "count_24h": null
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such copier."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "That position is not one this list handed out.",
+      "errors": {
+        "cursor": [
+          "That position is not one this list handed out."
+        ]
+      }
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

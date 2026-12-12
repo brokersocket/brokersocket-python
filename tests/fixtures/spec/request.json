@@ -205,6 +205,12 @@
       "message": "There is no such request for this account."
     }
   },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
   "503": {
     "engine_busy": {
       "error": "engine_busy",

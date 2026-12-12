@@ -20,27 +20,42 @@ from .fakes import API_KEY
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures" / "spec"
 EXAMPLES = re.findall(r"```python\n(.*?)```", (ROOT / "README.md").read_text(), re.DOTALL)
-PREFIX = "/v1/accounts/acc_01m6tx3k9f2qw8r7bznd5yvh4c"
+# The account calls' paths, up to the operation's own part.
+ACCOUNT_PREFIX = re.compile(r"^/v1/accounts/[^/]+")
 
 
-def documented_answer(request: httpx.Request, platform: str) -> httpx.Response:
-    """The first 200 or 202 example the document gives for the operation the request names.
+def documented_answer(request: httpx.Request, api: FakeAPI) -> httpx.Response:
+    """The first 200 or 202 example the document gives for the operation the request names, or
+    the body `api.answers` sets for it.
 
-    With platform "mt4", the account says so and its symbols have no filling modes, as on MT4.
+    With platform "mt4" or "ctrader", the account says so and its symbols have the filling modes
+    that platform lists: none on MT4, only "ioc" on cTrader.
     """
-    path = request.url.path.removeprefix(PREFIX) or "/"
+    platform = api.platform
+    path = request.url.path
+    if ACCOUNT_PREFIX.match(path):
+        path = ACCOUNT_PREFIX.sub("", path) or "/"
     for operation in OPERATIONS:
         pattern = re.sub(r"\{[a-z_]+\}", "[^/]+", operation.path)
         if operation.method == request.method and re.fullmatch(pattern, path):
-            examples: dict[str, Any] = json.loads((FIXTURES / f"{operation.id}.json").read_text())
+            if operation.id in api.answers:
+                return httpx.Response(200, json=api.answers[operation.id])
+            examples = documented(operation.id)
             status = "200" if "200" in examples else "202"
             body = next(iter(examples[status].values()))
-            if platform == "mt4" and operation.id == "account":
-                body = {**body, "platform": "mt4"}
-            if platform == "mt4" and operation.id == "symbol":
-                body = {**body, "filling_modes": []}
+            if platform != "mt5" and operation.id == "account":
+                body = {**body, "platform": platform}
+            if platform != "mt5" and operation.id == "symbol":
+                body = {**body, "filling_modes": FILLING_MODES[platform]}
             return httpx.Response(int(status), json=body)
     return httpx.Response(404, json={"error": "no_such_account", "message": "Not found."})
+
+
+FILLING_MODES = {"mt4": [], "ctrader": ["ioc"]}
+
+
+def documented(operation_id: str) -> dict[str, Any]:
+    return json.loads((FIXTURES / f"{operation_id}.json").read_text())
 
 
 class FakeAPI:
@@ -49,6 +64,8 @@ class FakeAPI:
         # When set, every trade call's answer is lost after the request was written.
         self.lose_trades = False
         self.platform = "mt5"
+        # Bodies that replace the document's example, by operation id.
+        self.answers: dict[str, Any] = {}
 
 
 @pytest.fixture
@@ -63,7 +80,7 @@ def fake_api(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeAPI:
             pass
         if api.lose_trades and "Idempotency-Key" in request.headers:
             raise httpx.ReadError("connection reset")
-        return documented_answer(request, api.platform)
+        return documented_answer(request, api)
 
     async def handle_async(_: object, request: httpx.Request) -> httpx.Response:
         return handle(_, request)
@@ -92,7 +109,7 @@ def test_example_runs(source: str, fake_api: FakeAPI) -> None:
 TRADING = [example for example in EXAMPLES if "type_filling=filling" in example]
 
 
-@pytest.mark.parametrize("platform", ["mt5", "mt4"])
+@pytest.mark.parametrize("platform", ["mt5", "mt4", "ctrader"])
 @pytest.mark.parametrize("source", TRADING, ids=[f"trading-{i}" for i in range(len(TRADING))])
 def test_trading_examples_send_type_filling_only_on_mt5(
     source: str, platform: str, fake_api: FakeAPI
@@ -131,3 +148,141 @@ def test_the_journal_example_keeps_an_unknown_outcome_open(fake_api: FakeAPI) ->
     trades = [request for request in fake_api.sent if request.method == "POST"]
     assert trades, "the order was attempted"
     assert {request.headers["Idempotency-Key"] for request in trades} == {opened["key"]}
+
+
+def test_the_call_tables_name_every_operation_in_the_api_document() -> None:
+    readme = (ROOT / "README.md").read_text()
+    tables = readme[readme.index("## Every call") : readme.index("## Closing everything")]
+    named = {operation.id: README_METHODS.get(operation.id) for operation in OPERATIONS}
+
+    assert sorted(README_METHODS) == sorted(named)
+    assert [name for name, method in named.items() if f"`{method}" not in tables] == []
+    assert f"all {len(OPERATIONS)} operations" in tables
+
+
+# Each operation in the API document, and the method the README's call tables name for it. A new
+# operation fails the test above until the README lists it.
+README_METHODS = {
+    "account": "acct.get()",
+    "pending_orders": "acct.orders.list()",
+    "place_order": "acct.orders.place(",
+    "check_order": "acct.orders.check(",
+    "modify_order": "acct.orders.modify(",
+    "cancel_order": "acct.orders.cancel(",
+    "positions": "acct.positions.list()",
+    "close_all_positions": "acct.positions.close_all(",
+    "set_position_levels": "acct.positions.set_levels(",
+    "close_position": "acct.positions.close(",
+    "close_by": "acct.positions.close_by(",
+    "request": "acct.requests.get(",
+    "symbols": "acct.symbols.list()",
+    "symbol": "acct.symbols.get(",
+    "tick": "acct.symbols.tick(",
+    "bars": "acct.symbols.bars(",
+    "history_deals": "acct.history.deals(",
+    "history_orders": "acct.history.orders(",
+    "kill_switch": "acct.kill_switch.get()",
+    "engage_kill_switch": "acct.kill_switch.engage(",
+    "lift_kill_switch": "acct.kill_switch.lift()",
+    "list_copiers": "client.copiers.list()",
+    "create_copier": "client.copiers.create(",
+    "preview_copier": "client.copiers.preview(",
+    "launch_sandbox_copier": "client.copiers.launch_sandbox()",
+    "copier": "client.copiers.get(",
+    "update_copier": "client.copiers.update(",
+    "delete_copier": "client.copiers.delete(",
+    "engage_copier_kill_switch": "client.copiers.engage_kill_switch(",
+    "lift_copier_kill_switch": "client.copiers.lift_kill_switch(",
+    "add_follower": "client.copiers.add_follower(",
+    "change_follower": "client.copiers.change_follower(",
+    "remove_follower": "client.copiers.remove_follower(",
+    "follower_symbols": "client.copiers.follower_symbols(",
+    "put_follower_symbols": "client.copiers.put_follower_symbols(",
+    "rescan_follower_symbols": "client.copiers.rescan_follower_symbols(",
+    "copier_status": "client.copiers.status(",
+    "sandbox_test": "client.copiers.sandbox_test(",
+    "copy_traces": "client.copiers.traces(",
+    "copy_trace": "client.copiers.trace(",
+    "copier_scorecard": "client.copiers.scorecard(",
+    "list_webhooks": "client.webhooks.list()",
+    "create_webhook": "client.webhooks.create(",
+    "webhook": "client.webhooks.get(",
+    "update_webhook": "client.webhooks.update(",
+    "delete_webhook": "client.webhooks.delete(",
+    "rotate_webhook_secret": "client.webhooks.rotate_secret(",
+    "pause_webhook": "client.webhooks.pause(",
+    "resume_webhook": "client.webhooks.resume(",
+    "test_webhook": "client.webhooks.test(",
+    "webhook_deliveries": "client.webhooks.deliveries(",
+    "webhook_delivery": "client.webhooks.delivery(",
+    "replay_webhook_delivery": "client.webhooks.replay_delivery(",
+    "retry_webhook_delivery": "client.webhooks.retry_delivery(",
+}
+
+
+QUICKSTART = next(example for example in EXAMPLES if "acct.positions.close(" in example)
+ORDER = 881402311
+
+
+def filled(position: int) -> dict[str, Any]:
+    """The document's completed market order, with the position ticket the result gives."""
+    body = documented("place_order")["200"]["done"]
+    return {**body, "result": {**body["result"], "order": ORDER, "position": position}}
+
+
+def open_position(ticket: int) -> dict[str, Any]:
+    return {
+        **documented("positions")["200"]["positions"][0],
+        "ticket": ticket,
+        "identifier": ticket,
+    }
+
+
+def closed_by_quickstart(fake_api: FakeAPI) -> list[str]:
+    with redirect_stdout(io.StringIO()):
+        exec(compile(QUICKSTART, "README.md", "exec"), {"__name__": "__main__"})
+    return [
+        request.url.path.split("/")[-2]
+        for request in fake_api.sent
+        if request.method == "POST" and request.url.path.endswith("/close")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("platform", "result_position", "open_tickets", "closed"),
+    [
+        # MT5 gives no position ticket: a hedging position takes its opening order's ticket.
+        ("mt5", 0, [ORDER - 7, ORDER], [str(ORDER)]),
+        ("mt4", 0, [ORDER, ORDER + 3], [str(ORDER)]),
+        # cTrader's position ids aren't its order ids: only result["position"] names the position.
+        ("ctrader", 512340001, [512339876, ORDER, 512340001], ["512340001"]),
+        ("ctrader", 0, [512339876, ORDER], []),
+    ],
+)
+def test_the_quickstart_closes_only_the_position_its_order_opened(
+    platform: str,
+    result_position: int,
+    open_tickets: list[int],
+    closed: list[str],
+    fake_api: FakeAPI,
+) -> None:
+    fake_api.platform = platform
+    fake_api.answers["place_order"] = filled(result_position)
+    fake_api.answers["positions"] = [open_position(ticket) for ticket in open_tickets]
+
+    assert closed_by_quickstart(fake_api) == closed
+
+
+@pytest.mark.parametrize(
+    ("trade_mode", "margin_mode"), [("real", "hedging"), ("demo", "netting"), ("demo", None)]
+)
+def test_the_quickstart_refuses_a_live_or_netting_account_and_sends_nothing(
+    trade_mode: str, margin_mode: str | None, fake_api: FakeAPI
+) -> None:
+    account = documented("account")["200"]["connected"]
+    fake_api.answers["account"] = {**account, "trade_mode": trade_mode, "margin_mode": margin_mode}
+
+    with pytest.raises(SystemExit), redirect_stdout(io.StringIO()):
+        exec(compile(QUICKSTART, "README.md", "exec"), {"__name__": "__main__"})
+
+    assert [request.method for request in fake_api.sent] == ["GET"]

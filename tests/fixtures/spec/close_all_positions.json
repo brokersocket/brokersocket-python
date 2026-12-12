@@ -65,12 +65,6 @@
       "message": "There is no such account."
     }
   },
-  "409": {
-    "too_late": {
-      "error": "too_late",
-      "message": "The change reached the account after its deadline, so nothing was done."
-    }
-  },
   "415": {
     "unsupported_media_type": {
       "error": "unsupported_media_type",
@@ -85,6 +79,16 @@
     "invalid_request": {
       "error": "invalid_request",
       "message": "price is required for pending orders"
+    },
+    "not_supported_on_ctrader": {
+      "error": "not_supported_on_ctrader",
+      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

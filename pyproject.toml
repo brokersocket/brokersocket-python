@@ -1,13 +1,13 @@
 [project]
 name = "brokersocket"
 dynamic = ["version"]
-description = "Official Python SDK for the Brokersocket MetaTrader 4 and 5 (MT4/MT5) REST API: trade hosted MT4 and MT5 accounts from Linux, macOS, or Windows."
+description = "Official Python SDK for the Brokersocket REST API: trade hosted MetaTrader 5, MetaTrader 4 (MT5/MT4) and cTrader accounts, and run the Trade copier and webhooks, from Linux, macOS, or Windows."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Brokersocket", email = "tech@brokersocket.com" }]
-keywords = ["brokersocket", "metatrader5", "mt5", "metatrader4", "mt4", "metatrader", "mt5-api", "mt4-api", "trading", "trading-api", "forex", "algotrading", "algorithmic-trading", "rest-api", "sdk", "api-client"]
+keywords = ["brokersocket", "metatrader5", "mt5", "metatrader4", "mt4", "metatrader", "mt5-api", "mt4-api", "ctrader", "ctrader-api", "trade-copier", "copy-trading", "webhooks", "trading", "trading-api", "forex", "algotrading", "algorithmic-trading", "rest-api", "sdk", "api-client"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",

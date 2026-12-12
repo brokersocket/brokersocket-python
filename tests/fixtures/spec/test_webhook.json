@@ -1,0 +1,246 @@
+{
+  "200": {
+    "delivered": {
+      "delivery": {
+        "id": "wdl_01j7k5b3sc7d1e0f9g8h7j6k5m",
+        "event_id": "evt_01j7k5b3sc7d1e0f9g8h7j6k5m",
+        "event_type": "webhook.test",
+        "endpoint": {
+          "id": "wh_01j7k3m9qf2v8s5t6x4b0c1d2e",
+          "name": "Trade journal sync",
+          "url": "https://example.com/hooks/brokersocket"
+        },
+        "account": null,
+        "test": true,
+        "replay_of": null,
+        "state": "delivered",
+        "attempts": 1,
+        "max_attempts": 1,
+        "last_status": 200,
+        "last_error": null,
+        "last_latency_ms": 131,
+        "next_attempt_at": null,
+        "delivered_at": 1796998042256,
+        "happened_at": 1796998042120,
+        "created_at": 1796998042120,
+        "payload": {
+          "id": "evt_01j7k5b3sc7d1e0f9g8h7j6k5m",
+          "type": "webhook.test",
+          "created_at": "2026-12-09T13:27:22.120Z",
+          "account": null,
+          "data": {
+            "message": "A test delivery from Brokersocket. Nothing happened on any account."
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/hooks/brokersocket",
+          "headers": {
+            "Content-Type": "application/json",
+            "Webhook-Id": "evt_01j7k5b3sc7d1e0f9g8h7j6k5m",
+            "Webhook-Timestamp": "1796998042",
+            "Webhook-Signature": "v1,hbhkUGVBVmGU7OMMLsXLCpD8MufhoTWHw3TW+xhIVqs="
+          }
+        },
+        "attempt_log": [
+          {
+            "number": 1,
+            "started_at": 1796998042125,
+            "status": 200,
+            "error": null,
+            "latency_ms": 131,
+            "response": {
+              "headers": {
+                "content-type": "application/json"
+              },
+              "body": "{\"ok\":true}"
+            }
+          }
+        ]
+      },
+      "webhook": {
+        "id": "wh_01j7k3m9qf2v8s5t6x4b0c1d2e",
+        "name": "Trade journal sync",
+        "url": "https://example.com/hooks/brokersocket",
+        "events": [
+          "account.disconnected",
+          "alert.refused",
+          "trading.*"
+        ],
+        "matches": [
+          "deal.created",
+          "request.settled",
+          "order.closed",
+          "account.disconnected",
+          "alert.refused"
+        ],
+        "accounts": null,
+        "status": "active",
+        "paused_at": null,
+        "secret_hint": "k2Pw",
+        "rotation": null,
+        "health": {
+          "consecutive_failures": 0,
+          "failing_since": null,
+          "last_failure_status": null,
+          "last_failure_error": null
+        },
+        "stats": {
+          "last_delivery_at": 1796998134081,
+          "delivered_24h": 148,
+          "failed_24h": 0,
+          "deliveries_30d": 1932
+        },
+        "created_by": null,
+        "created_via": "api",
+        "created_at": 1795354021507,
+        "updated_at": 1796998042260
+      }
+    },
+    "failed": {
+      "delivery": {
+        "id": "wdl_01j7k5b3sc7d1e0f9g8h7j6k5m",
+        "event_id": "evt_01j7k5b3sc7d1e0f9g8h7j6k5m",
+        "event_type": "webhook.test",
+        "endpoint": {
+          "id": "wh_01j7k3m9qf2v8s5t6x4b0c1d2e",
+          "name": "Trade journal sync",
+          "url": "https://example.com/hooks/brokersocket"
+        },
+        "account": null,
+        "test": true,
+        "replay_of": null,
+        "state": "failed",
+        "attempts": 1,
+        "max_attempts": 1,
+        "last_status": null,
+        "last_error": "timeout",
+        "last_latency_ms": 10002,
+        "next_attempt_at": null,
+        "delivered_at": null,
+        "happened_at": 1796998042120,
+        "created_at": 1796998042120,
+        "payload": {
+          "id": "evt_01j7k5b3sc7d1e0f9g8h7j6k5m",
+          "type": "webhook.test",
+          "created_at": "2026-12-09T13:27:22.120Z",
+          "account": null,
+          "data": {
+            "message": "A test delivery from Brokersocket. Nothing happened on any account."
+          }
+        },
+        "request": {
+          "method": "POST",
+          "path": "/hooks/brokersocket",
+          "headers": {
+            "Content-Type": "application/json",
+            "Webhook-Id": "evt_01j7k5b3sc7d1e0f9g8h7j6k5m",
+            "Webhook-Timestamp": "1796998042",
+            "Webhook-Signature": "v1,hbhkUGVBVmGU7OMMLsXLCpD8MufhoTWHw3TW+xhIVqs="
+          }
+        },
+        "attempt_log": [
+          {
+            "number": 1,
+            "started_at": 1796998042125,
+            "status": null,
+            "error": "timeout",
+            "latency_ms": 10002,
+            "response": {
+              "headers": {},
+              "body": ""
+            }
+          }
+        ]
+      },
+      "webhook": {
+        "id": "wh_01j7k3m9qf2v8s5t6x4b0c1d2e",
+        "name": "Trade journal sync",
+        "url": "https://example.com/hooks/brokersocket",
+        "events": [
+          "account.disconnected",
+          "alert.refused",
+          "trading.*"
+        ],
+        "matches": [
+          "deal.created",
+          "request.settled",
+          "order.closed",
+          "account.disconnected",
+          "alert.refused"
+        ],
+        "accounts": null,
+        "status": "auto_paused",
+        "paused_at": 1796981400552,
+        "secret_hint": "k2Pw",
+        "rotation": null,
+        "health": {
+          "consecutive_failures": 24,
+          "failing_since": 1796915002210,
+          "last_failure_status": 502,
+          "last_failure_error": null
+        },
+        "stats": {
+          "last_delivery_at": 1796981400430,
+          "delivered_24h": 0,
+          "failed_24h": 24,
+          "deliveries_30d": 1880
+        },
+        "created_by": null,
+        "created_via": "api",
+        "created_at": 1795354021507,
+        "updated_at": 1796981400552
+      }
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such webhook."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

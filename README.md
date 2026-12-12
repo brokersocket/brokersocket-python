@@ -46,7 +46,9 @@ acct = client.account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 account = acct.get()
 print(account["platform"], account["balance"])
 if account["trade_mode"] != "demo" or account["margin_mode"] != "hedging":
-    raise SystemExit(f"Not a demo hedging account: {account['trade_mode']}, {account['margin_mode']}")
+    raise SystemExit(
+        f"Not a demo hedging account: {account['trade_mode']}, {account['margin_mode']}"
+    )
 eurusd = acct.symbols.get("EURUSD")
 volume = eurusd["volume_min"]
 # MT5: a filling mode the symbol allows. MT4 and cTrader: None, which leaves type_filling out.

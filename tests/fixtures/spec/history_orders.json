@@ -2,18 +2,18 @@
   "200": {
     "orders": [
       {
-        "comment": "",
-        "magic": 0,
-        "position": 881402311,
-        "price_open": 0.0,
-        "state": "filled",
-        "symbol": "EURUSD",
         "ticket": 881402311,
-        "time_done_msc": 1794067801211,
-        "time_setup_msc": 1794067801150,
+        "symbol": "EURUSD",
         "type": "buy",
-        "volume_current": 0.0,
-        "volume_initial": 0.1
+        "state": "filled",
+        "volume_initial": 0.1,
+        "volume_current": 0,
+        "price_open": 0,
+        "magic": 0,
+        "comment": "",
+        "position": 881402311,
+        "time_setup_msc": 1794067801150,
+        "time_done_msc": 1794067801211
       }
     ]
   },
@@ -41,6 +41,12 @@
     "range_too_large": {
       "error": "range_too_large",
       "message": "The range holds more than one answer can carry; ask for a shorter range."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

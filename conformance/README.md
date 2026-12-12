@@ -14,7 +14,8 @@ Each case scripts the answers to one SDK call. A test harness:
 1. Builds a client with a fake transport, a fake clock and a fake sleep (no real waiting, no network).
    `defaults` are the client's settings; a case's `options` override them.
 2. Makes the call named by `call` (see `calls` for its method, path and body), passing the case's
-   `idempotency_key` if it has one.
+   `idempotency_key` if it has one. A `path` that starts with `/v1/` is from the base URL (the copier
+   and webhook calls); any other `path` is under the account, `/v1/accounts/{account}`.
 3. Answers attempt *n* with `attempts[n]`:
    - `respond`: an HTTP answer with `status`, optional `headers`, and one of `body` (JSON; `{"use":
      "name"}` means `bodies.name`), `text` (the raw body, not JSON) or `body_error: true` (the status
@@ -36,7 +37,8 @@ Each case scripts the answers to one SDK call. A test harness:
 
 - `return.trade_request`: the call returns a trade request with these fields (`kind` is the closed
   discriminator of the TypeScript SDK; the Python SDK checks `state` only). `idempotency_key` is always
-  set on the answer to a keyed call; the case names it only when the caller chose it.
+  set on the answer to a keyed call; the case names it only when the caller chose it. `retcode`,
+  `retcode_name`, `mt4_error`, `mt4_error_text` and `remainder_ticket` are fields of its `result`.
 - `return.json`: the call returns exactly this body. `return.json_has`: an object with these keys.
 - `raise.error`: the error's class, by its name in the SDK. `ArgumentError` means the language's own
   error for a bad argument (`ValueError` in Python, `TypeError` in TypeScript), raised before anything is
@@ -45,7 +47,9 @@ Each case scripts the answers to one SDK call. A test harness:
 - `raise.cause`, `raise.cause_code`: for `OutcomeUnknown`, the class and code of the error it wraps.
   `OutcomeUnknown` always carries the idempotency key.
 - `raise.retry_after`, `raise.blocking`, `raise.kill_switch`: fields of that name on the error
-  (`blocking` lists request ids).
+  (`blocking` lists request ids). `retry_after: null` means the answer had no usable Retry-After.
+- A call with no key (a read, or a copier or webhook change) carries no `Idempotency-Key`. A copier or
+  webhook change is never retried: it raises the first failure, whatever `max_retries` says.
 
 ## Changing this file
 

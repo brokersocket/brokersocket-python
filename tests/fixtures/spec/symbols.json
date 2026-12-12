@@ -2,20 +2,20 @@
   "200": {
     "symbols": [
       {
-        "available": true,
-        "contract_size": 100000.0,
-        "currency_base": "EUR",
-        "currency_margin": "EUR",
-        "currency_profit": "USD",
-        "description": "Euro vs US Dollar",
-        "digits": 5,
-        "in_market_watch": true,
         "name": "EURUSD",
+        "description": "Euro vs US Dollar",
         "path": "Forex\\EURUSD",
+        "available": true,
+        "digits": 5,
+        "contract_size": 100000,
+        "currency_base": "EUR",
+        "currency_profit": "USD",
+        "currency_margin": "EUR",
         "trading": "full",
-        "volume_max": 500.0,
         "volume_min": 0.01,
-        "volume_step": 0.01
+        "volume_max": 500,
+        "volume_step": 0.01,
+        "in_market_watch": true
       }
     ]
   },
@@ -33,6 +33,12 @@
     "no_such_account": {
       "error": "no_such_account",
       "message": "There is no such account."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

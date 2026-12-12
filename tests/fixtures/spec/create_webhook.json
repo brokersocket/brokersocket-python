@@ -1,0 +1,90 @@
+{
+  "200": {
+    "created": {
+      "id": "wh_01j7k3m9qf2v8s5t6x4b0c1d2e",
+      "name": "Trade journal sync",
+      "url": "https://example.com/hooks/brokersocket",
+      "events": [
+        "account.disconnected",
+        "trading.*"
+      ],
+      "matches": [
+        "deal.created",
+        "request.settled",
+        "order.closed",
+        "account.disconnected"
+      ],
+      "accounts": null,
+      "status": "active",
+      "paused_at": null,
+      "secret_hint": "k2Pw",
+      "rotation": null,
+      "health": {
+        "consecutive_failures": 0,
+        "failing_since": null,
+        "last_failure_status": null,
+        "last_failure_error": null
+      },
+      "stats": {
+        "last_delivery_at": null,
+        "delivered_24h": 0,
+        "failed_24h": 0,
+        "deliveries_30d": 0
+      },
+      "created_by": null,
+      "created_via": "api",
+      "created_at": 1796738739212,
+      "updated_at": 1796738739212
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "409": {
+    "too_many_webhooks": {
+      "error": "too_many_webhooks",
+      "message": "A workspace can have at most 20 webhooks."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "Use an https:// URL on port 443 that isn't a private or local address."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

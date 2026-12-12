@@ -1,9 +1,9 @@
 {
   "200": {
     "lifted": {
-      "deviation": null,
       "engaged": false,
-      "since": null
+      "since": null,
+      "deviation": null
     }
   },
   "401": {
@@ -26,6 +26,12 @@
     "invalid_request": {
       "error": "invalid_request",
       "message": "price is required for pending orders"
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

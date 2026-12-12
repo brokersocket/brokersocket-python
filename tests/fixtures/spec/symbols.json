@@ -35,6 +35,12 @@
       "message": "There is no such account."
     }
   },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
   "503": {
     "account_not_connected": {
       "error": "account_not_connected",

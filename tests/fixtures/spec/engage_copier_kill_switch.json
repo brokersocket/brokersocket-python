@@ -1,0 +1,133 @@
+{
+  "200": {
+    "engaged": {
+      "id": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
+      "name": "Prop 100k to 200k",
+      "status": "active",
+      "kill_switch": true,
+      "kill_switch_at": 1796911700205,
+      "is_sandbox": false,
+      "revision": 5,
+      "applied": true,
+      "pending_hosts": [],
+      "master": {
+        "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+        "login": 51288410,
+        "server": "ICMarketsSC-Live07",
+        "platform": "mt5",
+        "region": "london",
+        "location": "London",
+        "host_kind": "shared",
+        "sandbox": false,
+        "sandbox_role": null
+      },
+      "followers": [
+        {
+          "id": "cf_01kc3m9qf3a1b2c3d4e5f6g7h8",
+          "account": {
+            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
+            "login": 7130211,
+            "server": "Pepperstone-Edge04",
+            "platform": "mt4",
+            "region": "london",
+            "location": "London",
+            "host_kind": "shared",
+            "sandbox": false,
+            "sandbox_role": null
+          },
+          "enabled": true,
+          "settings": {
+            "sizing": {
+              "mode": "balance_ratio",
+              "value": 1
+            },
+            "max_lots": 6,
+            "sltp": "distance",
+            "reverse": false,
+            "pending": "copy_on_fill",
+            "max_age_ms": 5000,
+            "max_price_distance": {
+              "unit": "pips",
+              "value": 5
+            },
+            "daily_drawdown_pct": null
+          },
+          "resume_seq": 0,
+          "hop": "same_host",
+          "engine_status": "synced",
+          "engine_reason": null,
+          "engine_symbol": null,
+          "engine_status_at": 1796911200412,
+          "symbols": {
+            "to_check": 0,
+            "unmapped": 1,
+            "confirmed": 9
+          }
+        }
+      ],
+      "symbols": {
+        "to_check": 0,
+        "unmapped": 1,
+        "confirmed": 9
+      },
+      "last_24h": {
+        "copied": 14,
+        "skipped": 2,
+        "last_copy_ms": 1796911512304
+      },
+      "created_by": "Alex Morgan",
+      "created_at": 1796738739212,
+      "updated_at": 1796911700205
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such copier."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

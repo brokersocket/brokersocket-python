@@ -1,0 +1,231 @@
+{
+  "200": {
+    "created": {
+      "copier": {
+        "id": "cp_01kc3n2b7x4d9e0f1g2h3j4k5m",
+        "name": "Sandbox copier",
+        "status": "active",
+        "kill_switch": false,
+        "kill_switch_at": null,
+        "is_sandbox": true,
+        "revision": 1,
+        "applied": true,
+        "pending_hosts": [],
+        "master": {
+          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d9c32",
+          "login": 50000412,
+          "server": "Brokersocket-Sandbox",
+          "platform": "mt5",
+          "region": "london",
+          "location": "London",
+          "host_kind": "sandbox",
+          "sandbox": true,
+          "sandbox_role": null
+        },
+        "followers": [
+          {
+            "id": "cf_01kc3n2b7y5e0f1g2h3j4k5m6n",
+            "account": {
+              "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4dad43",
+              "login": 60000412,
+              "server": "Brokersocket-Sandbox",
+              "platform": "mt5",
+              "region": "london",
+              "location": "London",
+              "host_kind": "sandbox",
+              "sandbox": true,
+              "sandbox_role": "copy_follower"
+            },
+            "enabled": true,
+            "settings": {
+              "sizing": {
+                "mode": "balance_ratio",
+                "value": 1
+              },
+              "max_lots": 6,
+              "sltp": "distance",
+              "reverse": false,
+              "pending": "copy_on_fill",
+              "max_age_ms": 5000,
+              "max_price_distance": {
+                "unit": "pips",
+                "value": 5
+              },
+              "daily_drawdown_pct": null
+            },
+            "resume_seq": 0,
+            "hop": "same_host",
+            "engine_status": null,
+            "engine_reason": null,
+            "engine_symbol": null,
+            "engine_status_at": null,
+            "symbols": {
+              "to_check": 0,
+              "unmapped": 0,
+              "confirmed": 24
+            }
+          }
+        ],
+        "symbols": {
+          "to_check": 0,
+          "unmapped": 0,
+          "confirmed": 24
+        },
+        "last_24h": {
+          "copied": 0,
+          "skipped": 0,
+          "last_copy_ms": null
+        },
+        "created_by": "Alex Morgan",
+        "created_at": 1796911900120,
+        "updated_at": 1796911900120
+      },
+      "created": true
+    },
+    "existing": {
+      "copier": {
+        "id": "cp_01kc3n2b7x4d9e0f1g2h3j4k5m",
+        "name": "Sandbox copier",
+        "status": "active",
+        "kill_switch": false,
+        "kill_switch_at": null,
+        "is_sandbox": true,
+        "revision": 1,
+        "applied": true,
+        "pending_hosts": [],
+        "master": {
+          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d9c32",
+          "login": 50000412,
+          "server": "Brokersocket-Sandbox",
+          "platform": "mt5",
+          "region": "london",
+          "location": "London",
+          "host_kind": "sandbox",
+          "sandbox": true,
+          "sandbox_role": null
+        },
+        "followers": [
+          {
+            "id": "cf_01kc3n2b7y5e0f1g2h3j4k5m6n",
+            "account": {
+              "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4dad43",
+              "login": 60000412,
+              "server": "Brokersocket-Sandbox",
+              "platform": "mt5",
+              "region": "london",
+              "location": "London",
+              "host_kind": "sandbox",
+              "sandbox": true,
+              "sandbox_role": "copy_follower"
+            },
+            "enabled": true,
+            "settings": {
+              "sizing": {
+                "mode": "balance_ratio",
+                "value": 1
+              },
+              "max_lots": 6,
+              "sltp": "distance",
+              "reverse": false,
+              "pending": "copy_on_fill",
+              "max_age_ms": 5000,
+              "max_price_distance": {
+                "unit": "pips",
+                "value": 5
+              },
+              "daily_drawdown_pct": null
+            },
+            "resume_seq": 0,
+            "hop": "same_host",
+            "engine_status": null,
+            "engine_reason": null,
+            "engine_symbol": null,
+            "engine_status_at": null,
+            "symbols": {
+              "to_check": 0,
+              "unmapped": 0,
+              "confirmed": 24
+            }
+          }
+        ],
+        "symbols": {
+          "to_check": 0,
+          "unmapped": 0,
+          "confirmed": 24
+        },
+        "last_24h": {
+          "copied": 0,
+          "skipped": 0,
+          "last_copy_ms": null
+        },
+        "created_by": "Alex Morgan",
+        "created_at": 1796911900120,
+        "updated_at": 1796911900120
+      },
+      "created": false
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "409": {
+    "conflict": {
+      "error": "conflict",
+      "message": "The sandbox is not available right now."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "This account is already the master of a copier.",
+      "errors": {
+        "master_account": [
+          "This account is already the master of a copier."
+        ]
+      }
+    },
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "host_unavailable": {
+      "error": "host_unavailable",
+      "message": "The sandbox accounts are still being set up. Try again in a moment."
+    },
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

@@ -158,6 +158,10 @@
       "error": "invalid_request",
       "message": "price is required for pending orders"
     },
+    "not_supported_on_ctrader": {
+      "error": "not_supported_on_ctrader",
+      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
+    },
     "not_supported_on_mt4": {
       "error": "not_supported_on_mt4",
       "message": "MT4 has no order check (OrderCheck): place the order, or use an MT5 account"
@@ -209,6 +213,12 @@
     "kill_switch_engaged": {
       "error": "kill_switch_engaged",
       "message": "The account's kill switch is engaged: new orders and changes to pending orders are refused until it is lifted. Closing positions, cancelling orders and setting stops still work."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

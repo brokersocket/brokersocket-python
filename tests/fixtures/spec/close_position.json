@@ -160,7 +160,11 @@
     },
     "magic_reserved": {
       "error": "magic_reserved",
-      "message": "magic from 4503599627370496 to 9007199254740991 is reserved for Brokersocket's TradingView hooks; use a smaller number"
+      "message": "magic from 4503599627370496 to 9007199254740991 is reserved for Brokersocket's own orders; use a smaller number"
+    },
+    "not_supported_on_ctrader": {
+      "error": "not_supported_on_ctrader",
+      "message": "cTrader has no order check (OrderCheck): place the order, or use an MT5 account"
     },
     "trade_rejected": {
       "request": "req_5f0c2a9e41d7b3a8c6e2f190",
@@ -199,6 +203,12 @@
       },
       "message": "The filling mode is not allowed for this symbol.",
       "error": "trade_rejected"
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
     }
   },
   "503": {

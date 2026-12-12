@@ -2,7 +2,14 @@
   "format": 1,
   "about": "More cases in the format of call-cases.json, for rules that file doesn't pin yet. See README.md beside this file.",
   "calls": {
-    "place_order_mt4": {"method": "POST", "path": "/orders", "keyed": true, "body": {"symbol": "EURUSD", "type": "buy", "volume": 0.1}}
+    "place_order_mt4": {"method": "POST", "path": "/orders", "keyed": true, "body": {"symbol": "EURUSD", "type": "buy", "volume": 0.1}},
+    "close_by": {"method": "POST", "path": "/positions/881402311/close-by", "keyed": true, "body": {"position_by": 881402312}},
+    "list_copiers": {"method": "GET", "path": "/v1/copiers", "keyed": false},
+    "get_copier": {"method": "GET", "path": "/v1/copiers/cp_01kc3m9qf2v8s5t6x4b0c1d2e7", "keyed": false},
+    "update_copier": {"method": "PATCH", "path": "/v1/copiers/cp_01kc3m9qf2v8s5t6x4b0c1d2e7", "keyed": false, "body": {"status": "paused"}},
+    "remove_follower": {"method": "DELETE", "path": "/v1/copiers/cp_01kc3m9qf2v8s5t6x4b0c1d2e7/followers/cf_01kc3m9qf3a1b2c3d4e5f6g7h8", "keyed": false},
+    "create_webhook": {"method": "POST", "path": "/v1/webhooks", "keyed": false, "body": {"name": "Trade journal sync", "url": "https://example.com/hooks/brokersocket", "events": ["order.*"]}},
+    "replay_webhook_delivery": {"method": "POST", "path": "/v1/webhooks/wh_01j7k3m9qf2v8s5t6x4b0c1d2e/deliveries/wdl_01j7k3m9qf2v8s5t6x4b0c1d2e/replay", "keyed": false}
   },
   "bodies": {
     "request_completed_mt4": {
@@ -197,13 +204,223 @@
       "expect": {"raise": {"error": "InvalidRequest", "code": "unsupported_media_type", "status": 415}, "attempts": 1}
     },
     {
-      "id": "t-close-all-too-late",
-      "title": "409 too_late on closing all positions raises APIError at once: nothing was done",
+      "id": "t-close-all-not-supported-on-ctrader",
+      "title": "422 not_supported_on_ctrader on closing all positions raises InvalidRequest at once: refused before anything was recorded",
       "call": "close_all_positions",
       "attempts": [
-        {"respond": {"status": 409, "body": {"error": "too_late", "message": "..."}}}
+        {"respond": {"status": 422, "body": {"error": "not_supported_on_ctrader", "message": "..."}}}
       ],
-      "expect": {"raise": {"error": "APIError", "code": "too_late", "status": 409}, "attempts": 1}
+      "expect": {"raise": {"error": "InvalidRequest", "code": "not_supported_on_ctrader", "status": 422}, "attempts": 1}
+    },
+    {
+      "id": "t-close-by-not-supported-on-ctrader",
+      "title": "422 not_supported_on_ctrader on a close-by (cTrader has none) raises InvalidRequest at once with the key",
+      "call": "close_by",
+      "idempotency_key": "close-by-ct-1",
+      "attempts": [
+        {"respond": {"status": 422, "body": {"error": "not_supported_on_ctrader", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "InvalidRequest", "code": "not_supported_on_ctrader", "status": 422, "idempotency_key": "close-by-ct-1"}, "attempts": 1}
+    },
+    {
+      "id": "t-lost-then-not-supported-on-ctrader",
+      "title": "a lost answer, then 422 not_supported_on_ctrader: the first attempt may have been sent, so OutcomeUnknown",
+      "call": "place_order",
+      "attempts": [
+        {"fail": "after_write"},
+        {"respond": {"status": 422, "body": {"error": "not_supported_on_ctrader", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "OutcomeUnknown", "cause": "InvalidRequest", "cause_code": "not_supported_on_ctrader", "status": 422}, "attempts": 2}
+    },
+    {
+      "id": "r-check-not-supported-on-ctrader",
+      "title": "422 not_supported_on_ctrader on checking an order raises InvalidRequest, not retried",
+      "call": "check_order",
+      "attempts": [
+        {"respond": {"status": 422, "body": {"error": "not_supported_on_ctrader", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "InvalidRequest", "code": "not_supported_on_ctrader", "status": 422}, "attempts": 1}
+    },
+    {
+      "id": "t-rate-limited-then-ok",
+      "title": "429 rate_limited with Retry-After on placing an order: nothing reached the account, so it waits, then sends the same key again",
+      "call": "place_order",
+      "attempts": [
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"use": "request_completed"}}}
+      ],
+      "expect": {"return": {"trade_request": {"state": "completed", "kind": "completed", "http_status": 200}}, "sleeps": [{"min": 1.0, "max": 1.0}], "attempts": 2}
+    },
+    {
+      "id": "t-rate-limited-exhausted",
+      "title": "429 rate_limited every time: RateLimited with its Retry-After and the key, never OutcomeUnknown",
+      "call": "place_order",
+      "attempts": [
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}},
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}},
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "RateLimited", "code": "rate_limited", "status": 429, "retry_after": 1}, "sleeps": [{"min": 1.0, "max": 1.0}, {"min": 1.0, "max": 1.0}], "attempts": 3}
+    },
+    {
+      "id": "t-rate-limited-no-retry-after",
+      "title": "429 rate_limited with no Retry-After on placing an order raises RateLimited at once",
+      "call": "place_order",
+      "attempts": [
+        {"respond": {"status": 429, "body": {"error": "rate_limited", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "RateLimited", "code": "rate_limited", "status": 429, "retry_after": null}, "attempts": 1}
+    },
+    {
+      "id": "t-lost-then-rate-limited",
+      "title": "a lost answer, then 429 rate_limited with no Retry-After: the first attempt may have been sent, so OutcomeUnknown",
+      "call": "place_order",
+      "attempts": [
+        {"fail": "after_write"},
+        {"respond": {"status": 429, "body": {"error": "rate_limited", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "OutcomeUnknown", "cause": "RateLimited", "cause_code": "rate_limited", "status": 429}, "attempts": 2}
+    },
+    {
+      "id": "t-lost-then-rate-limited-then-ok",
+      "title": "a lost answer, then 429 rate_limited with Retry-After, then the recorded request: the same key every time",
+      "call": "place_order",
+      "attempts": [
+        {"fail": "after_write"},
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"use": "request_completed"}}}
+      ],
+      "expect": {"return": {"trade_request": {"state": "completed", "kind": "completed", "http_status": 200}}, "attempts": 3}
+    },
+    {
+      "id": "r-rate-limited-then-ok",
+      "title": "429 rate_limited with Retry-After on a read waits that long, then reads again",
+      "call": "list_positions",
+      "attempts": [
+        {"respond": {"status": 429, "headers": {"Retry-After": "2"}, "body": {"error": "rate_limited", "message": "..."}}},
+        {"respond": {"status": 200, "body": []}}
+      ],
+      "expect": {"return": {"json": []}, "sleeps": [{"min": 2.0, "max": 2.0}], "attempts": 2}
+    },
+    {
+      "id": "r-rate-limited-no-retry-after",
+      "title": "429 rate_limited with no Retry-After on a read raises RateLimited at once",
+      "call": "get_bars",
+      "attempts": [
+        {"respond": {"status": 429, "body": {"error": "rate_limited", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "RateLimited", "code": "rate_limited", "status": 429, "retry_after": null}, "attempts": 1}
+    },
+    {
+      "id": "k-engage-rate-limited-then-ok",
+      "title": "429 rate_limited with Retry-After on engaging the kill switch: safe to repeat, so it is sent again",
+      "call": "engage_kill_switch",
+      "attempts": [
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"engaged": true}}}
+      ],
+      "expect": {"return": {"json": {"engaged": true}}, "attempts": 2}
+    },
+    {
+      "id": "c-list-copiers-unavailable-then-ok",
+      "title": "503 control_unavailable on listing copiers is retried, and the answer keeps its envelope",
+      "call": "list_copiers",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "control_unavailable", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"copiers": []}}}
+      ],
+      "expect": {"return": {"json": {"copiers": []}}, "attempts": 2}
+    },
+    {
+      "id": "c-list-copiers-rate-limited-then-ok",
+      "title": "429 rate_limited with Retry-After on listing copiers waits, then reads again",
+      "call": "list_copiers",
+      "attempts": [
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"copiers": []}}}
+      ],
+      "expect": {"return": {"json": {"copiers": []}}, "sleeps": [{"min": 1.0, "max": 1.0}], "attempts": 2}
+    },
+    {
+      "id": "c-get-copier-not-found",
+      "title": "404 not_found on reading a copier raises NotFound, not retried",
+      "call": "get_copier",
+      "attempts": [
+        {"respond": {"status": 404, "body": {"error": "not_found", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "NotFound", "code": "not_found", "status": 404}, "attempts": 1}
+    },
+    {
+      "id": "c-update-copier-lost",
+      "title": "a lost answer on a copier change raises APIConnectionError: a change has no key, so it is never sent again",
+      "call": "update_copier",
+      "attempts": [
+        {"fail": "after_write"}
+      ],
+      "expect": {"raise": {"error": "APIConnectionError"}, "attempts": 1}
+    },
+    {
+      "id": "c-update-copier-connect-failed",
+      "title": "a connection that never opened on a copier change raises APIConnectionError, not retried",
+      "call": "update_copier",
+      "attempts": [
+        {"fail": "connect"}
+      ],
+      "expect": {"raise": {"error": "APIConnectionError"}, "attempts": 1}
+    },
+    {
+      "id": "c-remove-follower-unavailable",
+      "title": "503 control_unavailable on removing a Follower raises Unavailable: it may have been made, so it is not sent again",
+      "call": "remove_follower",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "control_unavailable", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Unavailable", "code": "control_unavailable", "status": 503}, "attempts": 1}
+    },
+    {
+      "id": "c-create-webhook-rate-limited",
+      "title": "429 rate_limited with Retry-After on making a webhook raises RateLimited, not retried",
+      "call": "create_webhook",
+      "attempts": [
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "RateLimited", "code": "rate_limited", "status": 429, "retry_after": 1}, "attempts": 1}
+    },
+    {
+      "id": "c-create-webhook-too-many",
+      "title": "409 too_many_webhooks raises Conflict",
+      "call": "create_webhook",
+      "attempts": [
+        {"respond": {"status": 409, "body": {"error": "too_many_webhooks", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Conflict", "code": "too_many_webhooks", "status": 409}, "attempts": 1}
+    },
+    {
+      "id": "c-create-webhook-invalid",
+      "title": "422 invalid_request on making a webhook raises InvalidRequest",
+      "call": "create_webhook",
+      "attempts": [
+        {"respond": {"status": 422, "body": {"error": "invalid_request", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "InvalidRequest", "code": "invalid_request", "status": 422}, "attempts": 1}
+    },
+    {
+      "id": "c-replay-not-replayable",
+      "title": "409 not_replayable on replaying a delivery raises Conflict",
+      "call": "replay_webhook_delivery",
+      "attempts": [
+        {"respond": {"status": 409, "body": {"error": "not_replayable", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Conflict", "code": "not_replayable", "status": 409}, "attempts": 1}
+    },
+    {
+      "id": "c-replay-bad-key",
+      "title": "401 invalid_api_key on a webhook change raises AuthenticationError",
+      "call": "replay_webhook_delivery",
+      "attempts": [
+        {"respond": {"status": 401, "body": {"error": "invalid_api_key", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "AuthenticationError", "code": "invalid_api_key", "status": 401}, "attempts": 1}
     },
     {
       "id": "r-bars-history-limit",

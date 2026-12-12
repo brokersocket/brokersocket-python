@@ -30,7 +30,9 @@ class TradeRequest:
 
     - completed, placed, partial, rejected: the trade server's answer (`retcode`,
       `retcode_name`, `order`, `deal` and the rest). On an MT4 account `retcode` is the MT5 code
-      MT4's error maps to, and `mt4_error`, `mt4_error_text` and `remainder_ticket` are added
+      MT4's error maps to, and `mt4_error`, `mt4_error_text` and `remainder_ticket` are added.
+      On a cTrader account it is the MT5 code cTrader's error maps to, with `ctrader_error` and
+      `ctrader_error_text`, and pending order, modify and stops results carry the levels set
     - not_sent: the terminal's refusal, `{error, message}`
     - not_executed: the refusal when `settlement` is "evidence"; who settled it and why when it
       is "operator"

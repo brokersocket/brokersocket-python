@@ -1,11 +1,12 @@
 """The SDK against the OpenAPI document: nothing in the document goes unhandled.
 
 - The generated code matches the committed snapshot.
-- Every operation has an SDK method, which sends that operation's method and path, and handles
-  every response example the document gives for it: a recorded request is returned on a trade
-  call whatever its status, and a refusal raises its exception (or OutcomeUnknown when it says
-  the trade may have reached the host).
-- Every error code has an exception and a retry policy for each kind of call.
+- Every account operation has an SDK method, which sends that operation's method and path, and
+  handles every response example the document gives for it: a recorded request is returned on a
+  trade call whatever its status, and a refusal raises its exception (or OutcomeUnknown when it
+  says the trade may have reached the host).
+- Every error code has an exception, and every account error code a retry policy for each kind
+  of call. Nothing maps a code the document no longer names.
 - Every request state is either final or outstanding.
 """
 
@@ -26,7 +27,12 @@ import pytest
 from brokersocket import APIError, BrokersocketError, OutcomeUnknown, TradeRequest
 from brokersocket._core import SAFE_POLICY, TRADE_POLICY
 from brokersocket._generated.operations import OPERATIONS
-from brokersocket._generated.tables import ERROR_STATUS, REQUEST_STATES
+from brokersocket._generated.tables import (
+    COPIER_ERRORS,
+    ERROR_STATUS,
+    REQUEST_STATES,
+    WEBHOOK_ERRORS,
+)
 from brokersocket.errors import ERROR_CLASSES
 from brokersocket.models import FINAL_STATES, OUTSTANDING_STATES
 
@@ -39,8 +45,9 @@ ORDER = 881402377
 POSITION = 881402311
 REQUEST = "req_5f0c2a9e41d7b3a8c6e2f190"
 
-# Each operation in the document: the SDK call that makes it, and the path it must send.
-# A new operation in the document fails test_every_operation_has_a_method until it's added.
+# Each account operation in the document: the SDK call that makes it, and the path it must send
+# under the account. A new one fails test_every_account_operation_has_a_method until it's added.
+# The Trade copier and webhook operations are covered with their clients' tests.
 Call = Callable[[Any], Any]
 CALLS: dict[str, tuple[Call, str]] = {
     "account": (lambda a: a.get(), ""),
@@ -113,18 +120,19 @@ SAFE_ERRORS = {
     "invalid_request": "InvalidRequest",
     "magic_reserved": "InvalidRequest",
     "not_supported_on_mt4": "InvalidRequest",
+    "not_supported_on_ctrader": "InvalidRequest",
     "unsupported_media_type": "InvalidRequest",
     "idempotency_key_reused": "InvalidRequest",
     "history_limit": "InvalidRequest",
     "range_too_large": "RangeTooLarge",
     "symbol_busy": "SymbolBusy",
-    "too_late": "APIError",
     "kill_switch_engaged": "KillSwitchEngaged",
     "billing_hold": "BillingHold",
     "account_not_connected": "AccountUnavailable",
     "bridge_outdated": "AccountUnavailable",
     "account_restarting": "AccountUnavailable",
     "engine_busy": "EngineBusy",
+    "rate_limited": "RateLimited",
     "history_syncing": "HistorySyncing",
     "engine_unavailable": "Unavailable",
     "engine_timeout": "Unavailable",
@@ -147,13 +155,16 @@ def test_generated_code_is_fresh() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_every_operation_has_a_method() -> None:
-    assert set(CALLS) == {op.id for op in OPERATIONS}
+ACCOUNT_OPERATIONS = [op for op in OPERATIONS if op.template.startswith("/v1/accounts/{account}")]
+
+
+def test_every_account_operation_has_a_method() -> None:
+    assert set(CALLS) == {op.id for op in ACCOUNT_OPERATIONS}
 
 
 def examples() -> list[Any]:
     found: list[Any] = []
-    for operation in OPERATIONS:
+    for operation in ACCOUNT_OPERATIONS:
         by_status = json.loads((FIXTURES / f"{operation.id}.json").read_text())
         for status, named in by_status.items():
             for name, body in named.items():
@@ -243,11 +254,22 @@ async def awaited(value: Any) -> Any:
 MAYBE_SENT = {"engine_unavailable", "engine_timeout"}
 
 
+def documented_codes() -> set[str]:
+    """Every error code the document names: its table, its refusal enums and its examples."""
+    codes = set(ERROR_STATUS) | set(COPIER_ERRORS) | set(WEBHOOK_ERRORS)
+    for fixture in FIXTURES.glob("*.json"):
+        for named in json.loads(fixture.read_text()).values():
+            codes.update(body["error"] for body in named.values() if "error" in body)
+    return codes
+
+
 def test_every_error_code_has_an_exception_and_a_policy() -> None:
     codes = set(ERROR_STATUS)
-    assert codes == set(ERROR_CLASSES), "errors.ERROR_CLASSES"
+    documented = documented_codes()
+    assert codes | set(COPIER_ERRORS) | set(WEBHOOK_ERRORS) <= set(ERROR_CLASSES)
+    assert set(ERROR_CLASSES) <= documented, "errors.ERROR_CLASSES has a code no longer used"
     assert codes == set(TRADE_POLICY), "_core.TRADE_POLICY"
-    assert codes == set(SAFE_POLICY), "_core.SAFE_POLICY"
+    assert codes <= set(SAFE_POLICY) <= documented, "_core.SAFE_POLICY"
 
 
 def test_every_request_state_is_final_or_outstanding() -> None:

@@ -23,6 +23,8 @@ the case that owns them; the others are tests in this file.
 | 16 | The same key with a different body | test_a_key_is_sent_as_given_..., ..._own_key |
 | 17 | The process crashes after sending | test_a_saved_key_resolves_the_same_trade |
 | 18 | A key reused after 7 days | not detectable: the README says so beside the journal |
+| 19 | Refused by a rate limit (429), maybe after a lost answer | test_a_rate_limited_trade_* |
+| 20 | A shape the account's platform can't do | test_a_platform_refusal_on_a_trade_* |
 """
 
 from __future__ import annotations
@@ -42,8 +44,10 @@ from brokersocket import (
     APIConnectionError,
     AsyncBrokersocket,
     AuthenticationError,
+    InvalidRequest,
     NotFound,
     OutcomeUnknown,
+    RateLimited,
     TradeRequest,
     Unavailable,
 )
@@ -932,3 +936,52 @@ def test_wait_keeps_its_deadline_when_a_cancelled_lookup_cleans_up_slowly() -> N
         return took
 
     assert asyncio.run(run()) < 0.2
+
+
+# A rate limit refuses a call before it reaches the account: a trade waits out Retry-After and
+# is sent again with the same key. It never undoes an earlier attempt that may have been sent.
+
+LIMITED = {"error": "rate_limited", "message": "Too many requests."}
+
+
+def test_a_rate_limited_trade_is_sent_again_after_retry_after_with_its_key() -> None:
+    clients = scripted(respond(429, LIMITED, headers={"Retry-After": "2"}), completed())
+
+    request = place(clients.sync(), idempotency_key="rebalance-0412")
+
+    assert request.state == "completed"
+    assert clients.clock.sleeps == [2.0]
+    keys = [r.headers["Idempotency-Key"] for r in clients.transport.requests]
+    assert keys == ["rebalance-0412", "rebalance-0412"]
+
+
+def test_a_rate_limited_trade_without_retry_after_says_nothing_was_sent() -> None:
+    clients = scripted(respond(429, LIMITED))
+
+    with pytest.raises(RateLimited) as caught:
+        place(clients.sync(), idempotency_key="rebalance-0412")
+
+    assert (caught.value.retry_after, caught.value.idempotency_key) == (None, "rebalance-0412")
+    assert len(clients.transport.requests) == 1
+
+
+def test_a_rate_limited_trade_after_a_lost_answer_is_outcome_unknown() -> None:
+    clients = scripted(answer_lost(), respond(429, LIMITED))
+
+    with pytest.raises(OutcomeUnknown) as caught:
+        place(clients.sync(), idempotency_key="rebalance-0412")
+
+    assert type(caught.value.cause) is RateLimited
+    assert caught.value.idempotency_key == "rebalance-0412"
+
+
+@pytest.mark.parametrize("code", ["not_supported_on_ctrader", "not_supported_on_mt4"])
+def test_a_platform_refusal_on_a_trade_is_raised_at_once_with_the_key(code: str) -> None:
+    clients = scripted(respond(422, {"error": code, "message": "Not on this platform."}))
+
+    with pytest.raises(InvalidRequest) as caught:
+        clients.sync().account(ACCOUNT).positions.close_by(881402311, position_by=881402350)
+
+    assert caught.value.code == code
+    assert caught.value.idempotency_key is not None
+    assert len(clients.transport.requests) == 1

@@ -33,6 +33,13 @@ uv run pytest
 - `conformance/` holds language-neutral cases that this SDK and the TypeScript SDK both run. Change
   them only together with the other SDK.
 
+## Rules that matter here
+
+- A retry never changes the `Idempotency-Key`, the method, the URL or the body.
+- A Trade copier or webhook change (any of their calls but a read) is sent once and never
+  repeated: it carries no idempotency key, so a repeat could make the change twice.
+- Field names stay exactly as the API sends them (`type_filling`, `position_by`).
+
 ## Tests
 
 Tests never talk to Brokersocket: they use fake transports, a fake clock and local fake servers. Don't

@@ -43,7 +43,8 @@ _NOT_WRITTEN = (
 class Options:
     api_key: str
     base_url: str
-    timeout: float
+    # None when the client was given none: each call then uses its own default.
+    timeout: float | None
     max_retries: int
     retry_deadline: float
     clock: Callable[[], float]
@@ -53,14 +54,17 @@ class Options:
         retries = self.max_retries if max_retries is None else check_retries(max_retries)
         return Settings(retries, self.retry_deadline, self.clock, self.random)
 
-    def attempt_timeout(self, timeout: float | None) -> float:
-        return self.timeout if timeout is None else check_seconds("timeout", timeout)
+    def attempt_timeout(self, timeout: float | None, default: float = DEFAULT_TIMEOUT) -> float:
+        """The call's own timeout, else the client's, else the call's default."""
+        if timeout is not None:
+            return check_seconds("timeout", timeout)
+        return default if self.timeout is None else self.timeout
 
 
 def options(
     api_key: str | None,
     base_url: str | None,
-    timeout: float,
+    timeout: float | None,
     max_retries: int,
     retry_deadline: float,
     clock: Callable[[], float] | None,
@@ -77,7 +81,7 @@ def options(
     return Options(
         api_key=key,
         base_url=check_url("base_url", base_url or DEFAULT_BASE_URL, ("http://", "https://")),
-        timeout=check_seconds("timeout", timeout),
+        timeout=None if timeout is None else check_seconds("timeout", timeout),
         max_retries=check_retries(max_retries),
         retry_deadline=check_seconds("retry_deadline", retry_deadline),
         clock=clock or time.monotonic,

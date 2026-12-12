@@ -17,9 +17,7 @@ from typing import Any, cast
 import httpx
 import pytest
 
-from brokersocket import AsyncBrokersocket, OutcomeUnknown, TradeRequest
-from brokersocket.aio import AsyncAccount
-from brokersocket.client import Account
+from brokersocket import AsyncBrokersocket, Brokersocket, OutcomeUnknown, TradeRequest
 
 from .fakes import ACCOUNT, BASE_URL, Clients, CutShort, FakeClock, Transport
 
@@ -71,19 +69,27 @@ def reply_for(attempt: Json) -> httpx.Response | Exception:
 
 
 ORDER_ID = 881402377
+POSITION_ID = 881402311
 REQUEST_ID = "req_5f0c2a9e41d7b3a8c6e2f190"
+COPIER_ID = "cp_01kc3m9qf2v8s5t6x4b0c1d2e7"
+FOLLOWER_ID = "cf_01kc3m9qf3a1b2c3d4e5f6g7h8"
+WEBHOOK_ID = "wh_01j7k3m9qf2v8s5t6x4b0c1d2e"
+DELIVERY_ID = "wdl_01j7k3m9qf2v8s5t6x4b0c1d2e"
 
 
-def sync_call(account: Account, case: Json) -> Any:
+def sync_call(client: Brokersocket, case: Json) -> Any:
     call = case["call"]
     key = case.get("idempotency_key")
     body = SUITE["calls"][call].get("body", {})
+    account = client.account(ACCOUNT)
     if call in ("place_order", "place_order_mt4"):
         return account.orders.place(**body, idempotency_key=key)
     if call == "cancel_order":
         return account.orders.cancel(ORDER_ID, idempotency_key=key)
     if call == "check_order":
         return account.orders.check(**body)
+    if call == "close_by":
+        return account.positions.close_by(POSITION_ID, **body, idempotency_key=key)
     if call == "engage_kill_switch":
         return account.kill_switch.engage()
     if call == "list_positions":
@@ -100,19 +106,34 @@ def sync_call(account: Account, case: Json) -> Any:
         return account.history.deals(1794009600, 1794095999)
     if call == "get_request":
         return account.requests.get(REQUEST_ID)
+    if call == "list_copiers":
+        return client.copiers.list()
+    if call == "get_copier":
+        return client.copiers.get(COPIER_ID)
+    if call == "update_copier":
+        return client.copiers.update(COPIER_ID, body)
+    if call == "remove_follower":
+        return client.copiers.remove_follower(COPIER_ID, FOLLOWER_ID)
+    if call == "create_webhook":
+        return client.webhooks.create(body)
+    if call == "replay_webhook_delivery":
+        return client.webhooks.replay_delivery(WEBHOOK_ID, DELIVERY_ID)
     raise NotImplementedError(call)
 
 
-async def async_call(account: AsyncAccount, case: Json) -> Any:
+async def async_call(client: AsyncBrokersocket, case: Json) -> Any:
     call = case["call"]
     key = case.get("idempotency_key")
     body = SUITE["calls"][call].get("body", {})
+    account = client.account(ACCOUNT)
     if call in ("place_order", "place_order_mt4"):
         return await account.orders.place(**body, idempotency_key=key)
     if call == "cancel_order":
         return await account.orders.cancel(ORDER_ID, idempotency_key=key)
     if call == "check_order":
         return await account.orders.check(**body)
+    if call == "close_by":
+        return await account.positions.close_by(POSITION_ID, **body, idempotency_key=key)
     if call == "engage_kill_switch":
         return await account.kill_switch.engage()
     if call == "list_positions":
@@ -129,6 +150,18 @@ async def async_call(account: AsyncAccount, case: Json) -> Any:
         return await account.history.deals(1794009600, 1794095999)
     if call == "get_request":
         return await account.requests.get(REQUEST_ID)
+    if call == "list_copiers":
+        return await client.copiers.list()
+    if call == "get_copier":
+        return await client.copiers.get(COPIER_ID)
+    if call == "update_copier":
+        return await client.copiers.update(COPIER_ID, body)
+    if call == "remove_follower":
+        return await client.copiers.remove_follower(COPIER_ID, FOLLOWER_ID)
+    if call == "create_webhook":
+        return await client.webhooks.create(body)
+    if call == "replay_webhook_delivery":
+        return await client.webhooks.replay_delivery(WEBHOOK_ID, DELIVERY_ID)
     raise NotImplementedError(call)
 
 
@@ -156,7 +189,7 @@ def test_case(case: Json, flavour: str) -> None:
     try:
         if flavour == "sync":
             with clients.sync(**options) as client:
-                outcome = sync_call(client.account(ACCOUNT), case)
+                outcome = sync_call(client, case)
         else:
             outcome = asyncio.run(run_async(clients, options, case, async_call))
     except NotImplementedError:
@@ -179,11 +212,11 @@ async def run_async(
     clients: Clients,
     options: dict[str, Any],
     case: Json,
-    call: Callable[[AsyncAccount, Json], Awaitable[Any]],
+    call: Callable[[AsyncBrokersocket, Json], Awaitable[Any]],
 ) -> Any:
     client: AsyncBrokersocket = clients.asyncio(**options)
     async with client:
-        return await call(client.account(ACCOUNT), case)
+        return await call(client, case)
 
 
 def check_attempts(case: Json, transport: Transport) -> None:
@@ -195,7 +228,9 @@ def check_attempts(case: Json, transport: Transport) -> None:
     spec = SUITE["calls"][case["call"]]
     first = requests[0]
     assert first.method == spec["method"]
-    assert str(first.url) == f"{BASE_URL}/v1/accounts/{ACCOUNT}{spec['path']}"
+    # A path from /v1/ is from the base URL (copier and webhook calls); others are the account's.
+    root = BASE_URL if spec["path"].startswith("/v1/") else f"{BASE_URL}/v1/accounts/{ACCOUNT}"
+    assert str(first.url) == root + spec["path"]
     if "body" in spec:
         assert json.loads(first.content) == spec["body"]
     else:

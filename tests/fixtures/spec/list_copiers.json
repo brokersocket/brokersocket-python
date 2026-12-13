@@ -47,6 +47,7 @@
           "last_24h": {
             "copied": 14,
             "skipped": 2,
+            "failed": 0,
             "last_copy_ms": 1796911512304
           },
           "created_at": 1796738739212
@@ -96,6 +97,7 @@
           "last_24h": {
             "copied": 0,
             "skipped": 0,
+            "failed": 0,
             "last_copy_ms": null
           },
           "created_at": 1796911900120

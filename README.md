@@ -311,12 +311,17 @@ calling again with that key is safe.
 position open after that (an order may fill while it is cancelled), and reads the account again.
 It takes no `symbol`, `side` or `magic` (`InvalidRequest`, nothing sent). The outcome adds
 `cancellations` (each removal sent, a rejected one included), `cancel_failed` (each order nothing
-reached the broker for) and `orders_remaining`:
+reached the broker for) and `orders_remaining`. It closes everything on the account, so the
+example refuses any account but a demo one: try it there first.
 
 ```python
 from brokersocket import Brokersocket, new_key
 
 acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
+
+account = acct.get()
+if account["trade_mode"] != "demo":
+    raise SystemExit(f"Not a demo account: {account['trade_mode']}")
 
 key = new_key()  # save it before sending, to retry what never reached the broker
 outcome = acct.positions.close_all(cancel_pending=True, idempotency_key=key)

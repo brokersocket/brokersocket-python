@@ -286,3 +286,33 @@ def test_the_quickstart_refuses_a_live_or_netting_account_and_sends_nothing(
         exec(compile(QUICKSTART, "README.md", "exec"), {"__name__": "__main__"})
 
     assert [request.method for request in fake_api.sent] == ["GET"]
+
+
+FLATTEN = next(example for example in EXAMPLES if "cancel_pending=True" in example)
+
+
+def test_the_flatten_example_sends_one_keyed_flatten_on_a_demo_account(fake_api: FakeAPI) -> None:
+    fake_api.answers["close_all_positions"] = documented("close_all_positions")["200"]["flattened"]
+
+    output = io.StringIO()
+    with redirect_stdout(output):
+        exec(compile(FLATTEN, "README.md", "exec"), {"__name__": "__main__"})
+
+    (flatten,) = [request for request in fake_api.sent if request.method == "POST"]
+    assert flatten.url.path.endswith("/positions/close-all")
+    assert json.loads(flatten.content)["cancel_pending"] is True
+    assert flatten.headers["Idempotency-Key"]
+    assert output.getvalue().startswith("flat:")
+
+
+@pytest.mark.parametrize("trade_mode", ["real", "contest", None])
+def test_the_flatten_example_refuses_any_account_but_a_demo_and_sends_nothing(
+    trade_mode: str | None, fake_api: FakeAPI
+) -> None:
+    account = documented("account")["200"]["connected"]
+    fake_api.answers["account"] = {**account, "trade_mode": trade_mode}
+
+    with pytest.raises(SystemExit), redirect_stdout(io.StringIO()):
+        exec(compile(FLATTEN, "README.md", "exec"), {"__name__": "__main__"})
+
+    assert [request.method for request in fake_api.sent] == ["GET"]

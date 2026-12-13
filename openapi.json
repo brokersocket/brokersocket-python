@@ -6908,6 +6908,7 @@
                           "last_24h": {
                             "copied": 14,
                             "skipped": 2,
+                            "failed": 0,
                             "last_copy_ms": 1796911512304
                           },
                           "created_at": 1796738739212
@@ -6957,6 +6958,7 @@
                           "last_24h": {
                             "copied": 0,
                             "skipped": 0,
+                            "failed": 0,
                             "last_copy_ms": null
                           },
                           "created_at": 1796911900120
@@ -7218,6 +7220,7 @@
                       "last_24h": {
                         "copied": 0,
                         "skipped": 0,
+                        "failed": 0,
                         "last_copy_ms": null
                       },
                       "created_by": "Alex Morgan",
@@ -7809,6 +7812,7 @@
                         "last_24h": {
                           "copied": 0,
                           "skipped": 0,
+                          "failed": 0,
                           "last_copy_ms": null
                         },
                         "created_by": "Alex Morgan",
@@ -7894,6 +7898,7 @@
                         "last_24h": {
                           "copied": 0,
                           "skipped": 0,
+                          "failed": 0,
                           "last_copy_ms": null
                         },
                         "created_by": "Alex Morgan",
@@ -8202,6 +8207,7 @@
                       "last_24h": {
                         "copied": 14,
                         "skipped": 2,
+                        "failed": 0,
                         "last_copy_ms": 1796911512304
                       },
                       "created_by": "Alex Morgan",
@@ -8286,6 +8292,7 @@
                       "last_24h": {
                         "copied": 14,
                         "skipped": 2,
+                        "failed": 0,
                         "last_copy_ms": 1796911512304
                       },
                       "created_by": "Alex Morgan",
@@ -8516,6 +8523,7 @@
                       "last_24h": {
                         "copied": 14,
                         "skipped": 2,
+                        "failed": 0,
                         "last_copy_ms": 1796911512304
                       },
                       "created_by": "Alex Morgan",
@@ -9005,6 +9013,7 @@
                       "last_24h": {
                         "copied": 14,
                         "skipped": 2,
+                        "failed": 0,
                         "last_copy_ms": 1796911512304
                       },
                       "created_by": "Alex Morgan",
@@ -9276,6 +9285,7 @@
                       "last_24h": {
                         "copied": 14,
                         "skipped": 2,
+                        "failed": 0,
                         "last_copy_ms": 1796911512304
                       },
                       "created_by": "Alex Morgan",
@@ -9610,6 +9620,7 @@
                       "last_24h": {
                         "copied": 14,
                         "skipped": 2,
+                        "failed": 0,
                         "last_copy_ms": 1796911512304
                       },
                       "created_by": "Alex Morgan",
@@ -9947,6 +9958,7 @@
                       "last_24h": {
                         "copied": 14,
                         "skipped": 2,
+                        "failed": 0,
                         "last_copy_ms": 1796911512304
                       },
                       "created_by": "Alex Morgan",
@@ -10248,6 +10260,7 @@
                         "last_24h": {
                           "copied": 14,
                           "skipped": 2,
+                          "failed": 0,
                           "last_copy_ms": 1796911512304
                         },
                         "created_by": "Alex Morgan",
@@ -11542,6 +11555,7 @@
                           "equity": 200810,
                           "currency": "USD",
                           "open_positions": 1,
+                          "open_copies": 1,
                           "positions": [
                             {
                               "ticket": 88120457,
@@ -11608,6 +11622,7 @@
                           "equity": 200810,
                           "currency": "USD",
                           "open_positions": 1,
+                          "open_copies": 1,
                           "positions": [
                             {
                               "ticket": 88120457,
@@ -11668,6 +11683,7 @@
                           "equity": null,
                           "currency": null,
                           "open_positions": 0,
+                          "open_copies": null,
                           "positions": [],
                           "daily_drawdown_pct": null,
                           "daily_drawdown_limit_pct": null,
@@ -18856,6 +18872,7 @@
         "required": [
           "copied",
           "skipped",
+          "failed",
           "last_copy_ms"
         ],
         "properties": {
@@ -18866,6 +18883,10 @@
           "skipped": {
             "type": "integer",
             "description": "Copies skipped."
+          },
+          "failed": {
+            "type": "integer",
+            "description": "Copies that failed."
           },
           "last_copy_ms": {
             "type": [
@@ -20131,6 +20152,7 @@
           "equity",
           "currency",
           "open_positions",
+          "open_copies",
           "positions",
           "daily_drawdown_pct",
           "daily_drawdown_limit_pct",
@@ -20206,6 +20228,13 @@
           "open_positions": {
             "type": "integer",
             "description": "How many copied positions are open."
+          },
+          "open_copies": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many copies its host holds open, or `null` while unknown (its host didn't answer, or doesn't count them yet)."
           },
           "positions": {
             "type": "array",

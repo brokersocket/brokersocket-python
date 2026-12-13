@@ -439,6 +439,7 @@ class CopierSymbolCounts(TypedDict):
 class CopierLast24h(TypedDict):
     copied: int
     skipped: int
+    failed: int
     last_copy_ms: int | None
 
 
@@ -704,6 +705,7 @@ class CopierFollowerLive(TypedDict):
     equity: float | None
     currency: str | None
     open_positions: int
+    open_copies: int | None
     positions: list[CopierPosition]
     daily_drawdown_pct: float | None
     daily_drawdown_limit_pct: float | None

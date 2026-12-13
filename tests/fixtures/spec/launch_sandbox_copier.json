@@ -74,6 +74,7 @@
         "last_24h": {
           "copied": 0,
           "skipped": 0,
+          "failed": 0,
           "last_copy_ms": null
         },
         "created_by": "Alex Morgan",
@@ -156,6 +157,7 @@
         "last_24h": {
           "copied": 0,
           "skipped": 0,
+          "failed": 0,
           "last_copy_ms": null
         },
         "created_by": "Alex Morgan",

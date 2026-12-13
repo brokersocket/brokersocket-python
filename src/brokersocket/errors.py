@@ -106,7 +106,11 @@ class InvalidRequest(APIError):
     order check, a stop-limit order, or an expiry at the day's end. `not_supported_on_ctrader`
     means the account is cTrader and the call uses something cTrader can't do: an order check,
     close by, a stop-limit order, an expiry at the day's end, filling other than "ioc" on a
-    market order or close, or taking the expiry off a pending order.
+    market order or close, or taking the expiry off a pending order. `filling_unavailable` means
+    an MT5 order, check or close left out `type_filling` and the symbol left no mode to pick:
+    its details could not be read, or it is a market deal under market execution allowing
+    neither "fok" nor "ioc". Name `type_filling` to send it. A symbol the broker doesn't have raises
+    NotFound (`no_such_symbol`) instead.
 
     A copier call refused with `invalid` lists each wrong field in `body["errors"]`, by its path
     in the request (such as "followers.0.settings.sizing.value"). A body over the size limit is
@@ -295,6 +299,9 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "no_such_symbol": NotFound,
     "invalid_request": InvalidRequest,
     "magic_reserved": InvalidRequest,
+    # An MT5 order or close left without type_filling whose symbol leaves no mode to pick:
+    # nothing sent.
+    "filling_unavailable": InvalidRequest,
     "not_supported_on_mt4": InvalidRequest,
     "not_supported_on_ctrader": InvalidRequest,
     "unsupported_media_type": InvalidRequest,

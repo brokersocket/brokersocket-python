@@ -106,12 +106,12 @@ def test_example_runs(source: str, fake_api: FakeAPI) -> None:
     assert output.getvalue(), "the example printed nothing"
 
 
-TRADING = [example for example in EXAMPLES if "type_filling=filling" in example]
+TRADING = [example for example in EXAMPLES if "acct.orders.place(" in example]
 
 
 @pytest.mark.parametrize("platform", ["mt5", "mt4", "ctrader"])
 @pytest.mark.parametrize("source", TRADING, ids=[f"trading-{i}" for i in range(len(TRADING))])
-def test_trading_examples_send_type_filling_only_on_mt5(
+def test_trading_examples_leave_type_filling_to_the_symbol(
     source: str, platform: str, fake_api: FakeAPI
 ) -> None:
     fake_api.platform = platform
@@ -119,9 +119,9 @@ def test_trading_examples_send_type_filling_only_on_mt5(
     with redirect_stdout(io.StringIO()):
         exec(compile(source, "README.md", "exec"), {"__name__": "__main__"})
 
-    trades = [json.loads(request.content) for request in fake_api.sent if request.method == "POST"]
+    trades = [request for request in fake_api.sent if request.method == "POST"]
     assert trades, "the example traded"
-    assert all(("type_filling" in body) == (platform == "mt5") for body in trades)
+    assert [r.url.path for r in trades if "type_filling" in json.loads(r.content)] == []
 
 
 JOURNAL = next(example for example in EXAMPLES if "orders.jsonl" in example)
@@ -284,5 +284,35 @@ def test_the_quickstart_refuses_a_live_or_netting_account_and_sends_nothing(
 
     with pytest.raises(SystemExit), redirect_stdout(io.StringIO()):
         exec(compile(QUICKSTART, "README.md", "exec"), {"__name__": "__main__"})
+
+    assert [request.method for request in fake_api.sent] == ["GET"]
+
+
+FLATTEN = next(example for example in EXAMPLES if "cancel_pending=True" in example)
+
+
+def test_the_flatten_example_sends_one_keyed_flatten_on_a_demo_account(fake_api: FakeAPI) -> None:
+    fake_api.answers["close_all_positions"] = documented("close_all_positions")["200"]["flattened"]
+
+    output = io.StringIO()
+    with redirect_stdout(output):
+        exec(compile(FLATTEN, "README.md", "exec"), {"__name__": "__main__"})
+
+    (flatten,) = [request for request in fake_api.sent if request.method == "POST"]
+    assert flatten.url.path.endswith("/positions/close-all")
+    assert json.loads(flatten.content)["cancel_pending"] is True
+    assert flatten.headers["Idempotency-Key"]
+    assert output.getvalue().startswith("flat:")
+
+
+@pytest.mark.parametrize("trade_mode", ["real", "contest", None])
+def test_the_flatten_example_refuses_any_account_but_a_demo_and_sends_nothing(
+    trade_mode: str | None, fake_api: FakeAPI
+) -> None:
+    account = documented("account")["200"]["connected"]
+    fake_api.answers["account"] = {**account, "trade_mode": trade_mode}
+
+    with pytest.raises(SystemExit), redirect_stdout(io.StringIO()):
+        exec(compile(FLATTEN, "README.md", "exec"), {"__name__": "__main__"})
 
     assert [request.method for request in fake_api.sent] == ["GET"]

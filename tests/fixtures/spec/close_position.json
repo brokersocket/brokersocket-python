@@ -35,6 +35,17 @@
         "ask": 1.08412,
         "retcode_external": 0
       },
+      "realised": {
+        "status": "known",
+        "profit": 12.1,
+        "commission": -0.35,
+        "swap": -0.42,
+        "fee": 0,
+        "currency": "USD",
+        "deals": [
+          771203498
+        ]
+      },
       "message": "The request was completed."
     }
   },
@@ -62,6 +73,10 @@
         "comment": ""
       },
       "result": null,
+      "realised": {
+        "status": "pending",
+        "deals": []
+      },
       "message": "No answer from the trade server yet. The order may still execute; it is not sent again."
     },
     "unknown": {
@@ -87,6 +102,10 @@
         "comment": ""
       },
       "result": null,
+      "realised": {
+        "status": "unknown",
+        "deals": []
+      },
       "message": "The trade server's answer has not arrived in time. Until its outcome is known it blocks conflicting trades on its symbol; it settles when the terminal reports the answer, when the account's records show it, or when the account's owner settles it after checking the broker."
     }
   },
@@ -108,6 +127,10 @@
     "no_such_position": {
       "error": "no_such_position",
       "message": "The account has no open position with that ticket."
+    },
+    "no_such_symbol": {
+      "error": "no_such_symbol",
+      "message": "The broker has no symbol called XAUUSD.r."
     }
   },
   "409": {
@@ -154,6 +177,10 @@
     }
   },
   "422": {
+    "filling_unavailable": {
+      "error": "filling_unavailable",
+      "message": "EURUSD allows neither fok nor ioc under market execution, so no filling mode was picked: name type_filling."
+    },
     "invalid_request": {
       "error": "invalid_request",
       "message": "price is required for pending orders"
@@ -260,6 +287,10 @@
       },
       "message": "The account's terminal did not send the request: 1000 trading commands are waiting for the trade server",
       "error": "not_sent"
+    },
+    "terminal_error": {
+      "error": "terminal_error",
+      "message": "The account's terminal did not answer about the symbol."
     }
   },
   "504": {

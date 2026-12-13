@@ -41,6 +41,17 @@
               "ask": 1.08412,
               "retcode_external": 0
             },
+            "realised": {
+              "status": "known",
+              "profit": 12.1,
+              "commission": -0.35,
+              "swap": -0.42,
+              "fee": 0,
+              "currency": "USD",
+              "deals": [
+                771203498
+              ]
+            },
             "message": "The request was completed."
           }
         }

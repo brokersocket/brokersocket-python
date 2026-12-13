@@ -35,9 +35,10 @@ close more than this script opened. The script refuses any other account, and cl
 position its own order opened, found by its ticket.
 
 On MT5 each symbol allows its own filling modes, and MT5 rejects an order with any other (retcode
-10030), so read them, and the smallest volume, from the symbol rather than assuming one. MT4 has no
-filling modes (`filling_modes` is `[]`), and cTrader fills a market order `ioc` only, its default:
-leave `type_filling` out on both.
+10030). An order or close that leaves `type_filling` out takes a mode its symbol allows, and
+`sent["type_filling"]` says which, so the script names none. Read the smallest volume from the
+symbol rather than assuming one. MT4 has no filling modes (`filling_modes` is `[]`), and cTrader
+fills a market order `ioc` only, its default: leave `type_filling` out there too.
 
 ```python
 from brokersocket import Brokersocket
@@ -51,12 +52,9 @@ if account["trade_mode"] != "demo" or account["margin_mode"] != "hedging":
     raise SystemExit(
         f"Not a demo hedging account: {account['trade_mode']}, {account['margin_mode']}"
     )
-eurusd = acct.symbols.get("EURUSD")
-volume = eurusd["volume_min"]
-# MT5: a filling mode the symbol allows. MT4 and cTrader: None, which leaves type_filling out.
-filling = eurusd["filling_modes"][0] if account["platform"] == "mt5" else None
+volume = acct.symbols.get("EURUSD")["volume_min"]
 
-order = acct.orders.place(symbol="EURUSD", type="buy", volume=volume, type_filling=filling)
+order = acct.orders.place(symbol="EURUSD", type="buy", volume=volume)  # the symbol's filling
 if order.outstanding:  # pending or unknown: it may still execute
     order = acct.requests.wait(order.id)
 
@@ -71,8 +69,8 @@ if order.accepted and order.result["deal"]:  # the trade server took it and made
     if position is None:
         print("no open position from this order: read positions before closing anything")
     else:
-        closed = acct.positions.close(opened, volume=position["volume"], type_filling=filling)
-        print("closed:", closed.state)
+        closed = acct.positions.close(opened, volume=position["volume"])
+        print("closed:", closed.state, closed.realised)
 elif order.state == "rejected":
     print("rejected:", order.retcode_name)
 else:
@@ -106,9 +104,9 @@ a rejection is a result, not an exception. `acct.requests.get(id)` looks one up,
 `acct.requests.wait(id, timeout=30)` looks it up until it is final or the time is up, then
 returns it as it stands; it never raises for "still pending" and never sends anything.
 
-A `TradeRequest` has `id`, `state`, `sent`, `result`, `message`, `error`, `settlement`, the
-whole body as `raw`, the `idempotency_key` it was sent with and the `http_status`, plus
-`accepted`, `final`, `outstanding`, `retcode` and `retcode_name`.
+A `TradeRequest` has `id`, `state`, `sent`, `result`, `realised`, `message`, `error`,
+`settlement`, the whole body as `raw`, the `idempotency_key` it was sent with and the
+`http_status`, plus `accepted`, `final`, `outstanding`, `retcode` and `retcode_name`.
 
 ```python
 from brokersocket import Brokersocket
@@ -156,6 +154,41 @@ a cTrader one code `not_supported_on_ctrader`). A
 state this SDK doesn't know yet comes through as its string,
 neither accepted nor final. See [Errors and retcodes](https://docs.brokersocket.com/errors).
 
+### What a close realised
+
+A close (`positions.close`, `positions.close_by`) carries `realised`: what it realised, from the
+broker's closing deals. So does, on a netting account, a market order naming no position, or a
+pending order once it fills, since either may reduce, close or reverse the symbol's position. So
+do the requests in a close-all's and the kill switch's `closed`, and a lookup. It is `None` when
+the request is known to have closed nothing. Its `status` is one of:
+
+| `status` | Meaning |
+| --- | --- |
+| `known` | Every closing deal is known: `profit`, `commission`, `swap` and `fee` are their totals, in `currency`, and `deals` their tickets. |
+| `pending` | No answer yet, or the broker has not reported all of the deals yet: no amounts, never 0 in their place. |
+| `unknown` | Its deals can't be told apart until the terminal's answer or the account's records name its order: no amounts. |
+
+`realised` shows the request as it stood when the answer was made, so while it is `pending` or
+`unknown`, look the request up again later (`acct.requests.get(id)`, or the same call with the same
+idempotency key). A request recorded before `realised` existed may have none, or stay `pending`
+or `unknown` for good: read its deals in `acct.history.deals(...)` instead.
+
+```python
+from brokersocket import Brokersocket
+
+acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
+
+closed = acct.requests.get("req_5f0c2a9e41d7b3a8c6e2f190")
+realised = closed.realised
+if realised is None:  # closed nothing, or recorded before realised existed
+    print("no realised data: read its deals in acct.history.deals(...)")
+elif "profit" in realised:  # status "known": every closing deal is in
+    net = realised["profit"] + realised["commission"] + realised["swap"] + realised["fee"]
+    print("realised", net, realised["currency"], "from deals", realised["deals"])
+else:  # "pending" or "unknown": no amounts yet, look it up again later
+    print("realised", realised["status"], "so far deals", realised["deals"])
+```
+
 ## MT5, MT4 and cTrader
 
 The calls are the same for MT5, MT4 and cTrader accounts, and `acct.get()["platform"]` says which
@@ -164,10 +197,22 @@ are MT5's, with readable values, on every platform. On MT5 and cTrader a `magic`
 2^52 - 1 is yours, and from 2^52 to 2^53 - 1 is kept by Brokersocket (`InvalidRequest`, code
 `magic_reserved`).
 
+On MT5, `type_filling` may be left out of `orders.place`, `orders.check` and `positions.close`
+(all of a position or part of it): the symbol decides, and `sent["type_filling"]` says the mode
+sent. A mode you name is sent as it is, with no symbol read. When the symbol leaves no mode to
+pick, the call raises `InvalidRequest` with code `filling_unavailable`, and a symbol the broker
+doesn't have raises `NotFound` with code `no_such_symbol`: nothing was sent. With the mode left
+out of an order or a close, `TerminalError` and `TerminalTimeout` also mean nothing was sent (the
+SDK first tries again with the same key). With a mode named, an order's `terminal_error` or
+`terminal_timeout` and a close's `terminal_error` may follow a send, so they end in
+`OutcomeUnknown`; a close's `TerminalTimeout` comes from reading its position, so nothing was
+sent. `positions.close_all` and the kill switch pick each close's mode the same way but never
+refuse for it: where the symbol leaves no mode to pick, the close goes with `"return"`.
+
 Where MT4 differs:
 
 - `type_filling` is optional on MT4 and ignored there (a symbol's `filling_modes` is `[]`). On MT5
-  it is required.
+  an order, check or close may leave it out and take its symbol's mode.
 - `orders.check`, stop-limit orders (`buy_stop_limit`, `sell_stop_limit`, `stoplimit`) and
   `type_time` `"day"` or `"specified_day"` are MT5 only: an MT4 account raises `InvalidRequest`
   with code `not_supported_on_mt4`, and nothing is sent.
@@ -268,9 +313,51 @@ print(outcome["flat"], len(outcome["closed"]), len(outcome["failed"]))
 ```
 
 Each close is recorded under the call's idempotency key and the position's ticket, so the same key
-never sends a second close for a position. Its failures follow the trade calls' rules: if the call
+never sends a second close for a position. Each entry in `closed` is a close sent, with its
+request and what it realised so far; `failed` lists the positions nothing reached the broker for,
+and why. Pending orders are left alone. Its failures follow the trade calls' rules: if the call
 may have reached the host and no answer came back, it raises `OutcomeUnknown` with the key, and
 calling again with that key is safe.
+
+`cancel_pending=True` flattens the whole account: it cancels every pending order, closes every
+position open after that (an order may fill while it is cancelled), and reads the account again.
+It takes no `symbol`, `side` or `magic` (`InvalidRequest`, nothing sent). The outcome adds
+`cancellations` (each removal sent, a rejected one included), `cancel_failed` (each order nothing
+reached the broker for) and `orders_remaining`. It closes everything on the account, so the
+example refuses any account but a demo one: try it there first.
+
+```python
+from brokersocket import Brokersocket, new_key
+
+acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
+
+account = acct.get()
+if account["trade_mode"] != "demo":
+    raise SystemExit(f"Not a demo account: {account['trade_mode']}")
+
+key = new_key()  # save it before sending, to retry what never reached the broker
+outcome = acct.positions.close_all(cancel_pending=True, idempotency_key=key)
+if outcome["flat"]:
+    print("flat: no position or pending order, no outstanding trade that could add exposure")
+else:
+    for position in outcome["failed"]:
+        print("position", position["position"], "not sent:", position["error"])
+    for order in outcome.get("cancel_failed", []):
+        print("order", order["order"], "not sent:", order["error"])
+    print(outcome["message"])
+```
+
+`flat` is true only when that last read finds no position and no pending order, and no trade that
+could add exposure is without a known outcome. So `remaining` and `orders_remaining` can both be 0
+while `flat` is false: `message` then names those trades. To finish the job:
+
+- Call again with the **same key and the same arguments** to send only what never reached the
+  broker (the entries in `failed` and `cancel_failed`). It never resends what the first call sent,
+  and never touches a position or order opened since. Other arguments with that key raise
+  `InvalidRequest` (`idempotency_key_reused`).
+- Call with a **new key** to read the account again and close whatever is open then: a close or
+  cancellation the broker rejected, or a position a trade without a known outcome opened when it
+  filled.
 
 ## Bars
 
@@ -347,14 +434,11 @@ def note(entry: dict[str, object]) -> None:
 
 eurusd = acct.symbols.get("EURUSD")
 volume = eurusd["volume_min"]
-filling = eurusd["filling_modes"][0] if acct.get()["platform"] == "mt5" else None  # MT4, cTrader
 key = brokersocket.new_key()
 note({"key": key, "symbol": "EURUSD", "volume": volume})  # saved before it is sent
 
 try:
-    order = acct.orders.place(
-        symbol="EURUSD", type="buy", volume=volume, type_filling=filling, idempotency_key=key
-    )
+    order = acct.orders.place(symbol="EURUSD", type="buy", volume=volume, idempotency_key=key)
 except OutcomeUnknown as error:
     # The entry stays open: after a restart, resolve it with the same key.
     print("may have executed; call again with", error.idempotency_key)

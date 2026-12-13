@@ -23,7 +23,7 @@
   "cases": [
     {
       "id": "t-place-terminal-timeout-exhausted",
-      "title": "504 terminal_timeout on placing an order isn't documented for that call, so nothing says it recorded nothing: maybe sent",
+      "title": "504 terminal_timeout placing an order with explicit filling: no symbol read, so maybe sent",
       "call": "place_order",
       "attempts": [
         {"respond": {"status": 504, "body": {"error": "terminal_timeout", "message": "..."}}},
@@ -45,7 +45,7 @@
     },
     {
       "id": "t-terminal-code-on-a-trade",
-      "title": "a code the API only sends on reads (terminal_error) arriving on a trade call is treated as an unknown 5xx: maybe sent",
+      "title": "503 terminal_error placing an order with explicit filling: no symbol read, so maybe sent",
       "call": "place_order",
       "attempts": [
         {"respond": {"status": 503, "body": {"error": "terminal_error", "message": "..."}}},

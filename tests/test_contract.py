@@ -119,6 +119,7 @@ SAFE_ERRORS = {
     "no_such_symbol": "NotFound",
     "invalid_request": "InvalidRequest",
     "magic_reserved": "InvalidRequest",
+    "filling_unavailable": "InvalidRequest",
     "not_supported_on_mt4": "InvalidRequest",
     "not_supported_on_ctrader": "InvalidRequest",
     "unsupported_media_type": "InvalidRequest",
@@ -212,7 +213,7 @@ def test_every_documented_answer(operation: Any, status: int, body: Any, flavour
             )
         else:
             assert raised is not None
-            check_trade_refusal(raised, status, body, key)
+            check_trade_refusal(operation.id, raised, status, body, key)
         return
 
     assert "Idempotency-Key" not in request.headers
@@ -231,13 +232,17 @@ def test_every_documented_answer(operation: Any, status: int, body: Any, flavour
         assert (raised.status, raised.code, raised.body) == (status, body["error"], body)
 
 
-def check_trade_refusal(raised: Exception, status: int, body: Any, key: str) -> None:
+def check_trade_refusal(
+    operation: str, raised: Exception, status: int, body: Any, key: str
+) -> None:
     """A refusal on a trade call: its own error, or OutcomeUnknown when it may have been sent."""
     code = body["error"]
-    if code in MAYBE_SENT:
+    if code in MAYBE_SENT or code in MAYBE_SENT_BY.get(operation, set()):
         assert isinstance(raised, OutcomeUnknown)
         assert raised.idempotency_key == key
-        assert type(raised.cause) is APIError
+        # engine_* would mean "safe to repeat" as Unavailable, so their cause is a plain APIError.
+        cause = "APIError" if code in MAYBE_SENT else SAFE_ERRORS[code]
+        assert type(raised.cause).__name__ == cause
         assert raised.status == status
         return
     assert type(raised).__name__ == SAFE_ERRORS[code]
@@ -252,6 +257,13 @@ async def awaited(value: Any) -> Any:
 
 # On a trade call these say the trade may have reached the account's host.
 MAYBE_SENT = {"engine_unavailable", "engine_timeout"}
+# Placing an order or closing a position documents these from the terminal's read of the symbol
+# when type_filling is left out. CALLS names type_filling, so no symbol is read and they may have
+# been sent. A close still reads its position first, so its terminal_timeout sent nothing.
+MAYBE_SENT_BY = {
+    "place_order": {"terminal_error", "terminal_timeout"},
+    "close_position": {"terminal_error"},
+}
 
 
 def documented_codes() -> set[str]:

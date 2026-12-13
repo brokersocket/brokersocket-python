@@ -79,6 +79,9 @@ class Spec:
     idempotency_key: str | None = None
     # A trade call whose 200 is its own JSON answer, not a recorded request (close-all).
     returns_json: bool = False
+    # An order or close left without type_filling: the terminal reads the symbol to pick the mode
+    # before anything is recorded, so a terminal_error or terminal_timeout means nothing was sent.
+    reads_symbol_first: bool = False
 
 
 # What one attempt came to. The client builds one of these and sends it into drive().
@@ -171,6 +174,7 @@ def trade(
     idempotency_key: str | None,
     *,
     returns_json: bool = False,
+    reads_symbol_first: bool = False,
 ) -> Spec:
     key = new_key() if idempotency_key is None else check_key(idempotency_key)
     return Spec(
@@ -181,6 +185,7 @@ def trade(
         body=None if body is None else json_body(body),
         idempotency_key=key,
         returns_json=returns_json,
+        reads_symbol_first=reads_symbol_first,
     )
 
 
@@ -314,6 +319,8 @@ TRADE_POLICY: dict[str, Policy] = {
     "no_such_symbol": _STOP,
     "invalid_request": _STOP,
     "magic_reserved": _STOP,
+    # The symbol's details left no filling mode to pick: nothing was sent, name type_filling.
+    "filling_unavailable": _STOP,
     "not_supported_on_mt4": _STOP,
     "not_supported_on_ctrader": _STOP,
     "unsupported_media_type": _STOP,
@@ -338,10 +345,12 @@ TRADE_POLICY: dict[str, Policy] = {
     "engine_unavailable": Policy("yes", maybe_sent=True),
     "engine_timeout": Policy("yes", maybe_sent=True),
     # From the fresh read that cancel, modify, set levels, close and close by make before
-    # recording anything (placing an order has no such read: see _policy()).
+    # recording anything (placing an order reads first only without type_filling: see
+    # _policy()).
     "terminal_timeout": Policy("yes"),
-    # These arrive inside a recorded request on a trade call, never as a bare refusal. If one
-    # does, it is treated as an unknown 5xx: maybe sent, retried with the same key.
+    # These arrive inside a recorded request on a trade call. A bare terminal_error answers only
+    # the symbol read of an order or close left without type_filling (see _policy()); any other
+    # bare one is treated as an unknown 5xx: maybe sent, retried with the same key.
     "terminal_error": Policy("yes", maybe_sent=True),
     "bad_command": Policy("yes", maybe_sent=True),
     "symbol_too_large": Policy("yes", maybe_sent=True),
@@ -363,6 +372,8 @@ SAFE_POLICY: dict[str, Policy] = {
     "no_such_symbol": _STOP,
     "invalid_request": _STOP,
     "magic_reserved": _STOP,
+    # The symbol's details left no filling mode to pick: nothing was sent, name type_filling.
+    "filling_unavailable": _STOP,
     "not_supported_on_mt4": _STOP,
     "not_supported_on_ctrader": _STOP,
     "unsupported_media_type": _STOP,
@@ -399,8 +410,15 @@ _MAYBE_SENT_CODES = frozenset({"engine_unavailable", "engine_timeout"})
 
 def _policy(spec: Spec, code: str, status: int) -> Policy:
     if spec.kind is Kind.TRADE:
+        if spec.reads_symbol_first and code == "terminal_error":
+            # The terminal didn't answer the symbol read: nothing recorded. Tried once more, as
+            # on a read.
+            return Policy("once")
+        if spec.reads_symbol_first and code == "terminal_timeout":
+            return Policy("yes")
         if code == "terminal_timeout" and spec.operation == "place_order":
-            # Not documented for placing an order, so nothing says it recorded nothing.
+            # With type_filling named nothing is read first, so nothing says this timeout
+            # recorded nothing: it may have been sent.
             return Policy("yes", maybe_sent=True)
         known = TRADE_POLICY.get(code)
         if known is not None:

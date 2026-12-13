@@ -3,6 +3,12 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## Unreleased
+
+### Added
+
+- README links to the website, interactive API demo, SDK documentation and free MT5 sandbox.
+
 ## 0.3.0 (12 Dec 2026)
 
 cTrader accounts, the Trade copier and webhooks. The SDK now covers all 54 operations of the API

@@ -299,7 +299,8 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "no_such_symbol": NotFound,
     "invalid_request": InvalidRequest,
     "magic_reserved": InvalidRequest,
-    # An MT5 order left without type_filling whose symbol leaves no mode to pick: nothing sent.
+    # An MT5 order or close left without type_filling whose symbol leaves no mode to pick:
+    # nothing sent.
     "filling_unavailable": InvalidRequest,
     "not_supported_on_mt4": InvalidRequest,
     "not_supported_on_ctrader": InvalidRequest,

@@ -197,6 +197,18 @@ are MT5's, with readable values, on every platform. On MT5 and cTrader a `magic`
 2^52 - 1 is yours, and from 2^52 to 2^53 - 1 is kept by Brokersocket (`InvalidRequest`, code
 `magic_reserved`).
 
+On MT5, `type_filling` may be left out of `orders.place`, `orders.check` and `positions.close`
+(all of a position or part of it): the symbol decides, and `sent["type_filling"]` says the mode
+sent. A mode you name is sent as it is, with no symbol read. When the symbol leaves no mode to
+pick, the call raises `InvalidRequest` with code `filling_unavailable`, and a symbol the broker
+doesn't have raises `NotFound` with code `no_such_symbol`: nothing was sent. With the mode left
+out of an order or a close, `TerminalError` and `TerminalTimeout` also mean nothing was sent (the
+SDK first tries again with the same key). With a mode named, an order's `terminal_error` or
+`terminal_timeout` and a close's `terminal_error` may follow a send, so they end in
+`OutcomeUnknown`; a close's `TerminalTimeout` comes from reading its position, so nothing was
+sent. `positions.close_all` and the kill switch pick each close's mode the same way but never
+refuse for it: where the symbol leaves no mode to pick, the close goes with `"return"`.
+
 Where MT4 differs:
 
 - `type_filling` is optional on MT4 and ignored there (a symbol's `filling_modes` is `[]`). On MT5

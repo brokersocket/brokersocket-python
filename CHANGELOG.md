@@ -5,7 +5,7 @@ fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
 ## 0.4.0 (13 Dec 2026)
 
-Built from the API document snapshot, fingerprint `c251cf86bab7`: what a close realised, an
+Built from the API document snapshot, fingerprint `4ff6b2e8aa5f`: what a close realised, an
 opt-in flatten for close-all, and a filling mode MT5 picks from the symbol. Every 0.3.1 call works
 as before, with the same defaults.
 
@@ -24,7 +24,8 @@ as before, with the same defaults.
   before. The same idempotency key retries only what never reached the broker; a new key reads
   the account again.
 - `filling_unavailable` (422) raises `InvalidRequest`, never retried: an MT5 order, check or close
-  left `type_filling` out and the symbol left no mode to pick. Nothing was sent.
+  left `type_filling` out and the symbol left no mode to pick. Nothing was sent. A close may also
+  raise `NotFound` (`no_such_symbol`), with nothing sent.
 - Types `Realised`, `RealisedKnown`, `RealisedAwaited` and `CancelRefused` in
   `brokersocket.types`.
 
@@ -34,23 +35,31 @@ as before, with the same defaults.
   (all or part of a position): left out, a pending order sends "return", and a market order or
   close "fok" if the symbol allows it, else "ioc", else what its execution mode takes.
   `sent["type_filling"]` reports the mode used, and a mode you give is sent as it is. MT4 and
-  cTrader are unchanged.
-- An order placed without `type_filling` that meets 503 `terminal_error` or 504
-  `terminal_timeout` (the terminal failed to read the symbol) is retried with the same key
-  (`terminal_error` once more), then raises `TerminalError` or `TerminalTimeout`: nothing was
-  sent. With a mode given nothing is read first, so those still end in `OutcomeUnknown`.
+  cTrader are unchanged. `positions.close_all` and the kill switch pick each close's mode the
+  same way, but never refuse for it: where the symbol leaves no mode, the close goes with
+  "return".
+- An order placed or a position closed without `type_filling` that meets 503 `terminal_error`
+  or 504 `terminal_timeout` (the terminal failed a read before recording anything) is retried
+  with the same key (`terminal_error` once more), then raises `TerminalError` or
+  `TerminalTimeout`: nothing was sent. With a mode given no symbol is read, so an order's
+  `terminal_error` and `terminal_timeout` and a close's `terminal_error` still end in
+  `OutcomeUnknown`. A close reads its position whatever the mode, so its `terminal_timeout` is
+  retried and raised as before. An answer lost earlier in the call still ends in
+  `OutcomeUnknown`.
 - The README quickstart and journal leave `type_filling` out of orders and closes on every
   platform. New sections cover `realised` and `cancel_pending`, with when to use the same
   idempotency key and when a new one.
 
 ### Spec
 
-- Built from the API document snapshot, fingerprint `c251cf86bab7`: `realised` on `RequestView`,
+- Built from the API document snapshot, fingerprint `4ff6b2e8aa5f`: `realised` on `RequestView`,
   the `Realised`, `RealisedKnown`, `RealisedAwaited` and `CancelRefused` schemas,
   `cancel_pending` on `CloseAllPositions`, `cancellations`, `cancel_failed` and
   `orders_remaining` on `CloseAllOutcome`, `type_filling` optional on MT5 orders, and the
   `filling_unavailable` code (422 on placing and checking an order, beside 404
-  `no_such_symbol`).
+  `no_such_symbol`). Closing a position: `type_filling` optional on MT5, with 422
+  `filling_unavailable`, 404 `no_such_symbol` and 503 `terminal_error`. Close-all and the kill
+  switch: on MT5 a close whose symbol leaves no mode goes with "return".
 
 ## 0.3.1 (13 Dec 2026)
 

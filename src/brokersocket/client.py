@@ -377,7 +377,9 @@ class Positions(_Resource):
 
         Each close is recorded under the idempotency key and the position's ticket, so sending
         the same key again never sends a second close for a position. Each entry in `closed`
-        carries its request with what the close realised so far (`realised`).
+        carries its request with what the close realised so far (`realised`). On MT5, without
+        `type_filling` each close takes its symbol's mode as `close` does, but is never refused
+        for it: where the symbol leaves no mode to pick, the close goes with "return".
 
         Pending orders are left alone unless `cancel_pending` is True: then every pending order
         is cancelled first, every position open after that is closed, and the account is read
@@ -444,10 +446,13 @@ class Positions(_Resource):
         `type_filling` is optional. Left out on MT5, the position's symbol decides, as for a
         market order in `orders.place`, and the answer's `sent["type_filling"]` is the mode
         sent; when the symbol leaves no mode to pick it raises InvalidRequest
-        (filling_unavailable) and nothing is sent. A mode you give is sent as it is. It is
-        ignored on MT4 accounts, and cTrader takes "ioc" only, the default. On MT4 the
-        remaining volume of a partial close gets a new ticket, in `result["remainder_ticket"]`:
-        use it for the position from then on.
+        (filling_unavailable), and a symbol the broker lacks NotFound (no_such_symbol): nothing
+        is sent. With it left out, a TerminalError or TerminalTimeout also means nothing was
+        sent. A mode you give is sent as it is, with no symbol read: a TerminalError then ends in
+        OutcomeUnknown, while a TerminalTimeout (from reading the position, made whatever the
+        mode) still means nothing was sent. It is ignored on MT4 accounts, and cTrader takes
+        "ioc" only, the default. On MT4 the remaining volume of a partial close gets a new
+        ticket, in `result["remainder_ticket"]`: use it for the position from then on.
 
         The answer's `realised` totals the closing deals' profit, commission, swap and fee once
         its `status` is "known"; while it is "pending" or "unknown", look the request up later.
@@ -461,7 +466,10 @@ class Positions(_Resource):
             "magic": magic,
             "comment": comment,
         }
-        spec = trade("close_position", "POST", self._account, path, body, idempotency_key)
+        spec = trade(
+            "close_position", "POST", self._account, path, body, idempotency_key,
+            reads_symbol_first=type_filling is None,
+        )  # fmt: skip
         return cast(TradeRequest, self._requester.trade(spec, timeout, max_retries))
 
     def close_by(
@@ -736,7 +744,9 @@ class KillSwitch(_Resource):
         refuse new exposure until it is lifted. Safe to repeat: engaging again retries what is
         left. If the terminal doesn't answer, AccountUnavailable carries `kill_switch`: the
         switch is engaged all the same. Each entry in `closed` carries its request with what the
-        close realised so far (`realised`).
+        close realised so far (`realised`). On MT5 each close takes its symbol's filling mode as
+        `positions.close` does without `type_filling`, and goes with "return" where the symbol
+        leaves no mode to pick.
         """
         body = None if deviation is None else json_body({"deviation": deviation})
         spec = safe("engage_kill_switch", "POST", self._account, "/kill-switch", body=body)

@@ -257,9 +257,13 @@ async def awaited(value: Any) -> Any:
 
 # On a trade call these say the trade may have reached the account's host.
 MAYBE_SENT = {"engine_unavailable", "engine_timeout"}
-# Placing an order documents these from the terminal's read of the symbol when type_filling is
-# left out. CALLS names type_filling, so nothing is read first and they may have been sent.
-MAYBE_SENT_BY = {"place_order": {"terminal_error", "terminal_timeout"}}
+# Placing an order or closing a position documents these from the terminal's read of the symbol
+# when type_filling is left out. CALLS names type_filling, so no symbol is read and they may have
+# been sent. A close still reads its position first, so its terminal_timeout sent nothing.
+MAYBE_SENT_BY = {
+    "place_order": {"terminal_error", "terminal_timeout"},
+    "close_position": {"terminal_error"},
+}
 
 
 def documented_codes() -> set[str]:

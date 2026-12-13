@@ -127,6 +127,10 @@
     "no_such_position": {
       "error": "no_such_position",
       "message": "The account has no open position with that ticket."
+    },
+    "no_such_symbol": {
+      "error": "no_such_symbol",
+      "message": "The broker has no symbol called XAUUSD.r."
     }
   },
   "409": {
@@ -173,6 +177,10 @@
     }
   },
   "422": {
+    "filling_unavailable": {
+      "error": "filling_unavailable",
+      "message": "EURUSD allows neither fok nor ioc under market execution, so no filling mode was picked: name type_filling."
+    },
     "invalid_request": {
       "error": "invalid_request",
       "message": "price is required for pending orders"
@@ -279,6 +287,10 @@
       },
       "message": "The account's terminal did not send the request: 1000 trading commands are waiting for the trade server",
       "error": "not_sent"
+    },
+    "terminal_error": {
+      "error": "terminal_error",
+      "message": "The account's terminal did not answer about the symbol."
     }
   },
   "504": {

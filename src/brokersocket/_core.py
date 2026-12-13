@@ -79,8 +79,8 @@ class Spec:
     idempotency_key: str | None = None
     # A trade call whose 200 is its own JSON answer, not a recorded request (close-all).
     returns_json: bool = False
-    # An order left without type_filling: the terminal reads its symbol to pick the mode before
-    # anything is recorded, so a terminal_error or terminal_timeout means nothing was sent.
+    # An order or close left without type_filling: the terminal reads the symbol to pick the mode
+    # before anything is recorded, so a terminal_error or terminal_timeout means nothing was sent.
     reads_symbol_first: bool = False
 
 
@@ -348,8 +348,9 @@ TRADE_POLICY: dict[str, Policy] = {
     # recording anything (placing an order reads first only without type_filling: see
     # _policy()).
     "terminal_timeout": Policy("yes"),
-    # These arrive inside a recorded request on a trade call, never as a bare refusal. If one
-    # does, it is treated as an unknown 5xx: maybe sent, retried with the same key.
+    # These arrive inside a recorded request on a trade call. A bare terminal_error answers only
+    # the symbol read of an order or close left without type_filling (see _policy()); any other
+    # bare one is treated as an unknown 5xx: maybe sent, retried with the same key.
     "terminal_error": Policy("yes", maybe_sent=True),
     "bad_command": Policy("yes", maybe_sent=True),
     "symbol_too_large": Policy("yes", maybe_sent=True),

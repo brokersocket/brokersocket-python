@@ -459,34 +459,45 @@ def test_a_symbol_the_broker_lacks_refuses_the_order_once(flavour: str) -> None:
     assert len(clients.transport.requests) == 1
 
 
-def terminal(status: str, code: str) -> httpx.Response:
-    return respond(int(status), documented("place_order", status, code))
+def terminal(operation: str, status: str, code: str) -> httpx.Response:
+    return respond(int(status), documented(operation, status, code))
 
 
 def place_buy(**fields: Any) -> Callable[[Any], Any]:
     return lambda a: a.orders.place(symbol="EURUSD", type="buy", volume=0.1, **fields)
 
 
+def close_part(**fields: Any) -> Callable[[Any], Any]:
+    return lambda a: a.positions.close(POSITION, volume=0.04, **fields)
+
+
+# Placing an order and closing a position both read the symbol first when type_filling is left out.
+TRADES = {"place_order": place_buy, "close_position": close_part}
+
+
 @pytest.mark.parametrize("flavour", FLAVOURS)
+@pytest.mark.parametrize("operation", TRADES)
 @pytest.mark.parametrize(
     ("status", "code"), [("503", "terminal_error"), ("504", "terminal_timeout")]
 )
 def test_a_failed_symbol_read_is_retried_with_the_same_key(
-    flavour: str, status: str, code: str
+    flavour: str, operation: str, status: str, code: str
 ) -> None:
     clients = scripted(
-        terminal(status, code), respond(200, documented("place_order", "200", "done"))
+        terminal(operation, status, code), respond(200, documented(operation, "200", "done"))
     )
 
-    order = run(clients, flavour, place_buy())
+    request = run(clients, flavour, TRADES[operation]())
 
-    assert order.state == "completed"
+    assert request.state == "completed"
     first, second = clients.transport.requests
     assert first.headers["Idempotency-Key"] == second.headers["Idempotency-Key"]
     assert first.content == second.content
+    assert "type_filling" not in sent_body(first)
 
 
 @pytest.mark.parametrize("flavour", FLAVOURS)
+@pytest.mark.parametrize("operation", TRADES)
 @pytest.mark.parametrize(
     ("status", "code", "error", "attempts"),
     [
@@ -495,13 +506,13 @@ def test_a_failed_symbol_read_is_retried_with_the_same_key(
     ],
 )
 def test_a_symbol_read_that_keeps_failing_says_nothing_was_sent(
-    flavour: str, status: str, code: str, error: type[Exception], attempts: int
+    flavour: str, operation: str, status: str, code: str, error: type[Exception], attempts: int
 ) -> None:
     """With type_filling left out, the terminal reads the symbol before recording anything."""
-    clients = scripted(*(terminal(status, code) for _ in range(3)))
+    clients = scripted(*(terminal(operation, status, code) for _ in range(3)))
 
     with pytest.raises(error) as raised:
-        run(clients, flavour, place_buy())
+        run(clients, flavour, TRADES[operation]())
 
     assert not isinstance(raised.value, OutcomeUnknown)
     sent = clients.transport.requests
@@ -513,30 +524,57 @@ def test_a_symbol_read_that_keeps_failing_says_nothing_was_sent(
 
 @pytest.mark.parametrize("flavour", FLAVOURS)
 @pytest.mark.parametrize(
-    ("status", "code"), [("503", "terminal_error"), ("504", "terminal_timeout")]
+    ("operation", "status", "code"),
+    [
+        ("place_order", "503", "terminal_error"),
+        ("place_order", "504", "terminal_timeout"),
+        ("close_position", "503", "terminal_error"),
+    ],
 )
 def test_a_terminal_failure_with_a_named_mode_may_have_been_sent(
-    flavour: str, status: str, code: str
+    flavour: str, operation: str, status: str, code: str
 ) -> None:
-    """A named mode means no symbol read, so nothing says the order wasn't recorded."""
-    clients = scripted(*(terminal(status, code) for _ in range(3)))
+    """A named mode means no symbol read, so nothing says the trade wasn't recorded."""
+    clients = scripted(*(terminal(operation, status, code) for _ in range(3)))
 
     with pytest.raises(OutcomeUnknown) as raised:
-        run(clients, flavour, place_buy(type_filling="ioc"))
+        run(clients, flavour, TRADES[operation](type_filling="ioc"))
 
     keys = {request.headers["Idempotency-Key"] for request in clients.transport.requests}
     assert keys == {raised.value.idempotency_key}
 
 
 @pytest.mark.parametrize("flavour", FLAVOURS)
-def test_a_symbol_read_failing_after_a_lost_answer_is_still_outcome_unknown(flavour: str) -> None:
+def test_a_close_timing_out_with_a_named_mode_says_nothing_was_sent(flavour: str) -> None:
+    """A close reads its position whatever the mode, and that read is what timed out."""
+    clients = scripted(*(terminal("close_position", "504", "terminal_timeout") for _ in range(3)))
+
+    with pytest.raises(TerminalTimeout) as raised:
+        run(clients, flavour, close_part(type_filling="ioc"))
+
+    assert not isinstance(raised.value, OutcomeUnknown)
+    sent = clients.transport.requests
+    assert len(sent) == 3
+    assert {request.headers["Idempotency-Key"] for request in sent} == {
+        raised.value.idempotency_key
+    }
+
+
+@pytest.mark.parametrize("flavour", FLAVOURS)
+@pytest.mark.parametrize("operation", TRADES)
+@pytest.mark.parametrize(
+    ("status", "code"), [("503", "terminal_error"), ("504", "terminal_timeout")]
+)
+def test_a_symbol_read_failing_after_a_lost_answer_is_still_outcome_unknown(
+    flavour: str, operation: str, status: str, code: str
+) -> None:
     """The first attempt may have been recorded, whatever the later ones say."""
     clients = scripted(
-        answer_lost(), terminal("504", "terminal_timeout"), terminal("504", "terminal_timeout")
+        answer_lost(), terminal(operation, status, code), terminal(operation, status, code)
     )
 
     with pytest.raises(OutcomeUnknown):
-        run(clients, flavour, place_buy())
+        run(clients, flavour, TRADES[operation]())
 
 
 @pytest.mark.parametrize("flavour", FLAVOURS)
@@ -569,8 +607,7 @@ def test_a_close_with_a_named_mode_sends_it_as_given(flavour: str) -> None:
 def test_a_close_whose_symbol_leaves_no_mode_is_refused_and_nothing_sent(
     flavour: str, volume: float
 ) -> None:
-    """The refusal is typed by its code, whichever call it answers."""
-    refusal = documented("place_order", "422", "filling_unavailable")
+    refusal = documented("close_position", "422", "filling_unavailable")
     clients = scripted(respond(422, refusal))
 
     with pytest.raises(InvalidRequest) as raised:
@@ -578,5 +615,17 @@ def test_a_close_whose_symbol_leaves_no_mode_is_refused_and_nothing_sent(
 
     assert not isinstance(raised.value, OutcomeUnknown)
     assert raised.value.code == "filling_unavailable"
+    (request,) = clients.transport.requests
+    assert raised.value.idempotency_key == request.headers["Idempotency-Key"]
+
+
+@pytest.mark.parametrize("flavour", FLAVOURS)
+def test_a_close_whose_symbol_the_broker_lacks_is_refused_once(flavour: str) -> None:
+    clients = scripted(respond(404, documented("close_position", "404", "no_such_symbol")))
+
+    with pytest.raises(NotFound) as raised:
+        run(clients, flavour, close_part())
+
+    assert raised.value.code == "no_such_symbol"
     (request,) = clients.transport.requests
     assert raised.value.idempotency_key == request.headers["Idempotency-Key"]

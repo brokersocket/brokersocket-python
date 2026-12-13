@@ -682,7 +682,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, filling other than `ioc` on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `magic_reserved`: `magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.\n- `filling_unavailable`: An MT5 order without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order), or a market order whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, filling other than `ioc` on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `magic_reserved`: `magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.\n- `filling_unavailable`: An MT5 order or close without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order or close), or a market order or close whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -690,7 +690,7 @@
                 },
                 "examples": {
                   "filling_unavailable": {
-                    "summary": "An MT5 order without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order), or a market order whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
+                    "summary": "An MT5 order or close without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order or close), or a market order or close whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
                     "value": {
                       "error": "filling_unavailable",
                       "message": "EURUSD allows neither fok nor ioc under market execution, so no filling mode was picked: name type_filling."
@@ -1084,7 +1084,7 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, filling other than `ioc` on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `filling_unavailable`: An MT5 order without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order), or a market order whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_mt4`: The account is MT4 and the request uses something MT4 cannot do: an order check, a stop-limit order or price, or an expiry at the day's end.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, filling other than `ioc` on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `filling_unavailable`: An MT5 order or close without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order or close), or a market order or close whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1092,7 +1092,7 @@
                 },
                 "examples": {
                   "filling_unavailable": {
-                    "summary": "An MT5 order without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order), or a market order whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
+                    "summary": "An MT5 order or close without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order or close), or a market order or close whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
                     "value": {
                       "error": "filling_unavailable",
                       "message": "EURUSD allows neither fok nor ioc under market execution, so no filling mode was picked: name type_filling."
@@ -2490,7 +2490,7 @@
           "Positions"
         ],
         "summary": "Close all positions",
-        "description": "Closes every open position that matches the filters. An empty body or `{}` matches them all. Each close is a deal the other way for the position's whole volume at the current price, sent once like `POST /positions/{position}/close`. The body is optional. When there is one, it must be JSON (Content-Type: application/json, else 415) and a filters object (else 422). Positions are read fresh first, and the whole call answers within 12 seconds. It works while the kill switch is engaged or the account is close-only.\n\nUnlike the kill switch, it does not block new orders, during the call or after it. Pending orders are left alone unless `cancel_pending` is true. It is false if left out.\n\n`closed` lists each close sent, with its request and what it realised so far. A close there may still be rejected, or have no answer yet. `failed` lists the positions nothing was sent for, and why.\n\nWith an `Idempotency-Key`, the first call records the positions (and orders) it read. A repeat with the same key reports the first call's requests. It sends only what never reached the broker, and never touches anything opened since. A rejected close or cancellation is not sent again with the same key, so use a new key to retry it. The repeat's body must match the first call's, else 422 `idempotency_key_reused`.\n\nWith `cancel_pending: true` it flattens the whole account, so `symbol`, `side` and `magic` are refused with 422 `invalid_request` before anything is read or sent. It cancels every pending order, each as `DELETE /orders/{order}` would. It then reads the positions again, so an order that filled during its cancellation is closed too. It closes every position and reads the account once more. The answer adds `cancellations` (removals sent, rejected ones included), `cancel_failed` (orders nothing was sent for) and `orders_remaining`. `remaining` then counts every open position, not only the ones this call read.\n\n`flat` is true only when that last read finds no position and no pending order, and no trade that could add exposure is without a known outcome (`unknown` ones included). So both counts can be 0 while `flat` is false. `message` then names those requests. If one fills, send the call again (with a new `Idempotency-Key` if it had one) to close what it opened. If a keyed first call stopped before it recorded the positions left after its cancellations, a repeat closes only the positions open when it began.",
+        "description": "Closes every open position that matches the filters. An empty body or `{}` matches them all. Each close is a deal the other way for the position's whole volume at the current price, sent once like `POST /positions/{position}/close`. On MT5, without `type_filling` each close takes its symbol's filling mode as a single close does, but it is never refused for it: when the symbol's details can't be read or allow no mode, the close goes with `return` and MT5 says if that will not do. The body is optional. When there is one, it must be JSON (Content-Type: application/json, else 415) and a filters object (else 422). Positions are read fresh first, and the whole call answers within 12 seconds. It works while the kill switch is engaged or the account is close-only.\n\nUnlike the kill switch, it does not block new orders, during the call or after it. Pending orders are left alone unless `cancel_pending` is true. It is false if left out.\n\n`closed` lists each close sent, with its request and what it realised so far. A close there may still be rejected, or have no answer yet. `failed` lists the positions nothing was sent for, and why.\n\nWith an `Idempotency-Key`, the first call records the positions (and orders) it read. A repeat with the same key reports the first call's requests. It sends only what never reached the broker, and never touches anything opened since. A rejected close or cancellation is not sent again with the same key, so use a new key to retry it. The repeat's body must match the first call's, else 422 `idempotency_key_reused`.\n\nWith `cancel_pending: true` it flattens the whole account, so `symbol`, `side` and `magic` are refused with 422 `invalid_request` before anything is read or sent. It cancels every pending order, each as `DELETE /orders/{order}` would. It then reads the positions again, so an order that filled during its cancellation is closed too. It closes every position and reads the account once more. The answer adds `cancellations` (removals sent, rejected ones included), `cancel_failed` (orders nothing was sent for) and `orders_remaining`. `remaining` then counts every open position, not only the ones this call read.\n\n`flat` is true only when that last read finds no position and no pending order, and no trade that could add exposure is without a known outcome (`unknown` ones included). So both counts can be 0 while `flat` is false. `message` then names those requests. If one fills, send the call again (with a new `Idempotency-Key` if it had one) to close what it opened. If a keyed first call stopped before it recorded the positions left after its cancellations, a repeat closes only the positions open when it began.",
         "operationId": "close_all_positions",
         "parameters": [
           {
@@ -3416,7 +3416,7 @@
           "Positions"
         ],
         "summary": "Close a position",
-        "description": "Closes all or part of an open position: a deal the other way for the volume given, naming the position (`TRADE_ACTION_DEAL` with `position`). The answer's `realised` totals the profit, commission, swap and fee of the broker's closing deals. While `realised.status` is `pending` or `unknown` it has no amounts yet, so look the request up again later (`GET /requests/{request}`).",
+        "description": "Closes all or part of an open position: a deal the other way for the volume given, naming the position (`TRADE_ACTION_DEAL` with `position`). On MT5, a close without `type_filling` gets the filling mode a market order on the same symbol would get. It is refused with nothing sent when the symbol's details can't be read or leave no usable mode (see `type_filling`). A close that names `type_filling` sends it as given, with no mode picked. `sent.symbol` and `sent.type_filling` show the symbol and mode sent. The answer's `realised` totals the profit, commission, swap and fee of the broker's closing deals. While `realised.status` is `pending` or `unknown` it has no amounts yet, so look the request up again later (`GET /requests/{request}`).",
         "operationId": "close_position",
         "parameters": [
           {
@@ -3450,8 +3450,7 @@
                 "$ref": "#/components/schemas/ClosePosition"
               },
               "example": {
-                "volume": 0.1,
-                "type_filling": "ioc"
+                "volume": 0.1
               }
             }
           },
@@ -3627,7 +3626,7 @@
             }
           },
           "404": {
-            "description": "- `no_such_account`: No such account, or one the key's workspace doesn't have: the two look the same.\n- `no_such_position`: The account has no open position with that ticket (read fresh from the terminal).",
+            "description": "- `no_such_account`: No such account, or one the key's workspace doesn't have: the two look the same.\n- `no_such_position`: The account has no open position with that ticket (read fresh from the terminal).\n- `no_such_symbol`: The broker has no symbol by that name.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3646,6 +3645,13 @@
                     "value": {
                       "error": "no_such_position",
                       "message": "The account has no open position with that ticket."
+                    }
+                  },
+                  "no_such_symbol": {
+                    "summary": "The broker has no symbol by that name.",
+                    "value": {
+                      "error": "no_such_symbol",
+                      "message": "The broker has no symbol called XAUUSD.r."
                     }
                   }
                 }
@@ -3720,13 +3726,20 @@
             }
           },
           "422": {
-            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, filling other than `ioc` on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `magic_reserved`: `magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
+            "description": "- `invalid_request`: A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.\n- `not_supported_on_ctrader`: The account is cTrader and the request uses something cTrader cannot do: an order check, close by, a stop-limit order or price, an expiry at the day's end, filling other than `ioc` on a market order or close, or taking the expiry off a pending order. Nothing was sent.\n- `magic_reserved`: `magic` is in a range Brokersocket keeps for its own orders: 2^52 to 2^53 - 1 on MT5 and cTrader, and 2000000000 to 2147483647 on MT4. Nothing was sent.\n- `filling_unavailable`: An MT5 order or close without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order or close), or a market order or close whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.\n- `trade_rejected`: The trade server rejected the request, or the terminal refused to send it: `result.retcode` says why, on MT4 accounts `result.mt4_error` and `result.mt4_error_text` give MT4's own error, and on cTrader accounts `result.ctrader_error` and `result.ctrader_error_text` give cTrader's. The body is the request, recorded with its id. It is final: change the request before sending it again, with a new `Idempotency-Key`.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TradeRejected"
                 },
                 "examples": {
+                  "filling_unavailable": {
+                    "summary": "An MT5 order or close without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order or close), or a market order or close whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
+                    "value": {
+                      "error": "filling_unavailable",
+                      "message": "EURUSD allows neither fok nor ioc under market execution, so no filling mode was picked: name type_filling."
+                    }
+                  },
                   "invalid_request": {
                     "summary": "A field, query parameter or header is missing, malformed or not allowed, or the body is not JSON. Nothing was sent.",
                     "value": {
@@ -3821,7 +3834,7 @@
             }
           },
           "503": {
-            "description": "- `account_not_connected`: The account's terminal is not connected to the engine (stopped, starting, or restarting). Nothing was sent, except by the kill switch: engaging it still engages it, and may already have deleted pending orders.\n- `bridge_outdated`: The account's terminal runs an older bridge without this call: restart the account to update it. Nothing was sent.\n- `account_restarting`: The account's terminal is being replaced. Nothing was sent; try again in a minute.\n- `not_sent`: The terminal did not send the request, for example `busy` with 1,000 trades already waiting for the trade server (`result.error` says why). The body is the request, recorded with its id, and the same `Idempotency-Key` answers it again: send it again with a new key.\n- `engine_busy`: The account's host has as many calls in progress as it takes (for reads from its accounts' terminals, 192 at once). Nothing was done; try again after `Retry-After` seconds, or in a second when it is left out.\n- `engine_unavailable`: The account's engine host is not connected to Brokersocket, or disconnected while the call waited. A trade it already had is still settled: look it up.",
+            "description": "- `account_not_connected`: The account's terminal is not connected to the engine (stopped, starting, or restarting). Nothing was sent, except by the kill switch: engaging it still engages it, and may already have deleted pending orders.\n- `bridge_outdated`: The account's terminal runs an older bridge without this call: restart the account to update it. Nothing was sent.\n- `account_restarting`: The account's terminal is being replaced. Nothing was sent; try again in a minute.\n- `terminal_error`: The terminal did not give the answer asked for.\n- `not_sent`: The terminal did not send the request, for example `busy` with 1,000 trades already waiting for the trade server (`result.error` says why). The body is the request, recorded with its id, and the same `Idempotency-Key` answers it again: send it again with a new key.\n- `engine_busy`: The account's host has as many calls in progress as it takes (for reads from its accounts' terminals, 192 at once). Nothing was done; try again after `Retry-After` seconds, or in a second when it is left out.\n- `engine_unavailable`: The account's engine host is not connected to Brokersocket, or disconnected while the call waited. A trade it already had is still settled: look it up.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3893,6 +3906,13 @@
                       },
                       "message": "The account's terminal did not send the request: 1000 trading commands are waiting for the trade server",
                       "error": "not_sent"
+                    }
+                  },
+                  "terminal_error": {
+                    "summary": "The terminal did not give the answer asked for.",
+                    "value": {
+                      "error": "terminal_error",
+                      "message": "The account's terminal did not answer about the symbol."
                     }
                   }
                 }
@@ -6720,7 +6740,7 @@
           "Kill switch"
         ],
         "summary": "Engage the kill switch",
-        "description": "Blocks new exposure first (new orders and changes to pending orders are refused with 423 until it is lifted; the block survives restarts), then deletes every pending order and closes every position, each as one request sent once. It first waits up to 6 seconds for trades still being sent. Engaging it again retries whatever is left. While it is engaged, a position opened or added to on the account by any means, by hand in the broker's own app included, is closed by another sweep. Closing, close by, cancelling and setting stops still work while it is engaged.",
+        "description": "Blocks new exposure first (new orders and changes to pending orders are refused with 423 until it is lifted; the block survives restarts), then deletes every pending order and closes every position, each as one request sent once. On MT5 each close takes its symbol's filling mode as a single close without `type_filling` does, but is never held back for it: when the symbol's details can't be read or allow no mode, it goes with `return`. It first waits up to 6 seconds for trades still being sent. Engaging it again retries whatever is left. While it is engaged, a position opened or added to on the account by any means, by hand in the broker's own app included, is closed by another sweep. Closing, close by, cancelling and setting stops still work while it is engaged.",
         "operationId": "engage_kill_switch",
         "requestBody": {
           "content": {
@@ -17101,7 +17121,7 @@
             ],
             "description": "How the closing deals may fill. Left out, each takes its symbol's mode as an order without one\ndoes (`fok`, else `ioc`, where the symbol allows them, else by its execution), or `return` when\nthe symbol's details can't be read or allow none: the close still goes, and MT5 says if that\nwill not do.",
             "x-mt5": "type_filling",
-            "x-platform-note": "Optional on every platform; MT4 ignores it, and cTrader refuses fok, return and boc."
+            "x-platform-note": "Optional on every platform. Left out on MT5, each position's symbol decides it, and `return` is sent when its details can't be read or leave no mode to pick. MT4 ignores it, and cTrader refuses fok, return and boc."
           },
           "cancel_pending": {
             "type": "boolean",
@@ -17130,7 +17150,7 @@
       },
       "ClosePosition": {
         "type": "object",
-        "description": "Closing all or part of a position: a deal the other way naming the position.",
+        "description": "Closing all or part of a position: a deal the other way naming the position. Fields left out are\nsent as empty values (0, \"\"), except `type_filling` on MT5, which is then picked from the symbol of\nthe position. Fields not listed here are refused.",
         "required": [
           "volume"
         ],
@@ -17150,9 +17170,9 @@
                 "type": "null"
               }
             ],
-            "description": "How the closing deal may fill. On MT5 each symbol allows its own modes (its `filling_modes`).",
+            "description": "How the closing deal may fill, for a whole or a partial close. On MT5 each symbol allows its\nown modes (its `filling_modes`). A mode given is sent as it is: no mode is picked, though the\naccount is still read to find the position. Left out on MT5, the mode is picked from the\ndetails of the position's symbol, as for a market order: `fok` if the symbol allows it, else\n`ioc` if it allows that, else `fok` under instant or request execution and `return` under\nexchange execution. The close is refused with nothing sent when the broker has no such symbol\n(404 `no_such_symbol`), when its details can't be read (422 `filling_unavailable`), or under\nmarket execution allowing neither `fok` nor `ioc` (422 `filling_unavailable`): name a mode\nthen. `sent.type_filling` in the answer is the mode sent. Close all positions and the kill\nswitch pick the same way but are never refused for it: without a usable mode they send\n`return`.",
             "x-mt5": "type_filling",
-            "x-platform-note": "Required on MT5. Optional on MT4, which ignores it. Optional on cTrader (ioc if left out), which refuses fok, return and boc."
+            "x-platform-note": "Optional on MT5, where the position's symbol decides it when left out. Optional on MT4, which ignores it. Optional on cTrader (ioc if left out), which refuses fok, return and boc."
           },
           "price": {
             "type": [
@@ -22945,7 +22965,7 @@
       {
         "code": "filling_unavailable",
         "status": 422,
-        "meaning": "An MT5 order without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order), or a market order whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
+        "meaning": "An MT5 order or close without `type_filling` whose symbol's details the terminal could not read (a pending order as well as a market order or close), or a market order or close whose symbol leaves no filling mode to pick: market execution with neither `fok` nor `ioc` allowed. Nothing was sent: name `type_filling`.",
         "from": "engine"
       },
       {

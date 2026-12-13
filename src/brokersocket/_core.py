@@ -345,7 +345,8 @@ TRADE_POLICY: dict[str, Policy] = {
     "engine_unavailable": Policy("yes", maybe_sent=True),
     "engine_timeout": Policy("yes", maybe_sent=True),
     # From the fresh read that cancel, modify, set levels, close and close by make before
-    # recording anything (placing an order has no such read: see _policy()).
+    # recording anything (placing an order reads first only without type_filling: see
+    # _policy()).
     "terminal_timeout": Policy("yes"),
     # These arrive inside a recorded request on a trade call, never as a bare refusal. If one
     # does, it is treated as an unknown 5xx: maybe sent, retried with the same key.

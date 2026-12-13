@@ -180,8 +180,8 @@ acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 
 closed = acct.requests.get("req_5f0c2a9e41d7b3a8c6e2f190")
 realised = closed.realised
-if realised is None:
-    print("closed nothing")
+if realised is None:  # closed nothing, or recorded before realised existed
+    print("no realised data: read its deals in acct.history.deals(...)")
 elif "profit" in realised:  # status "known": every closing deal is in
     net = realised["profit"] + realised["commission"] + realised["swap"] + realised["fee"]
     print("realised", net, realised["currency"], "from deals", realised["deals"])
@@ -321,7 +321,7 @@ acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 key = new_key()  # save it before sending, to retry what never reached the broker
 outcome = acct.positions.close_all(cancel_pending=True, idempotency_key=key)
 if outcome["flat"]:
-    print("flat: no position, no pending order, no trade without an outcome")
+    print("flat: no position or pending order, no outstanding trade that could add exposure")
 else:
     for position in outcome["failed"]:
         print("position", position["position"], "not sent:", position["error"])

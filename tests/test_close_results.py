@@ -8,7 +8,6 @@ and runs on both the sync and the async client.
 from __future__ import annotations
 
 import asyncio
-import copy
 import inspect
 import json
 from collections.abc import Callable
@@ -37,7 +36,7 @@ FLAVOURS = ["sync", "async"]
 def documented(operation: str, status: str, name: str) -> dict[str, Any]:
     """A response example from the API document, fresh each time."""
     examples = json.loads((FIXTURES / f"{operation}.json").read_text())
-    return copy.deepcopy(examples[status][name])
+    return examples[status][name]
 
 
 def run(clients: Clients, flavour: str, call: Callable[[Any], Any]) -> Any:
@@ -570,7 +569,7 @@ def test_a_close_with_a_named_mode_sends_it_as_given(flavour: str) -> None:
 def test_a_close_whose_symbol_leaves_no_mode_is_refused_and_nothing_sent(
     flavour: str, volume: float
 ) -> None:
-    """The snapshot doesn't list this refusal on a close yet: the code's own table types it."""
+    """The refusal is typed by its code, whichever call it answers."""
     refusal = documented("place_order", "422", "filling_unavailable")
     clients = scripted(respond(422, refusal))
 

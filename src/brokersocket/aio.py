@@ -372,14 +372,14 @@ class Positions(_Resource):
         again. It flattens the whole account, so it takes no `symbol`, `side` or `magic`
         (InvalidRequest, nothing sent). The outcome adds `cancellations` (removals sent),
         `cancel_failed` (orders nothing reached the broker for) and `orders_remaining`, and
-        `flat` is True only when that read finds no position, no pending order and no trade
-        without a known outcome.
+        `flat` is True only when that read finds no position and no pending order, and there is
+        no outstanding trade that could add exposure (one without a known outcome).
 
         The same key, with the same arguments, sends only what never reached the broker (the
         entries in `failed` and `cancel_failed`) and never touches what opened since; other
         arguments raise InvalidRequest (idempotency_key_reused). A rejected close or
         cancellation is not sent again with the same key. A new key reads the account again and
-        closes whatever is open then, such as a position a trade without a known outcome opened.
+        closes the positions that match then, such as one a trade without a known outcome opened.
         """
         fields = {
             "symbol": symbol,
@@ -512,8 +512,9 @@ class Orders(_Resource):
         InvalidRequest (filling_unavailable) and nothing is sent. With it left out, a
         TerminalError or TerminalTimeout (the terminal failed that read) also means nothing was
         sent; with a mode given, nothing is read and those end in OutcomeUnknown. It is ignored
-        on MT4 accounts, and on cTrader a market order takes "ioc" only, the default. Stop-limit orders and `type_time` "day" or "specified_day" are MT5 only:
-        other accounts raise InvalidRequest (not_supported_on_mt4 or not_supported_on_ctrader).
+        on MT4 accounts, and on cTrader a market order takes "ioc" only, the default.
+        Stop-limit orders and `type_time` "day" or "specified_day" are MT5 only: other accounts
+        raise InvalidRequest (not_supported_on_mt4 or not_supported_on_ctrader).
         On cTrader a market order's `sl` and `tp` are set after the fill: read the position for
         them.
 

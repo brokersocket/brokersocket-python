@@ -40,6 +40,17 @@
               "ask": 1.08412,
               "retcode_external": 0
             },
+            "realised": {
+              "status": "known",
+              "profit": 12.1,
+              "commission": -0.35,
+              "swap": -0.42,
+              "fee": 0,
+              "currency": "USD",
+              "deals": [
+                771203498
+              ]
+            },
             "message": "The request was completed."
           }
         }
@@ -47,6 +58,109 @@
       "failed": [],
       "remaining": 0,
       "message": "Every position this call set out to close is closed."
+    },
+    "flattened": {
+      "flat": true,
+      "closed": [
+        {
+          "position": 881402311,
+          "request": {
+            "request": "req_3c8a1f6e9d2b5a7c0e4f8d16",
+            "state": "completed",
+            "sent": {
+              "action": "deal",
+              "symbol": "EURUSD",
+              "type": "sell",
+              "volume": 0.1,
+              "price": 1.0841,
+              "stoplimit": 0,
+              "sl": 0,
+              "tp": 0,
+              "deviation": 20,
+              "type_filling": "ioc",
+              "type_time": "gtc",
+              "expiration": 0,
+              "order": 0,
+              "position": 881402311,
+              "position_by": 0,
+              "magic": 0,
+              "comment": ""
+            },
+            "result": {
+              "retcode": 10009,
+              "retcode_name": "TRADE_RETCODE_DONE",
+              "comment": "Request executed",
+              "order": 881402390,
+              "deal": 771203498,
+              "position": 0,
+              "volume": 0.1,
+              "price": 1.0841,
+              "bid": 1.0841,
+              "ask": 1.08412,
+              "retcode_external": 0
+            },
+            "realised": {
+              "status": "known",
+              "profit": 12.1,
+              "commission": -0.35,
+              "swap": -0.42,
+              "fee": 0,
+              "currency": "USD",
+              "deals": [
+                771203498
+              ]
+            },
+            "message": "The request was completed."
+          }
+        }
+      ],
+      "failed": [],
+      "remaining": 0,
+      "cancellations": [
+        {
+          "order": 881402377,
+          "request": {
+            "request": "req_7d2e9a4c1f6b8e3a5c0d7f21",
+            "state": "completed",
+            "sent": {
+              "action": "remove",
+              "symbol": "",
+              "type": "buy",
+              "volume": 0,
+              "price": 0,
+              "stoplimit": 0,
+              "sl": 0,
+              "tp": 0,
+              "deviation": 0,
+              "type_filling": "fok",
+              "type_time": "gtc",
+              "expiration": 0,
+              "order": 881402377,
+              "position": 0,
+              "position_by": 0,
+              "magic": 0,
+              "comment": ""
+            },
+            "result": {
+              "retcode": 10009,
+              "retcode_name": "TRADE_RETCODE_DONE",
+              "comment": "Request executed",
+              "order": 881402377,
+              "deal": 0,
+              "position": 0,
+              "volume": 0,
+              "price": 0,
+              "bid": 1.0841,
+              "ask": 1.08412,
+              "retcode_external": 0
+            },
+            "message": "The request was completed."
+          }
+        }
+      ],
+      "cancel_failed": [],
+      "orders_remaining": 0,
+      "message": "The account is flat: no position or pending order is open."
     }
   },
   "401": {

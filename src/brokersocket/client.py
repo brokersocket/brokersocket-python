@@ -368,6 +368,7 @@ class Positions(_Resource):
         deviation: int | None = None,
         comment: str | None = None,
         type_filling: FillingParam | None = None,
+        cancel_pending: bool | None = None,
         idempotency_key: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
@@ -375,7 +376,22 @@ class Positions(_Resource):
         """Close every open position that matches the filters (all of them with none).
 
         Each close is recorded under the idempotency key and the position's ticket, so sending
-        the same key again never sends a second close for a position.
+        the same key again never sends a second close for a position. Each entry in `closed`
+        carries its request with what the close realised so far (`realised`).
+
+        Pending orders are left alone unless `cancel_pending` is True: then every pending order
+        is cancelled first, every position open after that is closed, and the account is read
+        again. It flattens the whole account, so it takes no `symbol`, `side` or `magic`
+        (InvalidRequest, nothing sent). The outcome adds `cancellations` (removals sent),
+        `cancel_failed` (orders nothing reached the broker for) and `orders_remaining`, and
+        `flat` is True only when that read finds no position, no pending order and no trade
+        without a known outcome.
+
+        The same key, with the same arguments, sends only what never reached the broker (the
+        entries in `failed` and `cancel_failed`) and never touches what opened since; other
+        arguments raise InvalidRequest (idempotency_key_reused). A rejected close or
+        cancellation is not sent again with the same key. A new key reads the account again and
+        closes whatever is open then, such as a position a trade without a known outcome opened.
         """
         fields = {
             "symbol": symbol,
@@ -384,6 +400,7 @@ class Positions(_Resource):
             "deviation": deviation,
             "comment": comment,
             "type_filling": type_filling,
+            "cancel_pending": cancel_pending,
         }
         body = None if all(value is None for value in fields.values()) else fields
         spec = trade(
@@ -424,10 +441,16 @@ class Positions(_Resource):
     ) -> TradeRequest:
         """Close all of a position, or part of it with a smaller volume.
 
-        `type_filling` is required on MT5 accounts and ignored on MT4 accounts: leave it out
-        there. cTrader takes "ioc" only, the default. On MT4 the remaining volume of a partial
-        close gets a new ticket, in `result["remainder_ticket"]`: use it for the position from
-        then on.
+        `type_filling` is optional. Left out on MT5, the position's symbol decides, as for a
+        market order in `orders.place`, and the answer's `sent["type_filling"]` is the mode
+        sent; when the symbol leaves no mode to pick it raises InvalidRequest
+        (filling_unavailable) and nothing is sent. A mode you give is sent as it is. It is
+        ignored on MT4 accounts, and cTrader takes "ioc" only, the default. On MT4 the
+        remaining volume of a partial close gets a new ticket, in `result["remainder_ticket"]`:
+        use it for the position from then on.
+
+        The answer's `realised` totals the closing deals' profit, commission, swap and fee once
+        its `status` is "known"; while it is "pending" or "unknown", look the request up later.
         """
         path = f"/positions/{ticket_segment(ticket)}/close"
         body = {
@@ -451,7 +474,11 @@ class Positions(_Resource):
         max_retries: int | None = None,
     ) -> TradeRequest:
         """Close a position against an opposite one on the same symbol. Not on cTrader: it
-        raises InvalidRequest (not_supported_on_ctrader)."""
+        raises InvalidRequest (not_supported_on_ctrader).
+
+        The answer's `realised` totals the closing deals of both positions once its `status` is
+        "known"; while it is "pending" or "unknown", look the request up later.
+        """
         path = f"/positions/{ticket_segment(ticket)}/close-by"
         body = {"position_by": position_by}
         spec = trade("close_by", "POST", self._account, path, body, idempotency_key)
@@ -488,9 +515,16 @@ class Orders(_Resource):
     ) -> TradeRequest:
         """Place a market or pending order: one trade request, sent once.
 
-        `type_filling` is required on MT5 accounts (one of the symbol's `filling_modes`) and
-        ignored on MT4 accounts: leave it out there. On cTrader a market order takes "ioc" only,
-        the default. Stop-limit orders and `type_time` "day" or "specified_day" are MT5 only:
+        `type_filling` is optional. Left out on MT5, the symbol decides: a pending order sends
+        "return", and a market order "fok" if the symbol allows it, else "ioc" if it allows
+        that, else what its execution mode takes ("fok" under instant or request execution,
+        "return" under exchange execution). The answer's `sent["type_filling"]` is the mode
+        sent. A mode you give is sent as it is. When the symbol leaves no mode to pick (its
+        details can't be read, or market execution allows neither "fok" nor "ioc"), it raises
+        InvalidRequest (filling_unavailable) and nothing is sent. With it left out, a
+        TerminalError or TerminalTimeout (the terminal failed that read) also means nothing was
+        sent; with a mode given, nothing is read and those end in OutcomeUnknown. It is ignored
+        on MT4 accounts, and on cTrader a market order takes "ioc" only, the default. Stop-limit orders and `type_time` "day" or "specified_day" are MT5 only:
         other accounts raise InvalidRequest (not_supported_on_mt4 or not_supported_on_ctrader).
         On cTrader a market order's `sl` and `tp` are set after the fill: read the position for
         them.
@@ -499,7 +533,10 @@ class Orders(_Resource):
         retry inside this call sends the same idempotency key; calling again is a new trade.
         """
         body = order_fields(locals())
-        spec = trade("place_order", "POST", self._account, "/orders", body, idempotency_key)
+        spec = trade(
+            "place_order", "POST", self._account, "/orders", body, idempotency_key,
+            reads_symbol_first=type_filling is None,
+        )  # fmt: skip
         return cast(TradeRequest, self._requester.trade(spec, timeout, max_retries))
 
     def check(
@@ -524,7 +561,9 @@ class Orders(_Resource):
         """MT5's dry run of an order (OrderCheck): sends nothing to the broker.
 
         MT5 accounts only: others raise InvalidRequest (not_supported_on_mt4 or
-        not_supported_on_ctrader).
+        not_supported_on_ctrader). Left out, `type_filling` is the mode `place` would send (in
+        `sent["type_filling"]`), or InvalidRequest (filling_unavailable) where `place` would
+        refuse.
         """
         body = json_body(order_fields(locals()))
         spec = safe("check_order", "POST", self._account, "/orders/check", body=body)
@@ -695,7 +734,8 @@ class KillSwitch(_Resource):
         """Engage the kill switch: close every position and cancel every pending order, and
         refuse new exposure until it is lifted. Safe to repeat: engaging again retries what is
         left. If the terminal doesn't answer, AccountUnavailable carries `kill_switch`: the
-        switch is engaged all the same.
+        switch is engaged all the same. Each entry in `closed` carries its request with what the
+        close realised so far (`realised`).
         """
         body = None if deviation is None else json_body({"deviation": deviation})
         spec = safe("engage_kill_switch", "POST", self._account, "/kill-switch", body=body)

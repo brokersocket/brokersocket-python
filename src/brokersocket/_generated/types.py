@@ -28,6 +28,16 @@ class Blocking(TypedDict):
     state: str
 
 
+class CancelRefused(TypedDict):
+    order: int
+    symbol: str
+    error: str
+    message: str
+    request: NotRequired[str | None]
+    blocking: NotRequired[list[Blocking] | None]
+    retry_after: NotRequired[int | None]
+
+
 class CheckResult(TypedDict):
     passed: bool
     retcode: int
@@ -226,6 +236,21 @@ class PositionView(TypedDict):
     price_current: NotRequired[float | None]
     profit: NotRequired[float | None]
     swap: NotRequired[float | None]
+
+
+class RealisedAwaited(TypedDict):
+    status: Literal["pending", "unknown"] | str
+    deals: list[int]
+
+
+class RealisedKnown(TypedDict):
+    status: Literal["known"] | str
+    profit: float
+    commission: float
+    swap: float
+    fee: float
+    currency: str
+    deals: list[int]
 
 
 class Remaining(TypedDict):
@@ -1195,6 +1220,7 @@ class CloseAllPositions(TypedDict):
     deviation: NotRequired[int | None]
     comment: NotRequired[str | None]
     type_filling: NotRequired[FillingParam | None]
+    cancel_pending: NotRequired[bool]
 
 
 class ClosePosition(TypedDict):
@@ -1270,6 +1296,9 @@ class PlaceOrder(TypedDict):
     comment: NotRequired[str | None]
 
 
+Realised: TypeAlias = RealisedKnown | RealisedAwaited
+
+
 RequestResult: TypeAlias = TradeResult | ErrorBody | HandSettlement
 
 
@@ -1278,6 +1307,7 @@ class RequestView(TypedDict):
     state: RequestState
     sent: SentRequest
     result: NotRequired[RequestResult | None]
+    realised: NotRequired[Realised]
     message: str
     error: NotRequired[str | None]
     settlement: NotRequired[Settlement | None]
@@ -1360,6 +1390,9 @@ class CloseAllOutcome(TypedDict):
     closed: list[SweptPosition]
     failed: list[ClosingRefused]
     remaining: NotRequired[int | None]
+    cancellations: NotRequired[list[SweptOrder]]
+    cancel_failed: NotRequired[list[CancelRefused]]
+    orders_remaining: NotRequired[int | None]
     message: str
 
 

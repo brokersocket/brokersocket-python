@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from typing import Any, cast
 
 from .errors import TradeNotAccepted
-from .types import RequestView, SentRequest
+from .types import Realised, RequestView, SentRequest
 
 __all__ = ["ACCEPTED_STATES", "FINAL_STATES", "OUTSTANDING_STATES", "TradeRequest"]
 
@@ -44,6 +44,19 @@ class TradeRequest:
     deal: `result["deal"]` is non-zero (and `sent["action"]` is "deal"). A placed pending order
     has `result["order"]` set and `result["deal"]` 0.
 
+    `realised` is what the request realised, from the broker's closing deals: None when the
+    request is known to have closed nothing (an order that only opened or added, a rejection,
+    any request but a close, a close by or a netting order). Its `status` is:
+
+    - "known": every closing deal is known, and `profit`, `commission`, `swap` and `fee` are
+      their totals in `currency`
+    - "pending": no answer yet, or the broker has not reported all of the deals yet
+    - "unknown": its deals can't be told apart until the request's order is on record
+
+    Only "known" carries amounts (`"profit" in realised` tells a type checker so). While it is
+    "pending" or "unknown", look the request up again later for the totals. It shows the
+    request as it stood when the answer was made.
+
     `idempotency_key` is set only on the answer to a trade call this client made, and
     `http_status` only on answers from the REST API.
     """
@@ -55,6 +68,7 @@ class TradeRequest:
         "idempotency_key",
         "message",
         "raw",
+        "realised",
         "result",
         "sent",
         "settlement",
@@ -65,6 +79,7 @@ class TradeRequest:
     state: str
     sent: SentRequest
     result: Any
+    realised: Realised | None
     message: str
     error: str | None
     settlement: str | None
@@ -86,6 +101,7 @@ class TradeRequest:
         self.state = body["state"]
         self.sent = body.get("sent", cast(SentRequest, {}))
         self.result = body.get("result")
+        self.realised = body.get("realised")
         self.message = body.get("message", "")
         self.error = body.get("error")
         self.settlement = body.get("settlement")

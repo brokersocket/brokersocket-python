@@ -21,6 +21,7 @@ ERROR_STATUS: Final[dict[str, int]] = {
     "history_limit": 422,
     "symbol_unavailable": 503,
     "magic_reserved": 422,
+    "filling_unavailable": 422,
     "trade_rejected": 422,
     "not_executed": 409,
     "symbol_busy": 409,

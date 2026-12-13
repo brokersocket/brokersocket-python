@@ -3,6 +3,55 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.4.0 (13 Dec 2026)
+
+Built from the API document snapshot, fingerprint `c251cf86bab7`: what a close realised, an
+opt-in flatten for close-all, and a filling mode MT5 picks from the symbol. Every 0.3.1 call works
+as before, with the same defaults.
+
+### Added
+
+- `TradeRequest.realised`: what a request realised from the broker's closing deals, typed as
+  `Realised` (`RealisedKnown` or `RealisedAwaited`). `status` "known" carries `profit`,
+  `commission`, `swap`, `fee`, `currency` and `deals`; "pending" and "unknown" carry only the
+  `deals` known so far, never 0 in place of amounts. `None` when the request closed nothing.
+  Closes, close by, netting orders that reduce or reverse a position, lookups, and the requests in
+  a close-all's and the kill switch's `closed` carry it.
+- `cancel_pending` on `positions.close_all`: True cancels every pending order, closes every
+  position open after that and reads the account again. The outcome adds `cancellations`,
+  `cancel_failed` (`CancelRefused`) and `orders_remaining`, and `flat` then means no position, no
+  pending order and no trade without a known outcome. Left out, pending orders are left alone as
+  before. The same idempotency key retries only what never reached the broker; a new key reads
+  the account again.
+- `filling_unavailable` (422) raises `InvalidRequest`, never retried: an MT5 order, check or close
+  left `type_filling` out and the symbol left no mode to pick. Nothing was sent.
+- Types `Realised`, `RealisedKnown`, `RealisedAwaited` and `CancelRefused` in
+  `brokersocket.types`.
+
+### Changed
+
+- `type_filling` is optional on MT5 for `orders.place`, `orders.check` and `positions.close`
+  (all or part of a position): left out, a pending order sends "return", and a market order or
+  close "fok" if the symbol allows it, else "ioc", else what its execution mode takes.
+  `sent["type_filling"]` reports the mode used, and a mode you give is sent as it is. MT4 and
+  cTrader are unchanged.
+- An order placed without `type_filling` that meets 503 `terminal_error` or 504
+  `terminal_timeout` (the terminal failed to read the symbol) is retried with the same key
+  (`terminal_error` once more), then raises `TerminalError` or `TerminalTimeout`: nothing was
+  sent. With a mode given nothing is read first, so those still end in `OutcomeUnknown`.
+- The README quickstart and journal leave `type_filling` out of orders and closes on every
+  platform. New sections cover `realised` and `cancel_pending`, with when to use the same
+  idempotency key and when a new one.
+
+### Spec
+
+- Built from the API document snapshot, fingerprint `c251cf86bab7`: `realised` on `RequestView`,
+  the `Realised`, `RealisedKnown`, `RealisedAwaited` and `CancelRefused` schemas,
+  `cancel_pending` on `CloseAllPositions`, `cancellations`, `cancel_failed` and
+  `orders_remaining` on `CloseAllOutcome`, `type_filling` optional on MT5 orders, and the
+  `filling_unavailable` code (422 on placing and checking an order, beside 404
+  `no_such_symbol`).
+
 ## 0.3.1 (13 Dec 2026)
 
 Built from the API document snapshot, fingerprint `b1b6fa968788`, which adds two Trade copier

@@ -3,10 +3,15 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
-## Unreleased
+## 0.3.1 (13 Dec 2026)
+
+Built from the API document snapshot, fingerprint `b1b6fa968788`, which adds two Trade copier
+response fields. No method changes from `0.3.0`.
 
 ### Added
 
+- `failed` on `CopierLast24h` (copies that failed), and `open_copies` on `CopierFollowerLive`
+  (copies its host holds open, or `None` while unknown).
 - README links to the website, interactive API demo, SDK documentation and free MT5 sandbox.
 
 ## 0.3.0 (12 Dec 2026)

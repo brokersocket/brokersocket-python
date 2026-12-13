@@ -115,6 +115,7 @@
       "last_24h": {
         "copied": 14,
         "skipped": 2,
+        "failed": 0,
         "last_copy_ms": 1796911512304
       },
       "created_by": "Alex Morgan",

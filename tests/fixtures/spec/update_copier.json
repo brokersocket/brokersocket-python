@@ -45,13 +45,13 @@
             },
             "max_lots": 6,
             "sltp": "distance",
+            "copy_sl": true,
+            "copy_tp": true,
             "reverse": false,
             "pending": "copy_on_fill",
             "max_age_ms": 5000,
-            "max_price_distance": {
-              "unit": "pips",
-              "value": 5
-            },
+            "max_price_distance": null,
+            "sl_buffer": null,
             "daily_drawdown_pct": null
           },
           "resume_seq": 0,

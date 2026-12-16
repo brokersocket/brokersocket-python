@@ -485,10 +485,13 @@ class FollowerSettings(TypedDict):
     sizing: CopierSizing
     max_lots: float | None
     sltp: Literal["distance", "exact_price", "none"] | str
+    copy_sl: bool
+    copy_tp: bool
     reverse: bool
     pending: Literal["copy_on_fill", "mirror_pending"] | str
     max_age_ms: int
-    max_price_distance: CopierPriceDistance
+    max_price_distance: CopierPriceDistance | None
+    sl_buffer: CopierPriceDistance | None
     daily_drawdown_pct: float | None
 
 
@@ -1336,10 +1339,13 @@ class FollowerSettingsInput(TypedDict):
     sizing: NotRequired[CopierSizingParam | None]
     max_lots: NotRequired[float | None]
     sltp: NotRequired[Literal["distance", "exact_price", "none"] | None]
+    copy_sl: NotRequired[bool]
+    copy_tp: NotRequired[bool]
     reverse: NotRequired[bool | None]
     pending: NotRequired[Literal["copy_on_fill", "mirror_pending"] | None]
     max_age_ms: NotRequired[int | None]
     max_price_distance: NotRequired[CopierPriceDistanceParam | None]
+    sl_buffer: NotRequired[CopierPriceDistanceParam | None]
     daily_drawdown_pct: NotRequired[float | None]
 
 

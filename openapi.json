@@ -7479,13 +7479,13 @@
                             },
                             "max_lots": 6,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": null
                           },
                           "resume_seq": 0,
@@ -7521,13 +7521,13 @@
                             },
                             "max_lots": 5,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": 4
                           },
                           "resume_seq": 0,
@@ -8055,7 +8055,7 @@
           "Trade copier"
         ],
         "summary": "Launch the sandbox copier",
-        "description": "Makes the workspace's free sandbox copier, with its sandbox Master and sandbox Follower (a second sandbox account at twice the Master's balance) when they don't exist yet, and answers it with `created: true`. A workspace that has one gets it back with `created: false`, so it is safe to call again. It takes no body.",
+        "description": "Makes the workspace's free sandbox copier, with its sandbox Master and sandbox Follower (a second sandbox account at twice the Master's balance) when they don't exist yet, and answers it with `created: true`. The sandbox Follower starts with a 5 pip price guard (`max_price_distance`), so the `stale_price` test has one to skip on. A workspace that has one gets it back with `created: false`, so it is safe to call again. It takes no body.",
         "operationId": "launch_sandbox_copier",
         "parameters": [],
         "responses": {
@@ -8113,6 +8113,8 @@
                               },
                               "max_lots": 6,
                               "sltp": "distance",
+                              "copy_sl": true,
+                              "copy_tp": true,
                               "reverse": false,
                               "pending": "copy_on_fill",
                               "max_age_ms": 5000,
@@ -8120,6 +8122,7 @@
                                 "unit": "pips",
                                 "value": 5
                               },
+                              "sl_buffer": null,
                               "daily_drawdown_pct": null
                             },
                             "resume_seq": 0,
@@ -8199,6 +8202,8 @@
                               },
                               "max_lots": 6,
                               "sltp": "distance",
+                              "copy_sl": true,
+                              "copy_tp": true,
                               "reverse": false,
                               "pending": "copy_on_fill",
                               "max_age_ms": 5000,
@@ -8206,6 +8211,7 @@
                                 "unit": "pips",
                                 "value": 5
                               },
+                              "sl_buffer": null,
                               "daily_drawdown_pct": null
                             },
                             "resume_seq": 0,
@@ -8508,13 +8514,13 @@
                             },
                             "max_lots": 6,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": null
                           },
                           "resume_seq": 0,
@@ -8593,13 +8599,13 @@
                             },
                             "max_lots": 6,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": null
                           },
                           "resume_seq": 0,
@@ -8824,13 +8830,13 @@
                             },
                             "max_lots": 6,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": null
                           },
                           "resume_seq": 0,
@@ -9314,13 +9320,13 @@
                             },
                             "max_lots": 6,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": null
                           },
                           "resume_seq": 0,
@@ -9586,13 +9592,13 @@
                             },
                             "max_lots": 6,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": null
                           },
                           "resume_seq": 0,
@@ -9879,13 +9885,13 @@
                             },
                             "max_lots": 6,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": null
                           },
                           "resume_seq": 0,
@@ -9921,13 +9927,13 @@
                             },
                             "max_lots": 1.5,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
-                              "unit": "pips",
-                              "value": 5
-                            },
+                            "max_price_distance": null,
+                            "sl_buffer": null,
                             "daily_drawdown_pct": null
                           },
                           "resume_seq": 0,
@@ -10199,7 +10205,11 @@
               "example": {
                 "enabled": false,
                 "settings": {
-                  "daily_drawdown_pct": 4
+                  "daily_drawdown_pct": 4,
+                  "sl_buffer": {
+                    "unit": "pips",
+                    "value": 2
+                  }
                 }
               }
             }
@@ -10259,12 +10269,15 @@
                             },
                             "max_lots": 6,
                             "sltp": "distance",
+                            "copy_sl": true,
+                            "copy_tp": true,
                             "reverse": false,
                             "pending": "copy_on_fill",
                             "max_age_ms": 5000,
-                            "max_price_distance": {
+                            "max_price_distance": null,
+                            "sl_buffer": {
                               "unit": "pips",
-                              "value": 5
+                              "value": 2
                             },
                             "daily_drawdown_pct": 4
                           },
@@ -10561,13 +10574,13 @@
                               },
                               "max_lots": 6,
                               "sltp": "distance",
+                              "copy_sl": true,
+                              "copy_tp": true,
                               "reverse": false,
                               "pending": "copy_on_fill",
                               "max_age_ms": 5000,
-                              "max_price_distance": {
-                                "unit": "pips",
-                                "value": 5
-                              },
+                              "max_price_distance": null,
+                              "sl_buffer": null,
                               "daily_drawdown_pct": null
                             },
                             "resume_seq": 0,
@@ -12139,7 +12152,7 @@
           "Trade copier"
         ],
         "summary": "Run a sandbox test",
-        "description": "Runs one quick test on the sandbox copier: a trade on the sandbox Master for the copy to follow, or the copier's kill switch. `buy` buys 1.00 EURUSD with a 20 pip stop loss and a 40 pip take profit; `partial_close` closes half the newest open position; `move_sl_breakeven` moves its stop loss to the entry price; `stale_price` buys 15 pips better than the market, so a Follower with the default price guard skips it `stale_price`; `kill_switch` engages the sandbox copier's kill switch.",
+        "description": "Runs one quick test on the sandbox copier: a trade on the sandbox Master for the copy to follow, or the copier's kill switch. `buy` buys 1.00 EURUSD with a 20 pip stop loss and a 40 pip take profit; `partial_close` closes half the newest open position; `move_sl_breakeven` moves its stop loss to the entry price; `stale_price` buys 15 pips better than the market, so a Follower with a price guard closer than that (the sandbox Follower starts with 5 pips) skips it `stale_price`, and one with the guard off copies it; `kill_switch` engages the sandbox copier's kill switch.",
         "operationId": "sandbox_test",
         "parameters": [
           {
@@ -19422,7 +19435,7 @@
         "properties": {
           "mode": {
             "type": "string",
-            "description": "`balance_ratio` and `equity_ratio` scale by the two accounts' balances or equities (both in one account currency), `multiplier` multiplies the Master's lots, `fixed` copies a fixed lot size, and `risk_pct` risks a share of the Follower's balance on the Master's stop loss.",
+            "description": "`balance_ratio` and `equity_ratio` scale by the two accounts' balances or equities (both in one account currency), `multiplier` multiplies the Master's lots, `fixed` copies a fixed lot size, and `risk_pct` risks a share of the Follower's balance on the Follower's copied stop loss, `sl_buffer` included.",
             "enum": [
               "balance_ratio",
               "equity_ratio",
@@ -19440,7 +19453,7 @@
       },
       "CopierPriceDistance": {
         "type": "object",
-        "description": "The price guard: how far the Follower's price may be from the Master's fill. Above 0, at most 10000 pips or 100%.",
+        "description": "A distance in pips or percent, used by the price guard (`max_price_distance`) and the stop loss buffer (`sl_buffer`). Above 0, at most 10000 pips or 100%.",
         "required": [
           "unit",
           "value"
@@ -19448,7 +19461,7 @@
         "properties": {
           "unit": {
             "type": "string",
-            "description": "The unit of `value`.",
+            "description": "The unit of `value`: the Follower symbol's pips, or a percent of a price.",
             "enum": [
               "pips",
               "percent"
@@ -19468,10 +19481,13 @@
           "sizing",
           "max_lots",
           "sltp",
+          "copy_sl",
+          "copy_tp",
           "reverse",
           "pending",
           "max_age_ms",
           "max_price_distance",
+          "sl_buffer",
           "daily_drawdown_pct"
         ],
         "properties": {
@@ -19487,12 +19503,20 @@
           },
           "sltp": {
             "type": "string",
-            "description": "How stops copy: `distance` keeps the Master's distance from entry, `exact_price` copies the Master's prices (Master and Follower on the same platform and broker server), `none` copies no stops.",
+            "description": "How stops are placed: `distance` keeps the Master's distance from its entry, `exact_price` copies the Master's prices (Master and Follower on the same platform and broker server, unless `copy_sl` and `copy_tp` are both `false`), `none` copies no stops, whatever `copy_sl` and `copy_tp` say.",
             "enum": [
               "distance",
               "exact_price",
               "none"
             ]
+          },
+          "copy_sl": {
+            "type": "boolean",
+            "description": "Whether a stop loss is copied. It applies after `reverse`: on a reversed Follower, `false` drops the stop loss the Master's take profit would give it."
+          },
+          "copy_tp": {
+            "type": "boolean",
+            "description": "Whether a take profit is copied. It applies after `reverse`: on a reversed Follower, `false` drops the take profit the Master's stop loss would give it."
           },
           "reverse": {
             "type": "boolean",
@@ -19512,7 +19536,26 @@
             "minimum": 0
           },
           "max_price_distance": {
-            "$ref": "#/components/schemas/CopierPriceDistance"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CopierPriceDistance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The price guard: a copy that adds exposure is skipped `stale_price` when the Follower's price has moved further than this against it from the Master's fill. `null` when it is off."
+          },
+          "sl_buffer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CopierPriceDistance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Widens the copied stop loss away from the entry: `pips` in the Follower symbol's pips, `percent` of the Follower's entry price. The take profit is not changed, and `risk_pct` sizes at the widened stop loss. `null` when it is off."
           },
           "daily_drawdown_pct": {
             "type": [
@@ -19526,7 +19569,7 @@
       },
       "FollowerSettingsInput": {
         "type": "object",
-        "description": "Follower settings to set. When a Follower is added, a field left out gets its default; when one is changed, a field left out keeps its value. `null` is the same as leaving a field out, except for `max_lots` (no cap) and `daily_drawdown_pct` (the equity protector off). A field not listed here is refused.",
+        "description": "Follower settings to set. When a Follower is added, a field left out gets its default; when one is changed, a field left out keeps its value. `null` is the same as leaving a field out, except for `max_lots` (no cap), `max_price_distance` (the price guard off), `sl_buffer` (no buffer) and `daily_drawdown_pct` (the equity protector off). `copy_sl` and `copy_tp` refuse `null`. A field not listed here is refused.",
         "required": [],
         "properties": {
           "sizing": {
@@ -19558,7 +19601,15 @@
               "none",
               null
             ],
-            "description": "Default: `distance`. `exact_price` needs the Master and Follower on the same platform and broker server."
+            "description": "Default: `distance`. `exact_price` needs the Master and Follower on the same platform and broker server, unless `copy_sl` and `copy_tp` are both `false`. `none` copies no stops, whatever `copy_sl` and `copy_tp` say."
+          },
+          "copy_sl": {
+            "type": "boolean",
+            "description": "Whether a stop loss is copied. It applies after `reverse`: on a reversed Follower, `false` drops the stop loss the Master's take profit would give it. Default: `true`."
+          },
+          "copy_tp": {
+            "type": "boolean",
+            "description": "Whether a take profit is copied. It applies after `reverse`: on a reversed Follower, `false` drops the take profit the Master's stop loss would give it. Default: `true`."
           },
           "reverse": {
             "type": [
@@ -19596,7 +19647,18 @@
                 "type": "null"
               }
             ],
-            "description": "`unit` and `value`, both. Default: 5 pips."
+            "description": "`unit` and `value`, both, or `null` to turn the price guard off. Default: off."
+          },
+          "sl_buffer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CopierPriceDistance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Widens the copied stop loss away from the entry: `pips` in the Follower symbol's pips, `percent` of the Follower's entry price. The take profit is not changed, and `risk_pct` sizes at the widened stop loss. `unit` and `value`, both, or `null` for no buffer. Default: off."
           },
           "daily_drawdown_pct": {
             "type": [

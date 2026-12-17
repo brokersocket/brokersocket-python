@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import math
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable
 from types import TracebackType
 from typing import Any, cast
 
 import httpx
+from websockets.asyncio.client import ClientConnection, connect
+from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidStatus
 
 from ._control import (
     COPIER_TIMEOUT,
@@ -38,6 +41,7 @@ from ._core import (
     bars_query,
     control_change,
     control_read,
+    describe,
     drive,
     drive_wait,
     history_range,
@@ -52,6 +56,7 @@ from ._http import (
     DEFAULT_MAX_RETRIES,
     DEFAULT_RETRY_DEADLINE,
     DEFAULT_TIMEOUT,
+    USER_AGENT,
     Options,
     answer,
     body_lost,
@@ -61,8 +66,24 @@ from ._http import (
     options,
     watch_response,
 )
-from .errors import APITimeoutError, BrokersocketError
+from ._stream import (
+    LOGGER,
+    STABLE_SECONDS,
+    Backoff,
+    Change,
+    after_close,
+    changed,
+    check_symbols,
+    closed_message,
+    control,
+    is_transient,
+    refusal,
+    stream_url,
+    symbols_query,
+)
+from .errors import APIConnectionError, APIError, APITimeoutError, BrokersocketError
 from .models import TradeRequest
+from .prices import PriceEvent
 from .types import (
     AccountView,
     BarView,
@@ -111,7 +132,7 @@ from .types import (
     WebhookTestRequest,
 )
 
-__all__ = ["AsyncAccount", "AsyncBrokersocket", "Copiers", "Webhooks"]
+__all__ = ["AsyncAccount", "AsyncBrokersocket", "AsyncPriceStream", "Copiers", "Webhooks"]
 
 
 class AsyncBrokersocket:
@@ -316,6 +337,7 @@ class AsyncAccount:
         self.history = History(requester, account_id)
         self.symbols = Symbols(requester, account_id)
         self.kill_switch = KillSwitch(requester, account_id)
+        self.prices = Prices(requester, account_id)
 
     async def get(
         self, *, timeout: float | None = None, max_retries: int | None = None
@@ -746,6 +768,176 @@ class KillSwitch(_Resource):
         """Lift the kill switch, so new exposure is allowed again."""
         spec = safe("lift_kill_switch", "DELETE", self._account, "/kill-switch")
         return cast(KillSwitchView, await self._requester.call(spec, timeout, max_retries))
+
+
+class Prices(_Resource):
+    def stream(self, symbols: Iterable[str] = (), *, reconnect: bool = True) -> AsyncPriceStream:
+        """The account's live prices over a WebSocket, as `Brokersocket`'s `prices.stream()`:
+        use it with `async with` and `async for`. Not awaited: the stream opens on the first
+        iteration. `subscribe`, `unsubscribe`, `set` and `close` are awaited."""
+        return AsyncPriceStream(self._requester.options, self._account, symbols, reconnect)
+
+
+class _Connect(connect):
+    """Never follows a redirect: the API doesn't redirect, and following one would send the key
+    on to a URL nobody chose."""
+
+    def process_redirect(self, exc: Exception) -> Exception | str:
+        return exc
+
+
+class AsyncPriceStream:
+    """An account's live prices: get it with `account(id).prices.stream()`.
+
+    A change made before the stream's `connected` message is sent with the whole set once it
+    comes. A refused change comes back as an `error` message and the stream stays open.
+    """
+
+    def __init__(
+        self, opts: Options, account: str, symbols: Iterable[str], reconnect: bool
+    ) -> None:
+        self._options = opts
+        self._url = stream_url(opts.base_url, account)
+        self._symbols = changed((), "set", check_symbols(symbols))
+        self._reconnect = reconnect
+        self._socket: ClientConnection | None = None
+        # Set once the open stream's `connected` message came: changes are sent from then on.
+        self._live = False
+        self._closed = False
+        self._woken = asyncio.Event()
+        self._events = self._run()
+
+    @property
+    def symbols(self) -> tuple[str, ...]:
+        """The symbols asked for, which a reconnect asks for again."""
+        return self._symbols
+
+    async def subscribe(self, symbols: Iterable[str]) -> None:
+        """Watch these symbols too. The stream answers with a `subscribed` message."""
+        await self._change("subscribe", symbols)
+
+    async def unsubscribe(self, symbols: Iterable[str]) -> None:
+        """Stop watching these symbols. One not watched is fine."""
+        await self._change("unsubscribe", symbols)
+
+    async def set(self, symbols: Iterable[str]) -> None:
+        """Watch exactly these symbols. An empty list watches none and leaves the stream open."""
+        await self._change("set", symbols)
+
+    async def close(self) -> None:
+        """Close the stream (1000): iteration ends, without the messages not yet yielded."""
+        self._closed = True
+        self._woken.set()
+        if self._socket is not None:
+            await self._socket.close()
+
+    def __aiter__(self) -> AsyncPriceStream:
+        return self
+
+    async def __anext__(self) -> PriceEvent:
+        return await anext(self._events)
+
+    async def __aenter__(self) -> AsyncPriceStream:
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        await self.close()
+        await self._events.aclose()
+
+    def __repr__(self) -> str:
+        return f"AsyncPriceStream({self._url!r}, symbols={self._symbols!r})"
+
+    async def _change(self, change: Change, symbols: Iterable[str]) -> None:
+        names = check_symbols(symbols)
+        self._symbols = changed(self._symbols, change, names)
+        if self._live and self._socket is not None:
+            # A stream closing now reconnects with the new set.
+            with contextlib.suppress(ConnectionClosed):
+                await self._socket.send(control(change, names))
+
+    async def _run(self) -> AsyncGenerator[PriceEvent, None]:
+        backoff = Backoff(self._options.random)
+        while True:
+            opening = await self._open(backoff)
+            if opening is None:
+                return
+            socket, queried = opening
+            opened = self._options.clock()
+            try:
+                while True:
+                    event = cast(PriceEvent, json.loads(await socket.recv()))
+                    if self._closed:  # nothing buffered is yielded after close()
+                        return
+                    if event["type"] == "connected" and not self._live:
+                        await self._go_live(socket, queried)
+                    yield event
+            except ConnectionClosed as closed:
+                code, reason = (closed.rcvd.code, closed.rcvd.reason) if closed.rcvd else (1006, "")
+            finally:
+                self._socket = None
+                self._live = False
+                await socket.close()
+            if self._closed:
+                return
+            outcome = after_close(code, reason)
+            if isinstance(outcome, APIError):
+                raise outcome
+            if outcome == "end":
+                return
+            if not self._reconnect:
+                raise APIConnectionError(closed_message(code, reason))
+            if self._options.clock() - opened >= STABLE_SECONDS:
+                backoff.reset()
+            if outcome == "back_off":
+                await self._wait(backoff.next())
+
+    async def _go_live(self, socket: ClientConnection, queried: tuple[str, ...]) -> None:
+        """The stream's `connected` message came: changes are sent from now on, and first the
+        set, when it changed while the stream opened or was too long for the query."""
+        self._live = True
+        if self._symbols != queried:
+            with contextlib.suppress(ConnectionClosed):
+                await socket.send(control("set", self._symbols))
+
+    async def _open(self, backoff: Backoff) -> tuple[ClientConnection, tuple[str, ...]] | None:
+        """Opens the stream, trying again while that is worth it: the stream and the set its
+        query asked for. None once it is closed."""
+        while not self._closed:
+            asked = self._symbols
+            text = symbols_query(asked)
+            try:
+                socket = await _Connect(
+                    self._url if text is None else f"{self._url}?{text}",
+                    additional_headers={"Authorization": f"Bearer {self._options.api_key}"},
+                    user_agent_header=USER_AGENT,
+                    logger=LOGGER,
+                )
+            except InvalidStatus as refused:
+                error = refusal(refused)
+                if not (self._reconnect and is_transient(error)):
+                    raise error from refused
+            except (OSError, InvalidHandshake) as failed:  # TimeoutError is an OSError
+                if not self._reconnect:
+                    message = f"The price stream did not open: {describe(failed)}"
+                    raise APIConnectionError(message) from failed
+            else:
+                if self._closed:
+                    await socket.close()
+                    return None
+                self._socket = socket  # for close(), which works before `connected`
+                return socket, (asked if text else ())
+            await self._wait(backoff.next())
+        return None
+
+    async def _wait(self, seconds: float) -> None:
+        """Waits before reconnecting, cut short by close()."""
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(self._woken.wait(), seconds)
 
 
 class Copiers:

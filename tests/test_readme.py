@@ -6,20 +6,36 @@ import io
 import json
 import re
 import time
+from collections.abc import Iterator
 from contextlib import redirect_stdout
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
+from websockets.asyncio.server import ServerConnection
 
+import brokersocket._http
 from brokersocket._generated.operations import OPERATIONS
 
 from .fakes import API_KEY
+from .stream_server import (
+    Opened,
+    StreamServer,
+    close,
+    connected,
+    receive,
+    send,
+    subscribed,
+    tick,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures" / "spec"
 EXAMPLES = re.findall(r"```python\n(.*?)```", (ROOT / "README.md").read_text(), re.DOTALL)
+# The price stream's examples run against a WebSocket server instead (see the end).
+STREAMING = [example for example in EXAMPLES if ".prices.stream(" in example]
+CALLING = [example for example in EXAMPLES if example not in STREAMING]
 # The account calls' paths, up to the operation's own part.
 ACCOUNT_PREFIX = re.compile(r"^/v1/accounts/[^/]+")
 
@@ -97,7 +113,7 @@ def test_the_readme_has_examples() -> None:
     assert len(EXAMPLES) >= 5
 
 
-@pytest.mark.parametrize("source", EXAMPLES, ids=[f"example-{i}" for i in range(len(EXAMPLES))])
+@pytest.mark.parametrize("source", CALLING, ids=[f"example-{i}" for i in range(len(CALLING))])
 def test_example_runs(source: str, fake_api: FakeAPI) -> None:
     output = io.StringIO()
     with redirect_stdout(output):
@@ -316,3 +332,67 @@ def test_the_flatten_example_refuses_any_account_but_a_demo_and_sends_nothing(
         exec(compile(FLATTEN, "README.md", "exec"), {"__name__": "__main__"})
 
     assert [request.method for request in fake_api.sent] == ["GET"]
+
+
+@pytest.fixture
+def stream_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[StreamServer]:
+    """A WebSocket server on localhost that the README's clients connect to by default."""
+    server = StreamServer().start()
+    monkeypatch.setenv("BROKERSOCKET_API_KEY", API_KEY)
+    monkeypatch.setattr(brokersocket._http, "DEFAULT_BASE_URL", server.url)
+    yield server
+    server.stop()
+
+
+def run_streaming(source: str) -> str:
+    output = io.StringIO()
+    with redirect_stdout(output):
+        exec(compile(source, "README.md", "exec"), {"__name__": "__main__"})
+    return output.getvalue()
+
+
+def test_the_readme_has_a_sync_and_an_async_streaming_example() -> None:
+    assert len(STREAMING) == 2
+    assert "async for event in stream" in STREAMING[1]
+
+
+def test_the_sync_streaming_example_prints_each_message(stream_server: StreamServer) -> None:
+    async def play(connection: ServerConnection, opened: Opened) -> None:
+        await send(connection, {**connected(["EURUSD"]), "unknown": ["XAUUSD"]})
+        await send(connection, tick("EURUSD"))
+        await send(connection, {"type": "status", "connected": False, "reason": "disconnected"})
+        await send(connection, {"type": "error", "code": "rate_limited", "message": "Slow down."})
+        await close(connection, opened, 1000)
+
+    stream_server.script = [play]
+
+    printed = run_streaming(STREAMING[0])
+
+    assert printed.splitlines() == [
+        "watching ['EURUSD'] unknown ['XAUUSD']",
+        "EURUSD 1.08512 1.08524 1794067825114",
+        "broker disconnected",
+        "change refused: rate_limited Slow down.",
+    ]
+    (opened,) = stream_server.opened
+    assert opened.query == "symbols=EURUSD,XAUUSD"
+
+
+def test_the_async_streaming_example_subscribes_and_closes(stream_server: StreamServer) -> None:
+    async def play(connection: ServerConnection, opened: Opened) -> None:
+        await send(connection, connected(["EURUSD"]))
+        await receive(connection, opened)
+        await send(connection, subscribed(["EURUSD", "GBPUSD"]))
+        for _ in range(100):
+            await send(connection, tick("GBPUSD", 1.27311))
+
+    stream_server.script = [play]
+
+    printed = run_streaming(STREAMING[1])
+
+    assert printed.splitlines()[-1] == "GBPUSD 1.27311 1.27323"
+    assert len(printed.splitlines()) == 100
+    (opened,) = stream_server.opened
+    assert opened.received == [{"type": "subscribe", "symbols": ["GBPUSD"]}]
+    assert opened.finished.wait(5)
+    assert opened.close_code == 1000

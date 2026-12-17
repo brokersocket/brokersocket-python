@@ -3,6 +3,43 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.5.0 (17 Dec 2026)
+
+Built from the API document snapshot, fingerprint `4ff6b2e8aa5f` (unchanged: the price stream is a
+WebSocket, not in the document). Live prices over one WebSocket per account. Every 0.4.0 call works
+as before.
+
+### Added
+
+- `account(id).prices.stream(symbols=(), *, reconnect=True)`: an account's bid and ask for up to
+  50 symbols, pushed as the broker sends them. Use it with `with` and iterate it on
+  `Brokersocket`, or `async with` and `async for` on `AsyncBrokersocket` (the call itself is not
+  awaited). It opens on the first iteration, with the key in the `Authorization` header only.
+- Each message is a dict with the stream's own fields, typed in the new `brokersocket.prices`:
+  `ConnectedEvent`, `SubscribedEvent`, `TickEvent`, `StatusEvent` and `ErrorEvent`, together
+  `PriceEvent`. A refused change is yielded as an `error` message, and the stream stays open.
+- `subscribe(symbols)`, `unsubscribe(symbols)` and `set(symbols)` (`set([])` watches none) change
+  an open stream, and `close()` ends it; on the async stream they are awaited. `symbols` is the
+  set asked for. A name of 1 to 64 bytes of UTF-8 with no commas, ASCII control characters or
+  spaces at either end, and at most 50 in a stream or a change (an `unsubscribe` too), are
+  checked before anything is sent: `InvalidRequest` otherwise.
+- Reconnecting: a stream that drops opens again with the set last asked for, at once when the
+  account moved host (4010), and otherwise after 0.5 s doubling to 30 s with a random part
+  (1001, 1006, 1012, 4008, a network failure, or a `503` or `504` refusal), the waits starting
+  over after a stream that stayed open 30 s. A set too long for the query, or changed while the
+  stream opens, is sent as one `set` once its `connected` message comes. `reconnect=False` raises
+  `APIConnectionError`, or `Unavailable` for a `503` or `504`, instead.
+- A close with 1000 ends iteration. These raise and never reconnect: `AuthenticationError`
+  (`401`, close 4001), `NotFound` (`404`, close 4004), `InvalidRequest` (`400`, close 1009) and
+  `RateLimited` (`429` `rate_limited` or `too_many_streams`). A close's error has the close code
+  as its `status`.
+- README section "Price streaming", with a sync and an async example.
+
+### Changed
+
+- New dependency: `websockets>=14,<17`. The stream never follows a redirect, and websockets'
+  DEBUG lines, which list the opening request's headers, are left out of its log.
+
 ## 0.4.0 (13 Dec 2026)
 
 Built from the API document snapshot, fingerprint `4ff6b2e8aa5f`: what a close realised, an

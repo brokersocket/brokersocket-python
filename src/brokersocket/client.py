@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import math
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Generator, Iterable
 from types import TracebackType
 from typing import Any, cast
 
 import httpx
+from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidStatus
+from websockets.sync.client import ClientConnection, connect
 
 from ._control import (
     COPIER_TIMEOUT,
@@ -39,6 +42,7 @@ from ._core import (
     bars_query,
     control_change,
     control_read,
+    describe,
     drive,
     drive_wait,
     history_range,
@@ -53,6 +57,7 @@ from ._http import (
     DEFAULT_MAX_RETRIES,
     DEFAULT_RETRY_DEADLINE,
     DEFAULT_TIMEOUT,
+    USER_AGENT,
     Options,
     answer,
     body_lost,
@@ -62,8 +67,24 @@ from ._http import (
     options,
     watch_response,
 )
-from .errors import APITimeoutError, BrokersocketError
+from ._stream import (
+    LOGGER,
+    STABLE_SECONDS,
+    Backoff,
+    Change,
+    after_close,
+    changed,
+    check_symbols,
+    closed_message,
+    control,
+    is_transient,
+    refusal,
+    stream_url,
+    symbols_query,
+)
+from .errors import APIConnectionError, APIError, APITimeoutError, BrokersocketError
 from .models import TradeRequest
+from .prices import PriceEvent
 from .types import (
     AccountView,
     BarView,
@@ -112,7 +133,7 @@ from .types import (
     WebhookTestRequest,
 )
 
-__all__ = ["Account", "Brokersocket", "Copiers", "Webhooks"]
+__all__ = ["Account", "Brokersocket", "Copiers", "PriceStream", "Webhooks"]
 
 
 class Brokersocket:
@@ -330,6 +351,7 @@ class Account:
         self.history = History(requester, account_id)
         self.symbols = Symbols(requester, account_id)
         self.kill_switch = KillSwitch(requester, account_id)
+        self.prices = Prices(requester, account_id)
 
     def get(self, *, timeout: float | None = None, max_retries: int | None = None) -> AccountView:
         """The account: its terminal's status, and figures from the terminal's last report.
@@ -758,6 +780,191 @@ class KillSwitch(_Resource):
         """Lift the kill switch, so new exposure is allowed again."""
         spec = safe("lift_kill_switch", "DELETE", self._account, "/kill-switch")
         return cast(KillSwitchView, self._requester.call(spec, timeout, max_retries))
+
+
+class Prices(_Resource):
+    def stream(self, symbols: Iterable[str] = (), *, reconnect: bool = True) -> PriceStream:
+        """The account's live prices over a WebSocket, for up to 50 symbols at once.
+
+        Use it as a context manager and iterate it: it yields each message the stream sends
+        (see brokersocket.prices), opening the stream on the first iteration. Change the
+        symbols while it runs with `subscribe`, `unsubscribe` and `set`, and stop it with
+        `close` (from any thread) or by leaving the `with` block.
+
+        A symbol name is 1 to 64 bytes of UTF-8, with no commas, no ASCII control characters
+        and no spaces at either end, and a stream or a change names at most 50: anything else
+        raises InvalidRequest before anything is sent.
+
+        With `reconnect` (the default) a dropped or restarted stream is opened again, asking for
+        the symbols you last set: at once when the account moved host (4010), and otherwise
+        after a wait from 0.5 s doubling to 30 s, with a random part. With `reconnect=False`
+        the first such drop raises APIConnectionError, or Unavailable for a 503 or 504 refusal.
+        Iteration ends when the stream closes normally (1000). These end it for good, with
+        either setting: AuthenticationError (401, or close 4001 when the key is rolled),
+        NotFound (404, or close 4004 when the account is removed), InvalidRequest (400, or
+        close 1009) and RateLimited (429: too many requests or streams). A closed stream's
+        error has the close code as its `status`.
+        """
+        return PriceStream(self._requester.options, self._account, symbols, reconnect)
+
+
+class PriceStream:
+    """An account's live prices: get it with `account(id).prices.stream()`.
+
+    `subscribe`, `unsubscribe` and `set` may be called from another thread while one thread
+    iterates. A change made before the stream's `connected` message is sent with the whole set
+    once it comes. A refused change comes back as an `error` message and the stream stays open.
+    """
+
+    def __init__(
+        self, opts: Options, account: str, symbols: Iterable[str], reconnect: bool
+    ) -> None:
+        self._options = opts
+        self._url = stream_url(opts.base_url, account)
+        self._symbols = changed((), "set", check_symbols(symbols))
+        self._reconnect = reconnect
+        # Held while the set changes and its message is sent, so messages go in the same order
+        # as the changes, and a stream that connects mid-change asks for the set after it.
+        self._lock = threading.Lock()
+        self._socket: ClientConnection | None = None
+        # Set once the open stream's `connected` message came: changes are sent from then on.
+        self._live = False
+        self._closed = False
+        self._woken = threading.Event()
+        self._events = self._run()
+
+    @property
+    def symbols(self) -> tuple[str, ...]:
+        """The symbols asked for, which a reconnect asks for again."""
+        return self._symbols
+
+    def subscribe(self, symbols: Iterable[str]) -> None:
+        """Watch these symbols too. The stream answers with a `subscribed` message."""
+        self._change("subscribe", symbols)
+
+    def unsubscribe(self, symbols: Iterable[str]) -> None:
+        """Stop watching these symbols. One not watched is fine."""
+        self._change("unsubscribe", symbols)
+
+    def set(self, symbols: Iterable[str]) -> None:
+        """Watch exactly these symbols. An empty list watches none and leaves the stream open."""
+        self._change("set", symbols)
+
+    def close(self) -> None:
+        """Close the stream (1000): iteration ends, without the messages not yet yielded."""
+        with self._lock:
+            self._closed = True
+            socket = self._socket
+        self._woken.set()
+        if socket is not None:
+            socket.close()
+
+    def __iter__(self) -> PriceStream:
+        return self
+
+    def __next__(self) -> PriceEvent:
+        return next(self._events)
+
+    def __enter__(self) -> PriceStream:
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self.close()
+        self._events.close()
+
+    def __repr__(self) -> str:
+        return f"PriceStream({self._url!r}, symbols={self._symbols!r})"
+
+    def _change(self, change: Change, symbols: Iterable[str]) -> None:
+        names = check_symbols(symbols)
+        with self._lock:
+            self._symbols = changed(self._symbols, change, names)
+            if self._live and self._socket is not None:
+                # A stream closing now reconnects with the new set.
+                with contextlib.suppress(ConnectionClosed):
+                    self._socket.send(control(change, names))
+
+    def _run(self) -> Generator[PriceEvent, None, None]:
+        backoff = Backoff(self._options.random)
+        while True:
+            opening = self._open(backoff)
+            if opening is None:
+                return
+            socket, queried = opening
+            opened = self._options.clock()
+            try:
+                while True:
+                    event = cast(PriceEvent, json.loads(socket.recv()))
+                    if self._closed:  # nothing buffered is yielded after close()
+                        return
+                    if event["type"] == "connected" and not self._live:
+                        self._go_live(socket, queried)
+                    yield event
+            except ConnectionClosed as closed:
+                code, reason = (closed.rcvd.code, closed.rcvd.reason) if closed.rcvd else (1006, "")
+            finally:
+                with self._lock:
+                    self._socket = None
+                    self._live = False
+                socket.close()
+            if self._closed:
+                return
+            outcome = after_close(code, reason)
+            if isinstance(outcome, APIError):
+                raise outcome
+            if outcome == "end":
+                return
+            if not self._reconnect:
+                raise APIConnectionError(closed_message(code, reason))
+            if self._options.clock() - opened >= STABLE_SECONDS:
+                backoff.reset()
+            if outcome == "back_off":
+                self._woken.wait(backoff.next())
+
+    def _go_live(self, socket: ClientConnection, queried: tuple[str, ...]) -> None:
+        """The stream's `connected` message came: changes are sent from now on, and first the
+        set, when it changed while the stream opened or was too long for the query."""
+        with self._lock:
+            self._live = True
+            if self._symbols != queried:
+                with contextlib.suppress(ConnectionClosed):
+                    socket.send(control("set", self._symbols))
+
+    def _open(self, backoff: Backoff) -> tuple[ClientConnection, tuple[str, ...]] | None:
+        """Opens the stream, trying again while that is worth it: the stream and the set its
+        query asked for. None once it is closed."""
+        while not self._closed:
+            asked = self._symbols
+            text = symbols_query(asked)
+            try:
+                socket = connect(
+                    self._url if text is None else f"{self._url}?{text}",
+                    additional_headers={"Authorization": f"Bearer {self._options.api_key}"},
+                    user_agent_header=USER_AGENT,
+                    logger=LOGGER,
+                )
+            except InvalidStatus as refused:
+                error = refusal(refused)
+                if not (self._reconnect and is_transient(error)):
+                    raise error from refused
+            except (OSError, InvalidHandshake) as failed:  # TimeoutError is an OSError
+                if not self._reconnect:
+                    message = f"The price stream did not open: {describe(failed)}"
+                    raise APIConnectionError(message) from failed
+            else:
+                with self._lock:
+                    if not self._closed:
+                        self._socket = socket  # for close(), which works before `connected`
+                        return socket, (asked if text else ())
+                socket.close()
+                return None
+            self._woken.wait(backoff.next())
+        return None
 
 
 class Copiers:

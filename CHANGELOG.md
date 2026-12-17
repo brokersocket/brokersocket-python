@@ -5,9 +5,9 @@ fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
 ## 0.5.0 (17 Dec 2026)
 
-Built from the API document snapshot, fingerprint `4ff6b2e8aa5f` (unchanged: the price stream is a
-WebSocket, not in the document). Live prices over one WebSocket per account. Every 0.4.0 call works
-as before.
+Built from the API document snapshot, fingerprint `c6aa26279af0`, which adds Trade copier
+Follower settings (the price stream is a WebSocket, not in the document). Live prices over one
+WebSocket per account. Every 0.4.0 call works as before.
 
 ### Added
 
@@ -34,6 +34,10 @@ as before.
   `RateLimited` (`429` `rate_limited` or `too_many_streams`). A close's error has the close code
   as its `status`.
 - README section "Price streaming", with a sync and an async example.
+- Trade copier Follower settings `copy_sl` and `copy_tp` (whether a stop loss or take profit is
+  copied, default `True`) and `sl_buffer` (widens the copied stop loss, `None` when off), on
+  `FollowerSettings` and `FollowerSettingsInput`. `max_price_distance` is now nullable: `None`
+  turns the price guard off, and a new Follower starts with it off instead of 5 pips.
 
 ### Changed
 

@@ -213,20 +213,31 @@ def test_a_drop_without_a_close_and_a_503_refusal_are_reconnected(
 ) -> None:
     async def dropped(connection: ServerConnection, opened: Opened) -> None:
         await send(connection, connected([]))
+        # The client's change proves it has read connected: an abort can discard unread data.
+        await receive(connection, opened)
         connection.transport.abort()
 
     async def last(connection: ServerConnection, opened: Opened) -> None:
-        await send(connection, connected([]))
+        await send(connection, connected(["EURUSD"]))
         await close(connection, opened, 1000)
 
     unavailable = {"error": "engine_unavailable", "message": "The account's host is away."}
     server.script = [dropped, Refuse(503, unavailable), last]
+    changes: list[Action] = [("subscribe", ["EURUSD"])]
 
-    result = run(kind, server)
+    def react(event: dict[str, Any]) -> list[Action]:
+        return [changes.pop(0)] if event["type"] == "connected" and changes else []
+
+    result = run(kind, server, react=react)
 
     assert result.error is None
     assert types(result) == ["connected", "connected"]
-    assert [opened.query for opened in server.opened] == [None, None, None]
+    assert server.opened[0].received == [{"type": "subscribe", "symbols": ["EURUSD"]}]
+    assert [opened.query for opened in server.opened] == [
+        None,
+        "symbols=EURUSD",
+        "symbols=EURUSD",
+    ]
     first, second, third = server.opened
     assert first.closed_at is not None
     assert second.closed_at is not None

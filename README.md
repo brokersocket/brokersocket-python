@@ -10,7 +10,7 @@ them.
 
 The terminal (or cTrader connection) runs at Brokersocket, so your code runs anywhere Python does:
 one `pip install`, no terminal on your machine, and typed answers. It covers every call in the API
-document: 21 account calls, 20 Trade copier calls and 13 webhook calls.
+document (21 account calls, 20 Trade copier calls and 13 webhook calls) and the price stream.
 
 | | The MetaTrader5 package | brokersocket |
 | --- | --- | --- |
@@ -24,7 +24,8 @@ document: 21 account calls, 20 Trade copier calls and 13 webhook calls.
 pip install brokersocket
 ```
 
-Python 3.10 or later. Its dependency is [httpx](https://www.python-httpx.org).
+Python 3.10 or later. Its dependencies are [httpx](https://www.python-httpx.org), and
+[websockets](https://websockets.readthedocs.io) for the price stream.
 
 ## Quickstart
 
@@ -265,6 +266,7 @@ The client covers all 54 operations of the
 | History | `acct.history.deals(from_, to)`, `acct.history.orders(from_, to)` |
 | Symbols and prices | `acct.symbols.list()`, `acct.symbols.get(name)`, `acct.symbols.tick(name)`, `acct.symbols.bars(name, timeframe=...)` |
 | Kill switch | `acct.kill_switch.get()`, `acct.kill_switch.engage(...)`, `acct.kill_switch.lift()` |
+| Live prices | `acct.prices.stream(symbols)`, a WebSocket: see [Price streaming](#price-streaming) |
 
 ### Trade copier
 
@@ -558,6 +560,87 @@ webhook's own `code`: `too_many_webhooks`, `endpoint_paused`, `not_retrying` or
 [Standard Webhooks](https://www.standardwebhooks.com) library: see
 [Verify the signature](https://docs.brokersocket.com/webhooks#verify-the-signature).
 
+## Price streaming
+
+`acct.prices.stream(symbols)` pushes an account's bid and ask for up to 50 symbols as the broker
+sends them, over one WebSocket, so you don't poll `symbols.tick`. It works on MT5, MT4 and cTrader
+accounts and on the sandbox, and carries prices and the account's connection to its broker, never
+trades. Use it from your server: the key goes in the opening request's `Authorization` header,
+never in the URL.
+
+```python
+from brokersocket import Brokersocket
+
+client = Brokersocket()
+acct = client.account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
+
+with acct.prices.stream(["EURUSD", "XAUUSD"]) as stream:
+    for event in stream:
+        if event["type"] == "tick":
+            print(event["symbol"], event["bid"], event["ask"], event["time_msc"])
+        elif event["type"] == "connected":
+            print("watching", event["subscribed"], "unknown", event["unknown"])
+        elif event["type"] == "status":
+            print("broker", "connected" if event["connected"] else event.get("reason"))
+        elif event["type"] == "error":
+            print("change refused:", event["code"], event["message"])
+```
+
+The stream opens when you start iterating, and yields each message as a dict with its `type`
+(`ConnectedEvent`, `SubscribedEvent`, `TickEvent`, `StatusEvent` and `ErrorEvent` in
+`brokersocket.prices`). `connected` comes first on every stream, `subscribed` after each change,
+`status` when the account's connection to the broker changes (ticks stop until it is back), and
+`error` when a change is refused: the stream stays open.
+
+- **Changing the symbols:** `stream.subscribe(symbols)`, `stream.unsubscribe(symbols)` and
+  `stream.set(symbols)` (`set([])` watches none and leaves the stream open). A name is 1 to 64
+  bytes of UTF-8 with no commas, no ASCII control characters and no spaces at either end, and a
+  stream or a change names at most 50: anything else raises `InvalidRequest` before anything is
+  sent. A change made before the stream's `connected` message is sent with the whole set once it
+  comes. A stream takes one change a second, with bursts of 4: past that the `error` is
+  `rate_limited`.
+- **Reconnecting:** a stream that drops is opened again, asking for the symbols you last set
+  (`stream.symbols`): at once when the account moved host (close code 4010), and otherwise after
+  0.5 s doubling to 30 s, with a random part, as after a restart (1001, 1012), a timeout (4008), a
+  network drop or a `503` or `504`. Pass `reconnect=False` to get `APIConnectionError` (or
+  `Unavailable` for a `503` or `504`) instead.
+- **Ending:** `stream.close()`, leaving the `with` block, or a close with 1000 ends iteration
+  (nothing more is yielded after `close()`).
+  These raise, and never reconnect: `AuthenticationError` (`401`, or 4001 when the key is rolled
+  or revoked), `NotFound` (`404`, or 4004 when the account is removed), `InvalidRequest` (`400`)
+  and `RateLimited` (`429`: `too_many_streams` when the account has 5 open or the key 10).
+
+`AsyncBrokersocket` streams the same way, with `async with` and `async for`, and awaits the
+changes and `close()`:
+
+```python
+import asyncio
+
+from brokersocket import AsyncBrokersocket
+
+
+async def main() -> None:
+    async with AsyncBrokersocket() as client:
+        acct = client.account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
+        async with acct.prices.stream(["EURUSD"]) as stream:
+            ticks = 0
+            async for event in stream:
+                if event["type"] == "connected" and "GBPUSD" not in stream.symbols:
+                    await stream.subscribe(["GBPUSD"])
+                elif event["type"] == "tick":
+                    print(event["symbol"], event["bid"], event["ask"])
+                    ticks += 1
+                    if ticks == 100:
+                        break  # leaving the block closes the stream
+
+
+asyncio.run(main())
+```
+
+Ticks come at most every 50 ms for a symbol: when prices move faster, the latest is sent and those
+in between skipped. See [Price streaming](https://docs.brokersocket.com/price-streaming) for every
+message, close code and limit.
+
 ## Sync and async
 
 `Brokersocket` is synchronous; `AsyncBrokersocket` has the same calls, awaited.
@@ -590,7 +673,8 @@ in an error message by this SDK.
 - Guides: [MT4 accounts](https://docs.brokersocket.com/mt4),
   [cTrader accounts](https://docs.brokersocket.com/ctrader),
   [Trade copier](https://docs.brokersocket.com/trade-copier),
-  [Webhooks](https://docs.brokersocket.com/webhooks)
+  [Webhooks](https://docs.brokersocket.com/webhooks),
+  [Price streaming](https://docs.brokersocket.com/price-streaming)
 - [MCP server](https://docs.brokersocket.com/mcp) for AI apps
 - [Changelog](CHANGELOG.md)
 

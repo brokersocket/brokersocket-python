@@ -114,6 +114,10 @@
     "engine_unavailable": {
       "error": "engine_unavailable",
       "message": "The account's engine is not connected."
+    },
+    "hosted_ea_not_stopped": {
+      "error": "hosted_ea_not_stopped",
+      "message": "The account's hosted EAs could not be stopped, so the kill switch was not engaged and nothing was closed. Engage it again shortly."
     }
   },
   "504": {

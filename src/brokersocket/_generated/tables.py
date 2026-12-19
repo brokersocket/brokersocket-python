@@ -30,6 +30,7 @@ ERROR_STATUS: Final[dict[str, int]] = {
     "billing_hold": 423,
     "rate_limited": 429,
     "account_not_connected": 503,
+    "hosted_ea_not_stopped": 503,
     "bridge_outdated": 503,
     "account_restarting": 503,
     "not_sent": 503,

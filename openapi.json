@@ -6740,7 +6740,7 @@
           "Kill switch"
         ],
         "summary": "Engage the kill switch",
-        "description": "Blocks new exposure first (new orders and changes to pending orders are refused with 423 until it is lifted; the block survives restarts), then deletes every pending order and closes every position, each as one request sent once. On MT5 each close takes its symbol's filling mode as a single close without `type_filling` does, but is never held back for it: when the symbol's details can't be read or allow no mode, it goes with `return`. It first waits up to 6 seconds for trades still being sent. Engaging it again retries whatever is left. While it is engaged, a position opened or added to on the account by any means, by hand in the broker's own app included, is closed by another sweep. Closing, close by, cancelling and setting stops still work while it is engaged.",
+        "description": "Blocks new exposure first (new orders and changes to pending orders are refused with 423 until it is lifted; the block survives restarts), then deletes every pending order and closes every position, each as one request sent once. On MT5 each close takes its symbol's filling mode as a single close without `type_filling` does, but is never held back for it: when the symbol's details can't be read or allow no mode, it goes with `return`. It first waits up to 6 seconds for trades still being sent. Engaging it again retries whatever is left. While it is engaged, a position opened or added to on the account by any means, by hand in the broker's own app included, is closed by another sweep. Closing, close by, cancelling and setting stops still work while it is engaged. On an account with Hosted EAs, the EAs are stopped before anything is engaged. When they can't be stopped, it answers 503 `hosted_ea_not_stopped` and the switch is not engaged, so nothing is blocked or closed.",
         "operationId": "engage_kill_switch",
         "requestBody": {
           "content": {
@@ -6937,7 +6937,7 @@
             }
           },
           "503": {
-            "description": "- `account_not_connected`, with `kill_switch`: the switch is engaged (and stays engaged), but the terminal stopped answering: no position was closed, though pending orders may already have been deleted. Engage it again once the terminal is connected; a sweep also runs when it reconnects.\n- `engine_busy`: The account's host has as many calls in progress as it takes (for reads from its accounts' terminals, 192 at once). Nothing was done; try again after `Retry-After` seconds, or in a second when it is left out.\n- `engine_unavailable`: The account's engine host is not connected to Brokersocket, or disconnected while the call waited. A trade it already had is still settled: look it up.",
+            "description": "- `account_not_connected`, with `kill_switch`: the switch is engaged (and stays engaged), but the terminal stopped answering: no position was closed, though pending orders may already have been deleted. Engage it again once the terminal is connected; a sweep also runs when it reconnects.\n- `hosted_ea_not_stopped`: The account runs Hosted EAs, which stop before its kill switch engages, and they could not be stopped. Unlike `account_not_connected`, the switch is not engaged: nothing was blocked, deleted or closed, and the EAs may still be trading. Engage it again shortly.\n- `engine_busy`: The account's host has as many calls in progress as it takes (for reads from its accounts' terminals, 192 at once). Nothing was done; try again after `Retry-After` seconds, or in a second when it is left out.\n- `engine_unavailable`: The account's engine host is not connected to Brokersocket, or disconnected while the call waited. A trade it already had is still settled: look it up.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6968,6 +6968,13 @@
                     "value": {
                       "error": "engine_unavailable",
                       "message": "The account's engine is not connected."
+                    }
+                  },
+                  "hosted_ea_not_stopped": {
+                    "summary": "The account runs Hosted EAs, which stop before its kill switch engages, and they could not be stopped. Unlike `account_not_connected`, the switch is not engaged: nothing was blocked, deleted or closed, and the EAs may still be trading. Engage it again shortly.",
+                    "value": {
+                      "error": "hosted_ea_not_stopped",
+                      "message": "The account's hosted EAs could not be stopped, so the kill switch was not engaged and nothing was closed. Engage it again shortly."
                     }
                   }
                 }
@@ -17687,7 +17694,7 @@
             "$ref": "#/components/schemas/KillSwitchNotConnected"
           }
         ],
-        "description": "Engaging the kill switch answered 503: either a refusal before the engine, or the switch engaged\nwhile the terminal did not answer."
+        "description": "Engaging the kill switch answered 503: either a refusal that engaged nothing (the gateway's, or\n`hosted_ea_not_stopped` when the account's hosted EAs could not be stopped first), or the switch\nengaged while the terminal did not answer."
       },
       "KillSwitchView": {
         "type": "object",
@@ -23076,6 +23083,12 @@
         "code": "account_not_connected",
         "status": 503,
         "meaning": "The account's terminal is not connected to the engine (stopped, starting, or restarting). Nothing was sent, except by the kill switch: engaging it still engages it, and may already have deleted pending orders.",
+        "from": "engine"
+      },
+      {
+        "code": "hosted_ea_not_stopped",
+        "status": 503,
+        "meaning": "The account runs Hosted EAs, which stop before its kill switch engages, and they could not be stopped. Unlike `account_not_connected`, the switch is not engaged: nothing was blocked, deleted or closed, and the EAs may still be trading. Engage it again shortly.",
         "from": "engine"
       },
       {

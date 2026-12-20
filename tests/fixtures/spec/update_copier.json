@@ -6,7 +6,6 @@
       "status": "paused",
       "kill_switch": false,
       "kill_switch_at": null,
-      "is_sandbox": false,
       "revision": 5,
       "applied": false,
       "pending_hosts": [
@@ -20,8 +19,7 @@
         "region": "london",
         "location": "London",
         "host_kind": "shared",
-        "sandbox": false,
-        "sandbox_role": null
+        "sandbox": false
       },
       "followers": [
         {
@@ -34,8 +32,7 @@
             "region": "london",
             "location": "London",
             "host_kind": "shared",
-            "sandbox": false,
-            "sandbox_role": null
+            "sandbox": false
           },
           "enabled": true,
           "settings": {

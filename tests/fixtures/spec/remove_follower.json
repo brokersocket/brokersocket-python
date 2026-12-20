@@ -7,7 +7,6 @@
         "status": "active",
         "kill_switch": false,
         "kill_switch_at": null,
-        "is_sandbox": false,
         "revision": 4,
         "applied": true,
         "pending_hosts": [],
@@ -19,8 +18,7 @@
           "region": "london",
           "location": "London",
           "host_kind": "shared",
-          "sandbox": false,
-          "sandbox_role": null
+          "sandbox": false
         },
         "followers": [
           {
@@ -33,8 +31,7 @@
               "region": "london",
               "location": "London",
               "host_kind": "shared",
-              "sandbox": false,
-              "sandbox_role": null
+              "sandbox": false
             },
             "enabled": true,
             "settings": {
@@ -104,12 +101,6 @@
     "not_found": {
       "error": "not_found",
       "message": "There is no such copier."
-    }
-  },
-  "409": {
-    "conflict": {
-      "error": "conflict",
-      "message": "The sandbox copier keeps its Sandbox Follower. Delete the copier instead."
     }
   },
   "413": {

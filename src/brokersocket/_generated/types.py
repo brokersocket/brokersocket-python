@@ -452,7 +452,6 @@ class CopierAccount(TypedDict):
     location: str
     host_kind: Literal["shared", "dedicated", "internal", "sandbox"] | str
     sandbox: bool
-    sandbox_role: Literal["copy_follower"] | str | None
 
 
 class CopierSymbolCounts(TypedDict):
@@ -535,7 +534,6 @@ class CopierSummary(TypedDict):
     status: Literal["active", "paused"] | str
     kill_switch: bool
     kill_switch_at: int | None
-    is_sandbox: bool
     revision: int
     applied: bool
     master: CopierAccount
@@ -551,7 +549,6 @@ class Copier(TypedDict):
     status: Literal["active", "paused"] | str
     kill_switch: bool
     kill_switch_at: int | None
-    is_sandbox: bool
     revision: int
     applied: bool
     pending_hosts: list[str]
@@ -576,28 +573,6 @@ class CopierDeleted(TypedDict):
 
 class CopierFollowerRemoved(TypedDict):
     copier: Copier
-    message: str
-
-
-class SandboxCopierLaunch(TypedDict):
-    copier: Copier
-    created: bool
-
-
-class CopierSandboxTest(TypedDict):
-    action: Literal[
-        "buy", "partial_close", "move_sl_breakeven", "stale_price", "kill_switch"
-    ]
-
-
-class CopierSandboxTestResult(TypedDict):
-    action: (
-        Literal[
-            "buy", "partial_close", "move_sl_breakeven", "stale_price", "kill_switch"
-        ]
-        | str
-    )
-    ticket: int | None
     message: str
 
 
@@ -648,7 +623,7 @@ class CopierSymbolMapping(TypedDict):
     follower: str | None
     tier: Literal["exact", "suffix", "alias", "manual", "unmapped"] | str
     confirmed: bool
-    source: Literal["traded", "fx_major", "listed", "stored"] | str
+    source: Literal["traded", "fx_major", "stored"] | str
     master_spec: CopierSymbolSpec | None
     follower_spec: CopierSymbolSpec | None
     master_fingerprint: CopierSymbolFingerprint | None

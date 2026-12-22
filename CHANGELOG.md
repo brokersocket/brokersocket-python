@@ -3,6 +3,35 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.6.0 (22 Dec 2026)
+
+Built from the API document snapshot, fingerprint `865f349692d2`, which removes the sandbox
+copier. Its methods and types are gone from the SDK too. Engaging the kill switch on an account
+with Hosted EAs has its own failure.
+
+### Removed
+
+- Breaking: `client.copiers.launch_sandbox` and `client.copiers.sandbox_test`, and the types
+  `SandboxCopierLaunch`, `CopierSandboxTest` and `CopierSandboxTestResult`. The API no longer has
+  a sandbox copier, and the workspace's sandbox account can't be a Master or a Follower: use
+  broker demo accounts to try a copier. The sandbox account itself still works on every account
+  call.
+- Breaking: `is_sandbox` from `Copier` and `CopierSummary`, `sandbox_role` from `CopierAccount`,
+  and `listed` from `CopierSymbolMapping`'s `source`. The API no longer sends them, and
+  `CopierAccount`'s `sandbox` is always False.
+
+### Added
+
+- The `hosted_ea_not_stopped` error code (503), from engaging an account's kill switch when its
+  Hosted EAs couldn't be stopped first. It is retried, then raises `Unavailable`, not
+  `AccountUnavailable`: the switch is not engaged, nothing was blocked, deleted or closed, and
+  the EAs may still be trading. Engage it again shortly.
+
+### Spec
+
+- 52 operations, without `POST /v1/copiers/sandbox` and `POST /v1/copiers/{copier}/sandbox-tests`.
+  Removing a Follower no longer answers `409`.
+
 ## 0.5.0 (17 Dec 2026)
 
 Built from the API document snapshot, fingerprint `c6aa26279af0`, which adds Trade copier

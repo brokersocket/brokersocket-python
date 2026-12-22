@@ -98,8 +98,6 @@ from .types import (
     CopierFollowerSymbols,
     CopierList,
     CopierLotPreview,
-    CopierSandboxTest,
-    CopierSandboxTestResult,
     CopierScorecard,
     CopierStatus,
     CopyTraceDetail,
@@ -117,7 +115,6 @@ from .types import (
     PositionSide,
     PositionView,
     PutFollowerSymbols,
-    SandboxCopierLaunch,
     SymbolSummaryView,
     SymbolView,
     TickView,
@@ -765,8 +762,11 @@ class KillSwitch(_Resource):
         """Engage the kill switch: close every position and cancel every pending order, and
         refuse new exposure until it is lifted. Safe to repeat: engaging again retries what is
         left. If the terminal doesn't answer, AccountUnavailable carries `kill_switch`: the
-        switch is engaged all the same. Each entry in `closed` carries its request with what the
-        close realised so far (`realised`). On MT5 each close takes its symbol's filling mode as
+        switch is engaged all the same. An account's Hosted EAs are stopped first, and when they
+        can't be, it raises Unavailable with code `hosted_ea_not_stopped` after the retries: the
+        switch is not engaged, nothing was closed, and the EAs may still be trading, so engage it
+        again shortly. Each entry in `closed` carries its request with what the close realised so
+        far (`realised`). On MT5 each close takes its symbol's filling mode as
         `positions.close` does without `type_filling`, and goes with "return" where the symbol
         leaves no mode to pick.
         """
@@ -971,10 +971,10 @@ class Copiers:
     """The Trade copier: `client.copiers`. Every call is for the key's workspace.
 
     Reads are tried again like any read. A change (create, update, delete, the kill switch, a
-    Follower or symbol change, a sandbox launch or test) is sent once and never repeated, since
-    the copier service can't recognise a repeat: if it raises APIConnectionError, or
-    Unavailable with code control_unavailable, the change may have been made, so read the
-    copier before sending it again. Answers are the API's JSON as it came.
+    Follower or symbol change) is sent once and never repeated, since the copier service can't
+    recognise a repeat: if it raises APIConnectionError, or Unavailable with code
+    control_unavailable, the change may have been made, so read the copier before sending it
+    again. Answers are the API's JSON as it came.
     """
 
     def __init__(self, requester: _Requester) -> None:
@@ -984,7 +984,7 @@ class Copiers:
         return self._requester.call(spec, timeout, max_retries, COPIER_TIMEOUT)
 
     def list(self, *, timeout: float | None = None, max_retries: int | None = None) -> CopierList:
-        """Every copier, briefly, in `copiers`: the sandbox copier last."""
+        """Every copier, briefly, in `copiers`."""
         spec = control_read("list_copiers", COPIERS)
         return cast(CopierList, self._call(spec, timeout, max_retries))
 
@@ -1030,12 +1030,6 @@ class Copiers:
         params = query(master=master, follower=follower, mode=mode, value=value, max_lots=max_lots)
         spec = control_read("preview_copier", f"{COPIERS}/preview", params)
         return cast(CopierLotPreview, self._call(spec, timeout, max_retries))
-
-    def launch_sandbox(self, *, timeout: float | None = None) -> SandboxCopierLaunch:
-        """Make the workspace's free sandbox copier, or get the one it has (`created` says
-        which)."""
-        spec = control_change("launch_sandbox_copier", "POST", f"{COPIERS}/sandbox")
-        return cast(SandboxCopierLaunch, self._call(spec, timeout, None))
 
     def engage_kill_switch(self, copier_id: str, *, timeout: float | None = None) -> Copier:
         """Engage the copier's kill switch: every copied position on every Follower is closed,
@@ -1120,14 +1114,6 @@ class Copiers:
         seconds is listed in `unanswered_hosts`."""
         spec = control_read("copier_status", copier_path(copier_id, "/status"))
         return cast(CopierStatus, self._call(spec, timeout, max_retries))
-
-    def sandbox_test(
-        self, copier_id: str, body: CopierSandboxTest, *, timeout: float | None = None
-    ) -> CopierSandboxTestResult:
-        """Run one quick test on the sandbox copier, such as `{"action": "buy"}`."""
-        path = copier_path(copier_id, "/sandbox-tests")
-        spec = control_change("sandbox_test", "POST", path, body)
-        return cast(CopierSandboxTestResult, self._call(spec, timeout, None))
 
     def traces(
         self,

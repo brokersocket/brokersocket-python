@@ -336,6 +336,8 @@ TRADE_POLICY: dict[str, Policy] = {
     "account_not_connected": _STOP,
     "bridge_outdated": _STOP,
     "account_restarting": _STOP,
+    # Only the kill switch sends it; on a trade call it is an unexpected 5xx.
+    "hosted_ea_not_stopped": Policy("yes", maybe_sent=True),
     # The host refused it before running it.
     "engine_busy": Policy("yes"),
     # A read-only code the API sends for bars; on a trade call it is an unexpected 5xx.
@@ -387,6 +389,9 @@ SAFE_POLICY: dict[str, Policy] = {
     "account_not_connected": _STOP,
     "bridge_outdated": _STOP,
     "account_restarting": _STOP,
+    # Engaging the kill switch: the account's Hosted EAs couldn't be stopped, so nothing was
+    # engaged or closed. Engaging it again is safe.
+    "hosted_ea_not_stopped": Policy("yes"),
     "engine_busy": Policy("yes"),
     "history_syncing": Policy("if_retry_after"),
     "engine_unavailable": Policy("yes"),

@@ -132,6 +132,7 @@ SAFE_ERRORS = {
     "account_not_connected": "AccountUnavailable",
     "bridge_outdated": "AccountUnavailable",
     "account_restarting": "AccountUnavailable",
+    "hosted_ea_not_stopped": "Unavailable",
     "engine_busy": "EngineBusy",
     "rate_limited": "RateLimited",
     "history_syncing": "HistorySyncing",

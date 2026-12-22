@@ -11,8 +11,8 @@ COPIERS = "/v1/copiers"
 WEBHOOKS = "/v1/webhooks"
 
 # A copier call's attempt timeout when neither the call nor the client sets one. The gateway
-# waits up to 90 seconds for the copier service (a sandbox launch or test can wait 60 seconds
-# on one engine change), so the default 40 would give up on answers that are coming.
+# waits up to 90 seconds for the copier service (one engine change can take 60), so the default
+# 40 would give up on answers that are coming.
 COPIER_TIMEOUT = 95.0
 
 Query: TypeAlias = tuple[tuple[str, str], ...]

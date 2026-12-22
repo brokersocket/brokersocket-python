@@ -149,6 +149,27 @@
       "expect": {"return": {"json": {"use": "kill_switch_outcome"}}, "attempts": 2}
     },
     {
+      "id": "k-engage-hosted-ea-not-stopped-then-ok",
+      "title": "engaging the kill switch retries hosted_ea_not_stopped: nothing was engaged yet",
+      "call": "engage_kill_switch",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "hosted_ea_not_stopped", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"use": "kill_switch_outcome"}}}
+      ],
+      "expect": {"return": {"json": {"use": "kill_switch_outcome"}}, "attempts": 2}
+    },
+    {
+      "id": "k-engage-hosted-ea-not-stopped-exhausted",
+      "title": "503 hosted_ea_not_stopped on engage until retries run out raises Unavailable, never AccountUnavailable: the switch is not engaged",
+      "call": "engage_kill_switch",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "hosted_ea_not_stopped", "message": "..."}}},
+        {"respond": {"status": 503, "body": {"error": "hosted_ea_not_stopped", "message": "..."}}},
+        {"respond": {"status": 503, "body": {"error": "hosted_ea_not_stopped", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Unavailable", "code": "hosted_ea_not_stopped", "status": 503}, "attempts": 3}
+    },
+    {
       "id": "t-stop-not-supported-on-mt4",
       "title": "422 not_supported_on_mt4 on placing an order raises InvalidRequest at once: nothing was sent",
       "call": "place_order",

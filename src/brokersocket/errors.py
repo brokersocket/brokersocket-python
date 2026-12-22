@@ -223,6 +223,9 @@ class HistorySyncing(APIError):
 class Unavailable(APIError):
     """503 engine_unavailable or 504 engine_timeout, on a call that is safe to repeat.
 
+    On engaging an account's kill switch, 503 hosted_ea_not_stopped: its Hosted EAs couldn't be
+    stopped, so the switch is not engaged and nothing was closed.
+
     On a copier or webhook call: 503 not_ready (the gateway hasn't loaded its routing table, so
     nothing was forwarded), host_unavailable (a copier account's host didn't answer) or
     control_unavailable (the gateway didn't get the copier service's answer). Reads are tried
@@ -315,6 +318,8 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "account_not_connected": AccountUnavailable,
     "bridge_outdated": AccountUnavailable,
     "account_restarting": AccountUnavailable,
+    # Not AccountUnavailable: on the kill switch that means the switch is engaged all the same.
+    "hosted_ea_not_stopped": Unavailable,
     "engine_busy": EngineBusy,
     "history_syncing": HistorySyncing,
     "engine_unavailable": Unavailable,

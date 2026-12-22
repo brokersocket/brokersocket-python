@@ -8,7 +8,6 @@
           "status": "active",
           "kill_switch": false,
           "kill_switch_at": null,
-          "is_sandbox": false,
           "revision": 4,
           "applied": true,
           "master": {
@@ -19,8 +18,7 @@
             "region": "london",
             "location": "London",
             "host_kind": "shared",
-            "sandbox": false,
-            "sandbox_role": null
+            "sandbox": false
           },
           "followers": [
             {
@@ -33,8 +31,7 @@
                 "region": "london",
                 "location": "London",
                 "host_kind": "shared",
-                "sandbox": false,
-                "sandbox_role": null
+                "sandbox": false
               },
               "enabled": true
             }
@@ -51,56 +48,6 @@
             "last_copy_ms": 1796911512304
           },
           "created_at": 1796738739212
-        },
-        {
-          "id": "cp_01kc3n2b7x4d9e0f1g2h3j4k5m",
-          "name": "Sandbox copier",
-          "status": "active",
-          "kill_switch": false,
-          "kill_switch_at": null,
-          "is_sandbox": true,
-          "revision": 1,
-          "applied": true,
-          "master": {
-            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d9c32",
-            "login": 50000412,
-            "server": "Brokersocket-Sandbox",
-            "platform": "mt5",
-            "region": "london",
-            "location": "London",
-            "host_kind": "sandbox",
-            "sandbox": true,
-            "sandbox_role": null
-          },
-          "followers": [
-            {
-              "id": "cf_01kc3n2b7y5e0f1g2h3j4k5m6n",
-              "account": {
-                "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4dad43",
-                "login": 60000412,
-                "server": "Brokersocket-Sandbox",
-                "platform": "mt5",
-                "region": "london",
-                "location": "London",
-                "host_kind": "sandbox",
-                "sandbox": true,
-                "sandbox_role": "copy_follower"
-              },
-              "enabled": true
-            }
-          ],
-          "symbols": {
-            "to_check": 0,
-            "unmapped": 0,
-            "confirmed": 24
-          },
-          "last_24h": {
-            "copied": 0,
-            "skipped": 0,
-            "failed": 0,
-            "last_copy_ms": null
-          },
-          "created_at": 1796911900120
         }
       ]
     },

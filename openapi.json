@@ -6740,7 +6740,7 @@
           "Kill switch"
         ],
         "summary": "Engage the kill switch",
-        "description": "Blocks new exposure first (new orders and changes to pending orders are refused with 423 until it is lifted; the block survives restarts), then deletes every pending order and closes every position, each as one request sent once. On MT5 each close takes its symbol's filling mode as a single close without `type_filling` does, but is never held back for it: when the symbol's details can't be read or allow no mode, it goes with `return`. It first waits up to 6 seconds for trades still being sent. Engaging it again retries whatever is left. While it is engaged, a position opened or added to on the account by any means, by hand in the broker's own app included, is closed by another sweep. Closing, close by, cancelling and setting stops still work while it is engaged.",
+        "description": "Blocks new exposure first (new orders and changes to pending orders are refused with 423 until it is lifted; the block survives restarts), then deletes every pending order and closes every position, each as one request sent once. On MT5 each close takes its symbol's filling mode as a single close without `type_filling` does, but is never held back for it: when the symbol's details can't be read or allow no mode, it goes with `return`. It first waits up to 6 seconds for trades still being sent. Engaging it again retries whatever is left. While it is engaged, a position opened or added to on the account by any means, by hand in the broker's own app included, is closed by another sweep. Closing, close by, cancelling and setting stops still work while it is engaged. On an account with Hosted EAs, the EAs are stopped before anything is engaged. When they can't be stopped, it answers 503 `hosted_ea_not_stopped` and the switch is not engaged, so nothing is blocked or closed.",
         "operationId": "engage_kill_switch",
         "requestBody": {
           "content": {
@@ -6937,7 +6937,7 @@
             }
           },
           "503": {
-            "description": "- `account_not_connected`, with `kill_switch`: the switch is engaged (and stays engaged), but the terminal stopped answering: no position was closed, though pending orders may already have been deleted. Engage it again once the terminal is connected; a sweep also runs when it reconnects.\n- `engine_busy`: The account's host has as many calls in progress as it takes (for reads from its accounts' terminals, 192 at once). Nothing was done; try again after `Retry-After` seconds, or in a second when it is left out.\n- `engine_unavailable`: The account's engine host is not connected to Brokersocket, or disconnected while the call waited. A trade it already had is still settled: look it up.",
+            "description": "- `account_not_connected`, with `kill_switch`: the switch is engaged (and stays engaged), but the terminal stopped answering: no position was closed, though pending orders may already have been deleted. Engage it again once the terminal is connected; a sweep also runs when it reconnects.\n- `hosted_ea_not_stopped`: The account runs Hosted EAs, which stop before its kill switch engages, and they could not be stopped. Unlike `account_not_connected`, the switch is not engaged: nothing was blocked, deleted or closed, and the EAs may still be trading. Engage it again shortly.\n- `engine_busy`: The account's host has as many calls in progress as it takes (for reads from its accounts' terminals, 192 at once). Nothing was done; try again after `Retry-After` seconds, or in a second when it is left out.\n- `engine_unavailable`: The account's engine host is not connected to Brokersocket, or disconnected while the call waited. A trade it already had is still settled: look it up.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6968,6 +6968,13 @@
                     "value": {
                       "error": "engine_unavailable",
                       "message": "The account's engine is not connected."
+                    }
+                  },
+                  "hosted_ea_not_stopped": {
+                    "summary": "The account runs Hosted EAs, which stop before its kill switch engages, and they could not be stopped. Unlike `account_not_connected`, the switch is not engaged: nothing was blocked, deleted or closed, and the EAs may still be trading. Engage it again shortly.",
+                    "value": {
+                      "error": "hosted_ea_not_stopped",
+                      "message": "The account's hosted EAs could not be stopped, so the kill switch was not engaged and nothing was closed. Engage it again shortly."
                     }
                   }
                 }
@@ -7178,7 +7185,7 @@
           "Trade copier"
         ],
         "summary": "List copiers",
-        "description": "Every copier of the key's workspace, briefly: each Follower as its `id`, `account` and `enabled`, and no `pending_hosts`, `created_by` or `updated_at`. The sandbox copier comes last.",
+        "description": "Every copier of the key's workspace, briefly: each Follower as its `id`, `account` and `enabled`, and no `pending_hosts`, `created_by` or `updated_at`.",
         "operationId": "list_copiers",
         "parameters": [],
         "responses": {
@@ -7191,7 +7198,7 @@
                 },
                 "examples": {
                   "copiers": {
-                    "summary": "A copier and the sandbox copier",
+                    "summary": "One copier",
                     "value": {
                       "copiers": [
                         {
@@ -7200,7 +7207,6 @@
                           "status": "active",
                           "kill_switch": false,
                           "kill_switch_at": null,
-                          "is_sandbox": false,
                           "revision": 4,
                           "applied": true,
                           "master": {
@@ -7211,8 +7217,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "followers": [
                             {
@@ -7225,8 +7230,7 @@
                                 "region": "london",
                                 "location": "London",
                                 "host_kind": "shared",
-                                "sandbox": false,
-                                "sandbox_role": null
+                                "sandbox": false
                               },
                               "enabled": true
                             }
@@ -7243,56 +7247,6 @@
                             "last_copy_ms": 1796911512304
                           },
                           "created_at": 1796738739212
-                        },
-                        {
-                          "id": "cp_01kc3n2b7x4d9e0f1g2h3j4k5m",
-                          "name": "Sandbox copier",
-                          "status": "active",
-                          "kill_switch": false,
-                          "kill_switch_at": null,
-                          "is_sandbox": true,
-                          "revision": 1,
-                          "applied": true,
-                          "master": {
-                            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d9c32",
-                            "login": 50000412,
-                            "server": "Brokersocket-Sandbox",
-                            "platform": "mt5",
-                            "region": "london",
-                            "location": "London",
-                            "host_kind": "sandbox",
-                            "sandbox": true,
-                            "sandbox_role": null
-                          },
-                          "followers": [
-                            {
-                              "id": "cf_01kc3n2b7y5e0f1g2h3j4k5m6n",
-                              "account": {
-                                "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4dad43",
-                                "login": 60000412,
-                                "server": "Brokersocket-Sandbox",
-                                "platform": "mt5",
-                                "region": "london",
-                                "location": "London",
-                                "host_kind": "sandbox",
-                                "sandbox": true,
-                                "sandbox_role": "copy_follower"
-                              },
-                              "enabled": true
-                            }
-                          ],
-                          "symbols": {
-                            "to_check": 0,
-                            "unmapped": 0,
-                            "confirmed": 24
-                          },
-                          "last_24h": {
-                            "copied": 0,
-                            "skipped": 0,
-                            "failed": 0,
-                            "last_copy_ms": null
-                          },
-                          "created_at": 1796911900120
                         }
                       ]
                     }
@@ -7393,7 +7347,7 @@
           "Trade copier"
         ],
         "summary": "Create a copier",
-        "description": "Makes a copier from a Master account to 1 to 20 Followers, all accounts of the key's workspace, and it starts at once. An account is the Master of at most one copier and a Follower in at most one, never both; a TradingView hook target can't be a Follower. Each Follower's symbols are scanned as it is made: exact matches are confirmed, and the rest wait for you to confirm them with `PUT .../symbols`. Nothing copies on a symbol until its mapping is confirmed. The copier records the workspace's owner as its maker.",
+        "description": "Makes a copier from a Master account to 1 to 20 Followers, all accounts of the key's workspace, and it starts at once. An account is the Master of at most one copier and a Follower in at most one, never both; a TradingView hook target can't be a Follower. The workspace's sandbox account can't be part of a copier, as Master or Follower: its prices are simulated. Broker demo accounts can be either. Each Follower's symbols are scanned as it is made: exact matches are confirmed, and the rest wait for you to confirm them with `PUT .../symbols`. Nothing copies on a symbol until its mapping is confirmed. The copier records the workspace's owner as its maker.",
         "operationId": "create_copier",
         "parameters": [],
         "requestBody": {
@@ -7442,7 +7396,6 @@
                       "status": "active",
                       "kill_switch": false,
                       "kill_switch_at": null,
-                      "is_sandbox": false,
                       "revision": 1,
                       "applied": true,
                       "pending_hosts": [],
@@ -7454,8 +7407,7 @@
                         "region": "london",
                         "location": "London",
                         "host_kind": "shared",
-                        "sandbox": false,
-                        "sandbox_role": null
+                        "sandbox": false
                       },
                       "followers": [
                         {
@@ -7468,8 +7420,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -7510,8 +7461,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -7768,14 +7718,14 @@
           "Trade copier"
         ],
         "summary": "Preview a Follower's lots",
-        "description": "What a 1.00 lot Master trade would be on a Follower with a sizing, before you add it or change its settings. It lists the Master symbols worth mapping (those traded in the last 90 days, and the FX majors) that have a match on the Follower, reading both accounts' symbols and balances from their hosts. It stores nothing.",
+        "description": "What a 1.00 lot Master trade would be on a Follower with a sizing, before you add it or change its settings. It lists the Master symbols worth mapping (those traded in the last 90 days, and the FX majors) that have a match on the Follower, reading both accounts' symbols and balances from their hosts. It stores nothing. The sandbox account can't be the Master or the Follower: its prices are simulated.",
         "operationId": "preview_copier",
         "parameters": [
           {
             "name": "master",
             "in": "query",
             "required": true,
-            "description": "The Master's account id.",
+            "description": "The Master's account id: not the sandbox account.",
             "schema": {
               "type": "string"
             },
@@ -7785,7 +7735,7 @@
             "name": "follower",
             "in": "query",
             "required": true,
-            "description": "The Follower's account id.",
+            "description": "The Follower's account id: not the sandbox account.",
             "schema": {
               "type": "string"
             },
@@ -7970,7 +7920,7 @@
             }
           },
           "422": {
-            "description": "- `invalid`: A parameter is missing or wrong (a missing `follower`, an unknown `mode`, a `value` or `max_lots` that isn't a number above 0): `message` names it.",
+            "description": "- `invalid`: A parameter is missing or wrong (a missing `follower`, an unknown `mode`, a `value` or `max_lots` that isn't a number above 0, or the sandbox account as `master` or `follower`): `message` names it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7978,7 +7928,7 @@
                 },
                 "examples": {
                   "invalid": {
-                    "summary": "A parameter is missing or wrong (a missing `follower`, an unknown `mode`, a `value` or `max_lots` that isn't a number above 0): `message` names it.",
+                    "summary": "A parameter is missing or wrong (a missing `follower`, an unknown `mode`, a `value` or `max_lots` that isn't a number above 0, or the sandbox account as `master` or `follower`): `message` names it.",
                     "value": {
                       "error": "invalid",
                       "message": "Max lots is a number above 0, or off.",
@@ -8049,397 +7999,6 @@
         }
       }
     },
-    "/v1/copiers/sandbox": {
-      "post": {
-        "tags": [
-          "Trade copier"
-        ],
-        "summary": "Launch the sandbox copier",
-        "description": "Makes the workspace's free sandbox copier, with its sandbox Master and sandbox Follower (a second sandbox account at twice the Master's balance) when they don't exist yet, and answers it with `created: true`. The sandbox Follower starts with a 5 pip price guard (`max_price_distance`), so the `stale_price` test has one to skip on. A workspace that has one gets it back with `created: false`, so it is safe to call again. It takes no body.",
-        "operationId": "launch_sandbox_copier",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "The sandbox copier.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SandboxCopierLaunch"
-                },
-                "examples": {
-                  "created": {
-                    "summary": "Made by this call",
-                    "value": {
-                      "copier": {
-                        "id": "cp_01kc3n2b7x4d9e0f1g2h3j4k5m",
-                        "name": "Sandbox copier",
-                        "status": "active",
-                        "kill_switch": false,
-                        "kill_switch_at": null,
-                        "is_sandbox": true,
-                        "revision": 1,
-                        "applied": true,
-                        "pending_hosts": [],
-                        "master": {
-                          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d9c32",
-                          "login": 50000412,
-                          "server": "Brokersocket-Sandbox",
-                          "platform": "mt5",
-                          "region": "london",
-                          "location": "London",
-                          "host_kind": "sandbox",
-                          "sandbox": true,
-                          "sandbox_role": null
-                        },
-                        "followers": [
-                          {
-                            "id": "cf_01kc3n2b7y5e0f1g2h3j4k5m6n",
-                            "account": {
-                              "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4dad43",
-                              "login": 60000412,
-                              "server": "Brokersocket-Sandbox",
-                              "platform": "mt5",
-                              "region": "london",
-                              "location": "London",
-                              "host_kind": "sandbox",
-                              "sandbox": true,
-                              "sandbox_role": "copy_follower"
-                            },
-                            "enabled": true,
-                            "settings": {
-                              "sizing": {
-                                "mode": "balance_ratio",
-                                "value": 1
-                              },
-                              "max_lots": 6,
-                              "sltp": "distance",
-                              "copy_sl": true,
-                              "copy_tp": true,
-                              "reverse": false,
-                              "pending": "copy_on_fill",
-                              "max_age_ms": 5000,
-                              "max_price_distance": {
-                                "unit": "pips",
-                                "value": 5
-                              },
-                              "sl_buffer": null,
-                              "daily_drawdown_pct": null
-                            },
-                            "resume_seq": 0,
-                            "hop": "same_host",
-                            "engine_status": null,
-                            "engine_reason": null,
-                            "engine_symbol": null,
-                            "engine_status_at": null,
-                            "symbols": {
-                              "to_check": 0,
-                              "unmapped": 0,
-                              "confirmed": 24
-                            }
-                          }
-                        ],
-                        "symbols": {
-                          "to_check": 0,
-                          "unmapped": 0,
-                          "confirmed": 24
-                        },
-                        "last_24h": {
-                          "copied": 0,
-                          "skipped": 0,
-                          "failed": 0,
-                          "last_copy_ms": null
-                        },
-                        "created_by": "Alex Morgan",
-                        "created_at": 1796911900120,
-                        "updated_at": 1796911900120
-                      },
-                      "created": true
-                    }
-                  },
-                  "existing": {
-                    "summary": "The workspace had it already",
-                    "value": {
-                      "copier": {
-                        "id": "cp_01kc3n2b7x4d9e0f1g2h3j4k5m",
-                        "name": "Sandbox copier",
-                        "status": "active",
-                        "kill_switch": false,
-                        "kill_switch_at": null,
-                        "is_sandbox": true,
-                        "revision": 1,
-                        "applied": true,
-                        "pending_hosts": [],
-                        "master": {
-                          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d9c32",
-                          "login": 50000412,
-                          "server": "Brokersocket-Sandbox",
-                          "platform": "mt5",
-                          "region": "london",
-                          "location": "London",
-                          "host_kind": "sandbox",
-                          "sandbox": true,
-                          "sandbox_role": null
-                        },
-                        "followers": [
-                          {
-                            "id": "cf_01kc3n2b7y5e0f1g2h3j4k5m6n",
-                            "account": {
-                              "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4dad43",
-                              "login": 60000412,
-                              "server": "Brokersocket-Sandbox",
-                              "platform": "mt5",
-                              "region": "london",
-                              "location": "London",
-                              "host_kind": "sandbox",
-                              "sandbox": true,
-                              "sandbox_role": "copy_follower"
-                            },
-                            "enabled": true,
-                            "settings": {
-                              "sizing": {
-                                "mode": "balance_ratio",
-                                "value": 1
-                              },
-                              "max_lots": 6,
-                              "sltp": "distance",
-                              "copy_sl": true,
-                              "copy_tp": true,
-                              "reverse": false,
-                              "pending": "copy_on_fill",
-                              "max_age_ms": 5000,
-                              "max_price_distance": {
-                                "unit": "pips",
-                                "value": 5
-                              },
-                              "sl_buffer": null,
-                              "daily_drawdown_pct": null
-                            },
-                            "resume_seq": 0,
-                            "hop": "same_host",
-                            "engine_status": null,
-                            "engine_reason": null,
-                            "engine_symbol": null,
-                            "engine_status_at": null,
-                            "symbols": {
-                              "to_check": 0,
-                              "unmapped": 0,
-                              "confirmed": 24
-                            }
-                          }
-                        ],
-                        "symbols": {
-                          "to_check": 0,
-                          "unmapped": 0,
-                          "confirmed": 24
-                        },
-                        "last_24h": {
-                          "copied": 0,
-                          "skipped": 0,
-                          "failed": 0,
-                          "last_copy_ms": null
-                        },
-                        "created_by": "Alex Morgan",
-                        "created_at": 1796911900120,
-                        "updated_at": 1796911900120
-                      },
-                      "created": false
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "- `invalid_request`: The gateway couldn't read the request body (the connection broke while it was sent).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayError"
-                },
-                "examples": {
-                  "invalid_request": {
-                    "summary": "The gateway couldn't read the request body (the connection broke while it was sent).",
-                    "value": {
-                      "error": "invalid_request",
-                      "message": "The request body could not be read."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayError"
-                },
-                "examples": {
-                  "missing_api_key": {
-                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
-                    "value": {
-                      "error": "missing_api_key",
-                      "message": "Send your API key as Authorization: Bearer <key>."
-                    }
-                  },
-                  "invalid_api_key": {
-                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
-                    "value": {
-                      "error": "invalid_api_key",
-                      "message": "The API key is not valid."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "- `conflict`: The sandbox isn't available right now, or its accounts changed meanwhile.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CopierRefusal"
-                },
-                "examples": {
-                  "conflict": {
-                    "summary": "The sandbox isn't available right now, or its accounts changed meanwhile.",
-                    "value": {
-                      "error": "conflict",
-                      "message": "The sandbox is not available right now."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "- `payload_too_large`: The body is larger than 65536 bytes.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayError"
-                },
-                "examples": {
-                  "payload_too_large": {
-                    "summary": "The body is larger than 65536 bytes.",
-                    "value": {
-                      "error": "payload_too_large",
-                      "message": "The request body must not be larger than 65536 bytes."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "- `invalid`: The workspace's sandbox account can't be the sandbox copier's Master: it is already the Master or a Follower of another copier (`errors.master_account`; also when the sandbox copier was just deleted and a host hasn't dropped it yet), or it was reset to EUR or GBP while the Sandbox Follower is in USD, so the default balance ratio can't size copies (`followers.0.settings.sizing.mode`). Take it out of the other copier or reset it to USD, then launch again.\n- `invalid_request`: The body is not valid JSON.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/CopierRefusal"
-                    },
-                    {
-                      "$ref": "#/components/schemas/GatewayError"
-                    }
-                  ]
-                },
-                "examples": {
-                  "invalid": {
-                    "summary": "The workspace's sandbox account can't be the sandbox copier's Master: it is already the Master or a Follower of another copier (`errors.master_account`; also when the sandbox copier was just deleted and a host hasn't dropped it yet), or it was reset to EUR or GBP while the Sandbox Follower is in USD, so the default balance ratio can't size copies (`followers.0.settings.sizing.mode`). Take it out of the other copier or reset it to USD, then launch again.",
-                    "value": {
-                      "error": "invalid",
-                      "message": "This account is already the master of a copier.",
-                      "errors": {
-                        "master_account": [
-                          "This account is already the master of a copier."
-                        ]
-                      }
-                    }
-                  },
-                  "invalid_request": {
-                    "summary": "The body is not valid JSON.",
-                    "value": {
-                      "error": "invalid_request",
-                      "message": "The request body is not valid JSON."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayError"
-                },
-                "examples": {
-                  "rate_limited": {
-                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
-                    "value": {
-                      "error": "rate_limited",
-                      "message": "Too many requests; retry after the seconds in Retry-After."
-                    }
-                  }
-                }
-              }
-            },
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before the next call.",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "- `host_unavailable`: The sandbox accounts are still being set up. Try again in a moment.\n- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the copier service, or it didn't answer within 90 seconds. A change may still have been made: read the copier before you send it again.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/CopierRefusal"
-                    },
-                    {
-                      "$ref": "#/components/schemas/GatewayError"
-                    }
-                  ]
-                },
-                "examples": {
-                  "host_unavailable": {
-                    "summary": "The sandbox accounts are still being set up. Try again in a moment.",
-                    "value": {
-                      "error": "host_unavailable",
-                      "message": "The sandbox accounts are still being set up. Try again in a moment."
-                    }
-                  },
-                  "not_ready": {
-                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
-                    "value": {
-                      "error": "not_ready",
-                      "message": "The gateway has not loaded its routing table yet."
-                    }
-                  },
-                  "control_unavailable": {
-                    "summary": "The gateway couldn't reach the copier service, or it didn't answer within 90 seconds. A change may still have been made: read the copier before you send it again.",
-                    "value": {
-                      "error": "control_unavailable",
-                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/copiers/{copier}": {
       "get": {
         "tags": [
@@ -8477,7 +8036,6 @@
                       "status": "active",
                       "kill_switch": false,
                       "kill_switch_at": null,
-                      "is_sandbox": false,
                       "revision": 4,
                       "applied": true,
                       "pending_hosts": [],
@@ -8489,8 +8047,7 @@
                         "region": "london",
                         "location": "London",
                         "host_kind": "shared",
-                        "sandbox": false,
-                        "sandbox_role": null
+                        "sandbox": false
                       },
                       "followers": [
                         {
@@ -8503,8 +8060,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -8560,7 +8116,6 @@
                       "status": "paused",
                       "kill_switch": false,
                       "kill_switch_at": null,
-                      "is_sandbox": false,
                       "revision": 5,
                       "applied": false,
                       "pending_hosts": [
@@ -8574,8 +8129,7 @@
                         "region": "london",
                         "location": "London",
                         "host_kind": "shared",
-                        "sandbox": false,
-                        "sandbox_role": null
+                        "sandbox": false
                       },
                       "followers": [
                         {
@@ -8588,8 +8142,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -8791,7 +8344,6 @@
                       "status": "paused",
                       "kill_switch": false,
                       "kill_switch_at": null,
-                      "is_sandbox": false,
                       "revision": 5,
                       "applied": false,
                       "pending_hosts": [
@@ -8805,8 +8357,7 @@
                         "region": "london",
                         "location": "London",
                         "host_kind": "shared",
-                        "sandbox": false,
-                        "sandbox_role": null
+                        "sandbox": false
                       },
                       "followers": [
                         {
@@ -8819,8 +8370,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -9283,7 +8833,6 @@
                       "status": "active",
                       "kill_switch": true,
                       "kill_switch_at": 1796911700205,
-                      "is_sandbox": false,
                       "revision": 5,
                       "applied": true,
                       "pending_hosts": [],
@@ -9295,8 +8844,7 @@
                         "region": "london",
                         "location": "London",
                         "host_kind": "shared",
-                        "sandbox": false,
-                        "sandbox_role": null
+                        "sandbox": false
                       },
                       "followers": [
                         {
@@ -9309,8 +8857,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -9555,7 +9102,6 @@
                       "status": "active",
                       "kill_switch": false,
                       "kill_switch_at": null,
-                      "is_sandbox": false,
                       "revision": 6,
                       "applied": true,
                       "pending_hosts": [],
@@ -9567,8 +9113,7 @@
                         "region": "london",
                         "location": "London",
                         "host_kind": "shared",
-                        "sandbox": false,
-                        "sandbox_role": null
+                        "sandbox": false
                       },
                       "followers": [
                         {
@@ -9581,8 +9126,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -9798,7 +9342,7 @@
           "Trade copier"
         ],
         "summary": "Add a Follower",
-        "description": "Adds a Follower to a copier, with optional settings (any left out get the default), by the same rules as making a copier. Its symbols are scanned as it joins: read them and confirm the matches that wait. A copier has at most 20 Followers, and the sandbox copier keeps its one sandbox Follower.",
+        "description": "Adds a Follower to a copier, with optional settings (any left out get the default), by the same rules as making a copier, so not the sandbox account. Its symbols are scanned as it joins: read them and confirm the matches that wait. A copier has at most 20 Followers.",
         "operationId": "add_follower",
         "parameters": [
           {
@@ -9848,7 +9392,6 @@
                       "status": "active",
                       "kill_switch": false,
                       "kill_switch_at": null,
-                      "is_sandbox": false,
                       "revision": 5,
                       "applied": true,
                       "pending_hosts": [],
@@ -9860,8 +9403,7 @@
                         "region": "london",
                         "location": "London",
                         "host_kind": "shared",
-                        "sandbox": false,
-                        "sandbox_role": null
+                        "sandbox": false
                       },
                       "followers": [
                         {
@@ -9874,8 +9416,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -9916,8 +9457,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": true,
                           "settings": {
@@ -10034,7 +9574,7 @@
             }
           },
           "409": {
-            "description": "- `conflict`: The copier is the sandbox copier, which has its one sandbox Follower; or another call gave the account a copier role meanwhile.",
+            "description": "- `conflict`: Another call gave the account a copier role meanwhile. Read the copier, then try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10042,10 +9582,10 @@
                 },
                 "examples": {
                   "conflict": {
-                    "summary": "The copier is the sandbox copier, which has its one sandbox Follower; or another call gave the account a copier role meanwhile.",
+                    "summary": "Another call gave the account a copier role meanwhile. Read the copier, then try again.",
                     "value": {
                       "error": "conflict",
-                      "message": "The sandbox copier has its one Sandbox Follower."
+                      "message": "The copier or one of its accounts changed meanwhile. Read it, then try again."
                     }
                   }
                 }
@@ -10232,7 +9772,6 @@
                       "status": "active",
                       "kill_switch": false,
                       "kill_switch_at": null,
-                      "is_sandbox": false,
                       "revision": 5,
                       "applied": true,
                       "pending_hosts": [],
@@ -10244,8 +9783,7 @@
                         "region": "london",
                         "location": "London",
                         "host_kind": "shared",
-                        "sandbox": false,
-                        "sandbox_role": null
+                        "sandbox": false
                       },
                       "followers": [
                         {
@@ -10258,8 +9796,7 @@
                             "region": "london",
                             "location": "London",
                             "host_kind": "shared",
-                            "sandbox": false,
-                            "sandbox_role": null
+                            "sandbox": false
                           },
                           "enabled": false,
                           "settings": {
@@ -10495,7 +10032,7 @@
           "Trade copier"
         ],
         "summary": "Remove a Follower",
-        "description": "Removes a Follower. Nothing copies to it any more, closes included, so its copied positions stay open for you to manage: to keep closes flowing, turn its copying off instead. Removing the last one leaves the copier with no Followers until you add one. The sandbox copier keeps its sandbox Follower.",
+        "description": "Removes a Follower. Nothing copies to it any more, closes included, so its copied positions stay open for you to manage: to keep closes flowing, turn its copying off instead. Removing the last one leaves the copier with no Followers until you add one.",
         "operationId": "remove_follower",
         "parameters": [
           {
@@ -10537,7 +10074,6 @@
                         "status": "active",
                         "kill_switch": false,
                         "kill_switch_at": null,
-                        "is_sandbox": false,
                         "revision": 4,
                         "applied": true,
                         "pending_hosts": [],
@@ -10549,8 +10085,7 @@
                           "region": "london",
                           "location": "London",
                           "host_kind": "shared",
-                          "sandbox": false,
-                          "sandbox_role": null
+                          "sandbox": false
                         },
                         "followers": [
                           {
@@ -10563,8 +10098,7 @@
                               "region": "london",
                               "location": "London",
                               "host_kind": "shared",
-                              "sandbox": false,
-                              "sandbox_role": null
+                              "sandbox": false
                             },
                             "enabled": true,
                             "settings": {
@@ -10676,25 +10210,6 @@
                     "value": {
                       "error": "not_found",
                       "message": "There is no such copier."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "- `conflict`: The copier is the sandbox copier: delete the copier instead.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CopierRefusal"
-                },
-                "examples": {
-                  "conflict": {
-                    "summary": "The copier is the sandbox copier: delete the copier instead.",
-                    "value": {
-                      "error": "conflict",
-                      "message": "The sandbox copier keeps its Sandbox Follower. Delete the copier instead."
                     }
                   }
                 }
@@ -12125,274 +11640,6 @@
                   "$ref": "#/components/schemas/GatewayError"
                 },
                 "examples": {
-                  "not_ready": {
-                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
-                    "value": {
-                      "error": "not_ready",
-                      "message": "The gateway has not loaded its routing table yet."
-                    }
-                  },
-                  "control_unavailable": {
-                    "summary": "The gateway couldn't reach the copier service, or it didn't answer within 90 seconds. A change may still have been made: read the copier before you send it again.",
-                    "value": {
-                      "error": "control_unavailable",
-                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/copiers/{copier}/sandbox-tests": {
-      "post": {
-        "tags": [
-          "Trade copier"
-        ],
-        "summary": "Run a sandbox test",
-        "description": "Runs one quick test on the sandbox copier: a trade on the sandbox Master for the copy to follow, or the copier's kill switch. `buy` buys 1.00 EURUSD with a 20 pip stop loss and a 40 pip take profit; `partial_close` closes half the newest open position; `move_sl_breakeven` moves its stop loss to the entry price; `stale_price` buys 15 pips better than the market, so a Follower with a price guard closer than that (the sandbox Follower starts with 5 pips) skips it `stale_price`, and one with the guard off copies it; `kill_switch` engages the sandbox copier's kill switch.",
-        "operationId": "sandbox_test",
-        "parameters": [
-          {
-            "name": "copier",
-            "in": "path",
-            "required": true,
-            "description": "The copier's id (`cp_...`).",
-            "schema": {
-              "type": "string"
-            },
-            "example": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CopierSandboxTest"
-              },
-              "example": {
-                "action": "buy"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "What the test did.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CopierSandboxTestResult"
-                },
-                "examples": {
-                  "buy": {
-                    "summary": "Bought",
-                    "value": {
-                      "action": "buy",
-                      "ticket": 1000231,
-                      "message": "Bought 1.00 EURUSD at 1.08412, stop loss 20 pips and take profit 40 pips away."
-                    }
-                  },
-                  "kill_switch": {
-                    "summary": "Kill switch engaged",
-                    "value": {
-                      "action": "kill_switch",
-                      "ticket": null,
-                      "message": "The kill switch is engaged: the Sandbox Follower's copied positions close and nothing new copies."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "- `invalid_request`: The gateway couldn't read the request body (the connection broke while it was sent).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayError"
-                },
-                "examples": {
-                  "invalid_request": {
-                    "summary": "The gateway couldn't read the request body (the connection broke while it was sent).",
-                    "value": {
-                      "error": "invalid_request",
-                      "message": "The request body could not be read."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayError"
-                },
-                "examples": {
-                  "missing_api_key": {
-                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
-                    "value": {
-                      "error": "missing_api_key",
-                      "message": "Send your API key as Authorization: Bearer <key>."
-                    }
-                  },
-                  "invalid_api_key": {
-                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
-                    "value": {
-                      "error": "invalid_api_key",
-                      "message": "The API key is not valid."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "- `not_found`: In this workspace, no such copier, no such account: another workspace's look the same. `message` says which. From the gateway, \"No such route.\" for an id with anything but letters, digits, `_` and `-`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CopierRefusal"
-                },
-                "examples": {
-                  "not_found": {
-                    "summary": "In this workspace, no such copier, no such account: another workspace's look the same. `message` says which. From the gateway, \"No such route.\" for an id with anything but letters, digits, `_` and `-`.",
-                    "value": {
-                      "error": "not_found",
-                      "message": "There is no such copier."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "- `conflict`: The copier isn't the sandbox copier, or the sandbox can't run the test now (no open position to close, the Master's own kill switch engaged): `message` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CopierRefusal"
-                },
-                "examples": {
-                  "conflict": {
-                    "summary": "The copier isn't the sandbox copier, or the sandbox can't run the test now (no open position to close, the Master's own kill switch engaged): `message` says why.",
-                    "value": {
-                      "error": "conflict",
-                      "message": "Quick tests run on the sandbox copier only."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "- `payload_too_large`: The body is larger than 65536 bytes.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayError"
-                },
-                "examples": {
-                  "payload_too_large": {
-                    "summary": "The body is larger than 65536 bytes.",
-                    "value": {
-                      "error": "payload_too_large",
-                      "message": "The request body must not be larger than 65536 bytes."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "- `invalid`: `action` is missing or not one of the tests. Or the body isn't the call's shape (no body, not JSON for its content type, a missing field, a field the call doesn't take, a wrong type): `errors` is then empty and `message` says what's wrong.\n- `invalid_request`: The body is not valid JSON.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/CopierRefusal"
-                    },
-                    {
-                      "$ref": "#/components/schemas/GatewayError"
-                    }
-                  ]
-                },
-                "examples": {
-                  "invalid": {
-                    "summary": "`action` is missing or not one of the tests. Or the body isn't the call's shape (no body, not JSON for its content type, a missing field, a field the call doesn't take, a wrong type): `errors` is then empty and `message` says what's wrong.",
-                    "value": {
-                      "error": "invalid",
-                      "message": "The request body isn't valid JSON for this request: unknown variant `fly`, expected one of `buy`, `partial_close`, `move_sl_breakeven`, `stale_price`, `kill_switch` at line 1 column 15.",
-                      "errors": {}
-                    }
-                  },
-                  "invalid_request": {
-                    "summary": "The body is not valid JSON.",
-                    "value": {
-                      "error": "invalid_request",
-                      "message": "The request body is not valid JSON."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayError"
-                },
-                "examples": {
-                  "rate_limited": {
-                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
-                    "value": {
-                      "error": "rate_limited",
-                      "message": "Too many requests; retry after the seconds in Retry-After."
-                    }
-                  }
-                }
-              }
-            },
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before the next call.",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "- `host_unavailable`: The sandbox didn't answer: read the copier's status before you try again.\n- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the copier service, or it didn't answer within 90 seconds. A change may still have been made: read the copier before you send it again.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/CopierRefusal"
-                    },
-                    {
-                      "$ref": "#/components/schemas/GatewayError"
-                    }
-                  ]
-                },
-                "examples": {
-                  "host_unavailable": {
-                    "summary": "The sandbox didn't answer: read the copier's status before you try again.",
-                    "value": {
-                      "error": "host_unavailable",
-                      "message": "The sandbox did not answer. Try again shortly."
-                    }
-                  },
                   "not_ready": {
                     "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
                     "value": {
@@ -17687,7 +16934,7 @@
             "$ref": "#/components/schemas/KillSwitchNotConnected"
           }
         ],
-        "description": "Engaging the kill switch answered 503: either a refusal before the engine, or the switch engaged\nwhile the terminal did not answer."
+        "description": "Engaging the kill switch answered 503: either a refusal that engaged nothing (the gateway's, or\n`hosted_ea_not_stopped` when the account's hosted EAs could not be stopped first), or the switch\nengaged while the terminal did not answer."
       },
       "KillSwitchView": {
         "type": "object",
@@ -19308,8 +18555,7 @@
           "region",
           "location",
           "host_kind",
-          "sandbox",
-          "sandbox_role"
+          "sandbox"
         ],
         "properties": {
           "id": {
@@ -19353,18 +18599,7 @@
           },
           "sandbox": {
             "type": "boolean",
-            "description": "Whether it is a sandbox account."
-          },
-          "sandbox_role": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "enum": [
-              "copy_follower",
-              null
-            ],
-            "description": "`copy_follower` for the sandbox copier's Follower, otherwise `null`."
+            "description": "Always `false`: the sandbox account can't be part of a copier."
           }
         },
         "additionalProperties": false
@@ -19791,7 +19026,6 @@
           "status",
           "kill_switch",
           "kill_switch_at",
-          "is_sandbox",
           "revision",
           "applied",
           "master",
@@ -19827,10 +19061,6 @@
               "null"
             ],
             "description": "When the kill switch was engaged, in Unix milliseconds, or `null` while it is not."
-          },
-          "is_sandbox": {
-            "type": "boolean",
-            "description": "Whether it is the workspace's sandbox copier."
           },
           "revision": {
             "type": "integer",
@@ -19880,7 +19110,6 @@
           "status",
           "kill_switch",
           "kill_switch_at",
-          "is_sandbox",
           "revision",
           "applied",
           "pending_hosts",
@@ -19919,10 +19148,6 @@
               "null"
             ],
             "description": "When the kill switch was engaged, in Unix milliseconds, or `null` while it is not."
-          },
-          "is_sandbox": {
-            "type": "boolean",
-            "description": "Whether it is the workspace's sandbox copier."
           },
           "revision": {
             "type": "integer",
@@ -19980,7 +19205,7 @@
       },
       "CopierList": {
         "type": "object",
-        "description": "The workspace's copiers, the sandbox copier last.",
+        "description": "The workspace's copiers.",
         "required": [
           "copiers"
         ],
@@ -20034,79 +19259,6 @@
           "message": {
             "type": "string",
             "description": "A reminder that the Follower's copied positions stay open and nothing manages them any more."
-          }
-        },
-        "additionalProperties": false
-      },
-      "SandboxCopierLaunch": {
-        "type": "object",
-        "description": "The workspace's sandbox copier.",
-        "required": [
-          "copier",
-          "created"
-        ],
-        "properties": {
-          "copier": {
-            "$ref": "#/components/schemas/Copier"
-          },
-          "created": {
-            "type": "boolean",
-            "description": "`true` when this call made it, `false` when the workspace had it already."
-          }
-        },
-        "additionalProperties": false
-      },
-      "CopierSandboxTest": {
-        "type": "object",
-        "description": "One quick test on the sandbox copier.",
-        "required": [
-          "action"
-        ],
-        "properties": {
-          "action": {
-            "type": "string",
-            "description": "The test to run.",
-            "enum": [
-              "buy",
-              "partial_close",
-              "move_sl_breakeven",
-              "stale_price",
-              "kill_switch"
-            ]
-          }
-        },
-        "additionalProperties": false
-      },
-      "CopierSandboxTestResult": {
-        "type": "object",
-        "description": "What a quick test did.",
-        "required": [
-          "action",
-          "ticket",
-          "message"
-        ],
-        "properties": {
-          "action": {
-            "type": "string",
-            "description": "The test that ran.",
-            "enum": [
-              "buy",
-              "partial_close",
-              "move_sl_breakeven",
-              "stale_price",
-              "kill_switch"
-            ]
-          },
-          "ticket": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "description": "The sandbox Master's position the test traded, or `null` (the kill switch)."
-          },
-          "message": {
-            "type": "string",
-            "description": "What happened, in a sentence."
           }
         },
         "additionalProperties": false
@@ -20378,11 +19530,10 @@
           },
           "source": {
             "type": "string",
-            "description": "Why the Master symbol is listed: `traded` in the last 90 days, `fx_major`, `listed` (the sandbox, where every symbol is), or `stored`.",
+            "description": "Why the Master symbol is listed: `traded` in the last 90 days, `fx_major`, or `stored`.",
             "enum": [
               "traded",
               "fx_major",
-              "listed",
               "stored"
             ]
           },
@@ -21543,7 +20694,7 @@
         "properties": {
           "account": {
             "type": "string",
-            "description": "The Follower's account id (`acc_...`)."
+            "description": "The Follower's account id (`acc_...`). Not the sandbox account."
           },
           "settings": {
             "oneOf": [
@@ -21574,7 +20725,7 @@
           },
           "master_account": {
             "type": "string",
-            "description": "The Master's account id (`acc_...`)."
+            "description": "The Master's account id (`acc_...`). Not the sandbox account."
           },
           "followers": {
             "type": "array",
@@ -23076,6 +22227,12 @@
         "code": "account_not_connected",
         "status": 503,
         "meaning": "The account's terminal is not connected to the engine (stopped, starting, or restarting). Nothing was sent, except by the kill switch: engaging it still engages it, and may already have deleted pending orders.",
+        "from": "engine"
+      },
+      {
+        "code": "hosted_ea_not_stopped",
+        "status": 503,
+        "meaning": "The account runs Hosted EAs, which stop before its kill switch engages, and they could not be stopped. Unlike `account_not_connected`, the switch is not engaged: nothing was blocked, deleted or closed, and the EAs may still be trading. Engage it again shortly.",
         "from": "engine"
       },
       {

@@ -10,7 +10,7 @@ them.
 
 The terminal (or cTrader connection) runs at Brokersocket, so your code runs anywhere Python does:
 one `pip install`, no terminal on your machine, and typed answers. It covers every call in the API
-document (21 account calls, 20 Trade copier calls and 13 webhook calls) and the price stream.
+document (21 account calls, 18 Trade copier calls and 13 webhook calls) and the price stream.
 
 | | The MetaTrader5 package | brokersocket |
 | --- | --- | --- |
@@ -250,7 +250,7 @@ See [MT4 accounts](https://docs.brokersocket.com/mt4) and
 
 ## Every call
 
-The client covers all 54 operations of the
+The client covers all 52 operations of the
 [API document](https://docs.brokersocket.com/openapi.json): the account calls on a handle from
 `client.account(id)`, and the workspace's Trade copier and webhooks on `client.copiers` and
 `client.webhooks`. `AsyncBrokersocket` has the same calls, awaited.
@@ -281,7 +281,6 @@ account id). Bodies are dicts with the API's field names.
 | A Follower's symbols, preview the lots | `client.copiers.follower_symbols(copier, follower)`, `client.copiers.put_follower_symbols(copier, follower, body)`, `client.copiers.rescan_follower_symbols(copier, follower)`, `client.copiers.preview(master=..., follower=..., mode=..., value=..., max_lots=...)` |
 | The copier's kill switch | `client.copiers.engage_kill_switch(copier)`, `client.copiers.lift_kill_switch(copier)` |
 | Copy trace and scorecard | `client.copiers.traces(copier, follower=..., code=..., result=..., cursor=..., limit=...)`, `client.copiers.trace(copier, trace)`, `client.copiers.scorecard(copier, days=..., follower=...)` |
-| The sandbox copier | `client.copiers.launch_sandbox()`, `client.copiers.sandbox_test(copier, body)` |
 
 ### Webhooks
 
@@ -478,6 +477,11 @@ except AccountUnavailable as error:
     print("engaged, but the terminal didn't answer:", error.kill_switch)
 ```
 
+On an account with Hosted EAs, the EAs are stopped before anything is engaged. When they can't be
+stopped, `engage` tries again, then raises `Unavailable` with the code `hosted_ea_not_stopped`:
+unlike `AccountUnavailable`, the switch is not engaged, nothing was blocked, deleted or closed,
+and the EAs may still be trading. Engage it again shortly.
+
 ## Trade copier
 
 The Trade copier copies one account's trades, the Master's, to up to 20 Followers in the same
@@ -500,25 +504,20 @@ automate it:
   raises `APIConnectionError` or `Unavailable` 503 `control_unavailable`, the change may have been
   made. Read the copier before you send it again. Their reads retry like the account reads.
 
-Every workspace has a free sandbox copier: a simulated MT5 Master and Follower with live prices and
-simulated fills, no broker and no slot. `launch_sandbox()` makes it, or answers the one the
-workspace has, so it is safe to call again. This tries it end to end:
+The workspace's sandbox account can't be part of a copier, as Master or Follower: its prices are
+simulated. To try one, use broker demo accounts, which can be either. This reads what your copiers
+did last:
 
 ```python
 from brokersocket import Brokersocket
 
 client = Brokersocket()
 
-launch = client.copiers.launch_sandbox()
-copier = launch["copier"]
-print(copier["id"], "made" if launch["created"] else "already there")
-
-# Buys 1.00 EURUSD on the sandbox Master, for the sandbox Follower to copy.
-test = client.copiers.sandbox_test(copier["id"], {"action": "buy"})
-print(test["message"])
-
-for trace in client.copiers.traces(copier["id"], limit=5)["traces"]:
-    print(trace["master_symbol"], trace["result"], trace["code"], trace["delay_ms"], "ms")
+for copier in client.copiers.list()["copiers"]:
+    traces = client.copiers.traces(copier["id"], limit=5)["traces"]
+    print(copier["name"], copier["status"], len(traces), "recent copies")
+    for trace in traces:
+        print(trace["master_symbol"], trace["result"], trace["code"], trace["delay_ms"], "ms")
 ```
 
 `client.copiers.preview(master=..., follower=..., mode=..., value=...)` shows what a 1.00 lot

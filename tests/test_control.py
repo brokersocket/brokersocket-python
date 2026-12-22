@@ -68,7 +68,6 @@ CONTROL_CALLS: dict[str, tuple[Call, str, Any]] = {
         "/v1/copiers/preview?master=acc_m&follower=acc_f&mode=multiplier&value=1.5&max_lots=off",
         None,
     ),
-    "launch_sandbox_copier": (lambda c: c.copiers.launch_sandbox(), "/v1/copiers/sandbox", None),
     "copier": (lambda c: c.copiers.get(CP), f"/v1/copiers/{CP}", None),
     "update_copier": (
         lambda c: c.copiers.update(CP, {"status": "paused"}),
@@ -121,11 +120,6 @@ CONTROL_CALLS: dict[str, tuple[Call, str, Any]] = {
         None,
     ),
     "copier_status": (lambda c: c.copiers.status(CP), f"/v1/copiers/{CP}/status", None),
-    "sandbox_test": (
-        lambda c: c.copiers.sandbox_test(CP, {"action": "buy"}),
-        f"/v1/copiers/{CP}/sandbox-tests",
-        {"action": "buy"},
-    ),
     "copy_traces": (
         lambda c: c.copiers.traces(CP, follower=CF, result="skipped", cursor="t_9", limit=20),
         f"/v1/copiers/{CP}/traces?follower={CF}&result=skipped&cursor=t_9&limit=20",
@@ -431,12 +425,12 @@ def test_bad_arguments_are_refused_before_sending(call: Call) -> None:
     ("options", "call", "seconds"),
     [
         # The gateway waits up to 90 s for the copier service: a copier call outlasts it.
-        ({}, lambda c: c.copiers.launch_sandbox(), 95.0),
+        ({}, lambda c: c.copiers.engage_kill_switch(CP), 95.0),
         ({}, lambda c: c.copiers.status(CP), 95.0),
         ({}, lambda c: c.webhooks.list(), 40.0),
-        ({"timeout": 10}, lambda c: c.copiers.launch_sandbox(), 10.0),
+        ({"timeout": 10}, lambda c: c.copiers.engage_kill_switch(CP), 10.0),
         ({"timeout": 10}, lambda c: c.copiers.status(CP, timeout=3), 3.0),
-        ({}, lambda c: c.copiers.sandbox_test(CP, {"action": "buy"}, timeout=120), 120.0),
+        ({}, lambda c: c.copiers.engage_kill_switch(CP, timeout=120), 120.0),
     ],
 )
 @pytest.mark.parametrize("flavour", ["sync", "async"])

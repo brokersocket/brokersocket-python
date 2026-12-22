@@ -3,6 +3,16 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.6.1 (22 Dec 2026)
+
+Built from the API document snapshot, fingerprint `fb2652227b60`. No API or behavior changes from
+`0.6.0`.
+
+### Spec
+
+- Synced `openapi.json` with the published document, which rewords the description of `feed` on
+  `CopierMasterLive`.
+
 ## 0.6.0 (22 Dec 2026)
 
 Built from the API document snapshot, fingerprint `865f349692d2`, which removes the sandbox

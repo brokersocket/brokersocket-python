@@ -10,7 +10,7 @@ them.
 
 The terminal (or cTrader connection) runs at Brokersocket, so your code runs anywhere Python does:
 one `pip install`, no terminal on your machine, and typed answers. It covers every call in the API
-document (21 account calls, 20 Trade copier calls and 13 webhook calls) and the price stream.
+document (21 account calls, 18 Trade copier calls and 13 webhook calls) and the price stream.
 
 | | The MetaTrader5 package | brokersocket |
 | --- | --- | --- |

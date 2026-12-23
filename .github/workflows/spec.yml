@@ -1,8 +1,8 @@
 name: API document
 
 # Daily, or run by hand after a docs deploy: fetch the published OpenAPI document and compare it
-# with the snapshot, every operation included (account, Trade copier and webhook calls). When it
-# differs, regenerate, run the types and tests, and open or update the one pull request from
+# with the snapshot, every operation included (account, Trade copier, webhook and rules calls).
+# When it differs, regenerate, run the types and tests, and open or update the one pull request from
 # spec/update, pass or fail. When the generator fails, update the one open issue about it instead.
 # The run fails whenever the SDK needs work (the generator or the tests fail) and whenever a step
 # can't do its job (oasdiff included), so a red run is the signal and the pull request or issue

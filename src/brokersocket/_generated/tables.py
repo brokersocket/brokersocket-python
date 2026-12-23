@@ -27,6 +27,7 @@ ERROR_STATUS: Final[dict[str, int]] = {
     "symbol_busy": 409,
     "range_too_large": 422,
     "kill_switch_engaged": 423,
+    "rule_blocked": 423,
     "billing_hold": 423,
     "rate_limited": 429,
     "account_not_connected": 503,
@@ -121,4 +122,13 @@ WEBHOOK_ERRORS: Final[tuple[str, ...]] = (
     "endpoint_paused",
     "not_retrying",
     "not_replayable",
+)
+
+# The codes a rules call refuses with (`RuleRefusal`).
+RULE_ERRORS: Final[tuple[str, ...]] = (
+    "not_found",
+    "invalid",
+    "conflict",
+    "forbidden",
+    "host_unavailable",
 )

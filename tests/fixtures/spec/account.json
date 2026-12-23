@@ -22,7 +22,8 @@
       "kill_switch": {
         "engaged": false,
         "since": null,
-        "deviation": null
+        "deviation": null,
+        "locks": []
       }
     }
   },

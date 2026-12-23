@@ -64,7 +64,19 @@
       "kill_switch": {
         "engaged": true,
         "since": 1794064225,
-        "deviation": 20
+        "deviation": 20,
+        "locks": [
+          {
+            "source": "manual",
+            "rule": null,
+            "name": null,
+            "template": null,
+            "since_ms": 1794064225310,
+            "auto_lift_at_ms": null,
+            "flatten": true,
+            "message": "The kill switch was engaged."
+          }
+        ]
       },
       "message": "The kill switch is engaged and the account has no positions or pending orders."
     }
@@ -103,7 +115,19 @@
       "kill_switch": {
         "engaged": true,
         "since": 1794064225,
-        "deviation": 20
+        "deviation": 20,
+        "locks": [
+          {
+            "source": "manual",
+            "rule": null,
+            "name": null,
+            "template": null,
+            "since_ms": 1794064225310,
+            "auto_lift_at_ms": null,
+            "flatten": true,
+            "message": "The kill switch was engaged."
+          }
+        ]
       },
       "message": "The kill switch is engaged, but the account's terminal did not answer, so nothing was closed. Engage it again once the terminal is connected."
     },

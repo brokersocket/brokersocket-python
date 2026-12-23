@@ -1,0 +1,140 @@
+{
+  "200": {
+    "lifted": {
+      "rule": {
+        "id": "rl_01kc3m9qf2v8s5t6x4b0c1d2e7",
+        "name": "Daily loss limit",
+        "template": "daily_loss",
+        "scope": "account",
+        "account": {
+          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+          "name": "ICMarketsSC-Live07 \u00b7 51288410",
+          "server": "ICMarketsSC-Live07",
+          "login": 51288410,
+          "platform": "mt5",
+          "sandbox": false
+        },
+        "definition": {
+          "version": 1,
+          "scope": {
+            "type": "account"
+          },
+          "stages": [
+            {
+              "when": {
+                "type": "daily_loss",
+                "unit": "percent",
+                "value": 4,
+                "basis": "higher"
+              },
+              "then": [
+                {
+                  "type": "flatten"
+                },
+                {
+                  "type": "lock"
+                }
+              ]
+            }
+          ],
+          "reset": {
+            "zone": "America/New_York",
+            "time": "17:00",
+            "auto_lift": true
+          },
+          "warn_at_percent": 80
+        },
+        "summary": {
+          "scope": "Whole account",
+          "trigger": "At a daily loss of 4% from the higher of day-start balance and equity",
+          "actions": "Close all trades, cancel pending orders and lock the account until the next reset at 17:00.",
+          "sentence": "At a daily loss of 4% from the higher of day-start balance and equity, Close all trades, cancel pending orders and lock the account until the next reset at 17:00."
+        },
+        "enabled": true,
+        "monitor_only": false,
+        "version": 1,
+        "status": "suspended",
+        "applied": true,
+        "lock": null,
+        "suspended_until": "2026-12-23T22:00:00.000Z",
+        "attention": null,
+        "last_run_at": "2026-12-23T15:02:10.000Z",
+        "created_at": "2026-12-23T09:15:00.000Z",
+        "updated_at": "2026-12-23T09:15:00.000Z"
+      },
+      "kill_switch": {
+        "engaged": false,
+        "locks": []
+      }
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such rule."
+    }
+  },
+  "409": {
+    "conflict": {
+      "error": "conflict",
+      "message": "This rule holds no lock on the account."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "Send confirm: true to lift the lock. Trading opens again at once.",
+      "errors": {
+        "confirm": [
+          "Send confirm: true to lift the lock. Trading opens again at once."
+        ]
+      }
+    },
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "host_unavailable": {
+      "error": "host_unavailable",
+      "message": "Couldn't reach this account right now. Check its status and try again."
+    },
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

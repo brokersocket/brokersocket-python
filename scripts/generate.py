@@ -328,6 +328,7 @@ def render_tables(document: Json) -> str:
     schemas = document["components"]["schemas"]
     states = schemas["RequestState"]["enum"]
     copier_errors = schemas["CopierRefusal"]["properties"]["error"]["enum"]
+    rule_errors = schemas["RuleRefusal"]["properties"]["error"]["enum"]
     webhook_errors = schemas["WebhookRefusal"]["properties"]["error"]["enum"]
     lines = [
         HEADER,
@@ -358,6 +359,11 @@ def render_tables(document: Json) -> str:
         "# The codes a webhook call refuses with (`WebhookRefusal`).",
         "WEBHOOK_ERRORS: Final[tuple[str, ...]] = (",
         *[f"    {json.dumps(code)}," for code in webhook_errors],
+        ")",
+        "",
+        "# The codes a rules call refuses with (`RuleRefusal`).",
+        "RULE_ERRORS: Final[tuple[str, ...]] = (",
+        *[f"    {json.dumps(code)}," for code in rule_errors],
         ")",
         "",
     ]

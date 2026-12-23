@@ -3,6 +3,47 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.7.0 (23 Dec 2026)
+
+Built from the API document snapshot, fingerprint `8a182118e9b1`, which adds Rules and removes the
+Trade copier's daily drawdown limit.
+
+### Removed
+
+- Breaking: the Trade copier's daily drawdown limit. `daily_drawdown_pct` is removed from
+  `FollowerSettings` and `FollowerSettingsInput`; `daily_drawdown_pct` and
+  `daily_drawdown_limit_pct` from `CopierFollowerLive`; and `worst_daily_drawdown_pct` from
+  `CopierScorecard`. To migrate, set a `daily_loss` or `max_drawdown` account rule with
+  `client.rules`. `equity_protector` stays in the enums for older history.
+
+### Added
+
+- `client.rules`, on `Brokersocket` and `AsyncBrokersocket`, covering all 13 operations under
+  `/v1/rules`: `list`, `create`, `preview`, `status`, `get`, `update`, `delete`, `lift_lock`,
+  `presets`, `apply_preset`, `clone`, `executions` and `execution`. Reads and `preview` (a POST that
+  stores nothing) are retried; changes are sent once. `lift_lock` takes `{"confirm": True}`, which
+  the SDK never fills in. Calls have the copier calls' 95 s default attempt timeout.
+- `RuleBlocked` for `423 rule_blocked`, raised when an order would cross a rule's limit on the
+  account. Never retried: nothing was sent. If an earlier attempt may have been sent, the call ends
+  as `OutcomeUnknown` with `RuleBlocked` as its cause. Closing positions, cancelling orders and
+  setting stops still work.
+- Types for the Rules schemas in `brokersocket.types`, with `RuleRefusal` and `KillSwitchLockView`,
+  plus `locks` and `message` on `KillSwitchView`, `swap` on `CopierPosition` and `connected` on
+  `CopierFollowerLive`.
+- Webhook event types `rule.triggered`, `rule.warning`, `rule.locked`, `rule.unlocked` and
+  `rule.attention`, and patterns `rules.*` and `rule.*`.
+
+### Changed
+
+- Lifting an account's kill switch removes only the manual lock: when a rule holds the switch too,
+  the answer still has `engaged: True`, with the rules in `locks` and a `message` naming them.
+- `resume` on a Follower now resumes one paused by `conflict` or `spec_drift`.
+- Rules refusals raise the existing `NotFound`, `InvalidRequest`, `Conflict` and `Unavailable`.
+
+### Spec
+
+- 65 operations, up from 52: the 13 under `/v1/rules`.
+
 ## 0.6.1 (22 Dec 2026)
 
 Built from the API document snapshot, fingerprint `fb2652227b60`. No API or behavior changes from

@@ -231,6 +231,19 @@ README_METHODS = {
     "webhook_delivery": "client.webhooks.delivery(",
     "replay_webhook_delivery": "client.webhooks.replay_delivery(",
     "retry_webhook_delivery": "client.webhooks.retry_delivery(",
+    "list_rules": "client.rules.list(",
+    "create_rule": "client.rules.create(",
+    "preview_rule": "client.rules.preview(",
+    "rule_status": "client.rules.status(",
+    "rule": "client.rules.get(",
+    "update_rule": "client.rules.update(",
+    "delete_rule": "client.rules.delete(",
+    "lift_rule_lock": "client.rules.lift_lock(",
+    "list_rule_presets": "client.rules.presets(",
+    "apply_rule_preset": "client.rules.apply_preset(",
+    "clone_rules": "client.rules.clone(",
+    "list_rule_executions": "client.rules.executions(",
+    "rule_execution": "client.rules.execution(",
 }
 
 

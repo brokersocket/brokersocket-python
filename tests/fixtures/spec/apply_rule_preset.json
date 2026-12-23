@@ -1,0 +1,255 @@
+{
+  "201": {
+    "applied": {
+      "rules": [
+        {
+          "id": "rl_01kc3m9qf3a1b2c3d4e5f6g7h8",
+          "name": "Daily loss limit",
+          "template": "daily_loss",
+          "scope": "account",
+          "account": {
+            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+            "name": "ICMarketsSC-Live07 \u00b7 51288410",
+            "server": "ICMarketsSC-Live07",
+            "login": 51288410,
+            "platform": "mt5",
+            "sandbox": false
+          },
+          "definition": {
+            "version": 1,
+            "scope": {
+              "type": "account"
+            },
+            "stages": [
+              {
+                "when": {
+                  "type": "daily_loss",
+                  "unit": "percent",
+                  "value": 4,
+                  "basis": "higher"
+                },
+                "then": [
+                  {
+                    "type": "flatten"
+                  },
+                  {
+                    "type": "lock"
+                  }
+                ]
+              }
+            ],
+            "reset": {
+              "zone": "America/New_York",
+              "time": "17:00",
+              "auto_lift": true
+            },
+            "warn_at_percent": 80
+          },
+          "summary": {
+            "scope": "Whole account",
+            "trigger": "At a daily loss of 4% from the higher of day-start balance and equity",
+            "actions": "Close all trades, cancel pending orders and lock the account until the next reset at 17:00.",
+            "sentence": "At a daily loss of 4% from the higher of day-start balance and equity, Close all trades, cancel pending orders and lock the account until the next reset at 17:00."
+          },
+          "enabled": true,
+          "monitor_only": false,
+          "version": 1,
+          "status": "active",
+          "applied": true,
+          "lock": null,
+          "suspended_until": null,
+          "attention": null,
+          "last_run_at": null,
+          "created_at": "2026-12-23T09:20:00.000Z",
+          "updated_at": "2026-12-23T09:20:00.000Z"
+        },
+        {
+          "id": "rl_01kc3m9qf4b2c3d4e5f6g7h8j9",
+          "name": "Max drawdown",
+          "template": "max_drawdown",
+          "scope": "account",
+          "account": {
+            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+            "name": "ICMarketsSC-Live07 \u00b7 51288410",
+            "server": "ICMarketsSC-Live07",
+            "login": 51288410,
+            "platform": "mt5",
+            "sandbox": false
+          },
+          "definition": {
+            "version": 1,
+            "scope": {
+              "type": "account"
+            },
+            "stages": [
+              {
+                "when": {
+                  "type": "max_drawdown",
+                  "unit": "percent",
+                  "value": 8,
+                  "floor": "static",
+                  "start_equity": 100000
+                },
+                "then": [
+                  {
+                    "type": "flatten"
+                  },
+                  {
+                    "type": "lock"
+                  }
+                ]
+              }
+            ],
+            "reset": {
+              "zone": "America/New_York",
+              "time": "17:00",
+              "auto_lift": false
+            },
+            "warn_at_percent": 80
+          },
+          "summary": {
+            "scope": "Whole account",
+            "trigger": "When equity falls 8% below $100,000",
+            "actions": "Close all trades, cancel pending orders and lock until someone lifts it.",
+            "sentence": "When equity falls 8% below $100,000, Close all trades, cancel pending orders and lock until someone lifts it."
+          },
+          "enabled": true,
+          "monitor_only": false,
+          "version": 1,
+          "status": "active",
+          "applied": true,
+          "lock": null,
+          "suspended_until": null,
+          "attention": null,
+          "last_run_at": null,
+          "created_at": "2026-12-23T09:15:00.000Z",
+          "updated_at": "2026-12-23T09:15:00.000Z"
+        },
+        {
+          "id": "rl_01kc3m9qf5c3d4e5f6g7h8j9k0",
+          "name": "Weekend close",
+          "template": "session",
+          "scope": "account",
+          "account": {
+            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+            "name": "ICMarketsSC-Live07 \u00b7 51288410",
+            "server": "ICMarketsSC-Live07",
+            "login": 51288410,
+            "platform": "mt5",
+            "sandbox": false
+          },
+          "definition": {
+            "version": 1,
+            "scope": {
+              "type": "account"
+            },
+            "stages": [
+              {
+                "when": {
+                  "type": "session",
+                  "zone": "America/New_York",
+                  "allowed": [],
+                  "blackouts": [],
+                  "daily_flat": null,
+                  "weekend": {
+                    "close_at": "17:00",
+                    "minutes_before": 15,
+                    "reopen_day": "sun",
+                    "reopen_at": "17:00"
+                  }
+                },
+                "then": [
+                  {
+                    "type": "flatten"
+                  },
+                  {
+                    "type": "lock"
+                  }
+                ]
+              }
+            ],
+            "reset": null,
+            "warn_at_percent": null
+          },
+          "summary": {
+            "scope": "Whole account",
+            "trigger": "Outside trading hours",
+            "actions": "Close all trades, cancel pending orders and lock the account when closed.",
+            "sentence": "Outside trading hours, Close all trades, cancel pending orders and lock the account when closed."
+          },
+          "enabled": true,
+          "monitor_only": false,
+          "version": 1,
+          "status": "active",
+          "applied": true,
+          "lock": null,
+          "suspended_until": null,
+          "attention": null,
+          "last_run_at": null,
+          "created_at": "2026-12-23T09:15:00.000Z",
+          "updated_at": "2026-12-23T09:15:00.000Z"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such preset."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "Profit target must be above 0.",
+      "errors": {
+        "inputs.profit_target": [
+          "Profit target must be above 0."
+        ]
+      }
+    },
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

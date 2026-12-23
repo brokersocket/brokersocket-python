@@ -46,8 +46,7 @@
             "pending": "copy_on_fill",
             "max_age_ms": 5000,
             "max_price_distance": null,
-            "sl_buffer": null,
-            "daily_drawdown_pct": null
+            "sl_buffer": null
           },
           "resume_seq": 0,
           "hop": "same_host",
@@ -87,8 +86,7 @@
             "pending": "copy_on_fill",
             "max_age_ms": 5000,
             "max_price_distance": null,
-            "sl_buffer": null,
-            "daily_drawdown_pct": 4
+            "sl_buffer": null
           },
           "resume_seq": 0,
           "hop": "same_host",
@@ -162,7 +160,7 @@
           "This account already follows a copier."
         ],
         "followers.1.settings.max_age_ms": [
-          "The stale guard's max age is 0.1 to 600 seconds."
+          "Max age is 0.1 to 600 seconds."
         ]
       }
     },

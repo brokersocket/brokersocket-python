@@ -16,7 +16,7 @@ import importlib.util
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, get_args, get_origin
 
 import pytest
 
@@ -213,6 +213,26 @@ def test_every_schema_is_public_under_its_own_name() -> None:
     assert generated == schemas, "the type generator named a type the document doesn't"
     assert public == generated
     assert "TradeRequest" not in public, "the SDK's TradeRequest is the recorded request"
+
+
+def literal_values(alias: Any) -> set[str]:
+    return {
+        value for arg in get_args(alias) if get_origin(arg) is Literal for value in get_args(arg)
+    }
+
+
+def test_webhook_types_include_the_rules_events() -> None:
+    events = literal_values(brokersocket.types.WebhookEventType)
+    patterns = literal_values(brokersocket.types.WebhookEventPattern)
+
+    assert {
+        "rule.triggered",
+        "rule.warning",
+        "rule.locked",
+        "rule.unlocked",
+        "rule.attention",
+    } <= events
+    assert {"rules.*", "rule.*"} <= patterns
 
 
 def test_every_operation_in_the_snapshot_is_listed() -> None:

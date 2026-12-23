@@ -3,14 +3,15 @@
 [Website](https://brokersocket.com) · [Try the API](https://brokersocket.com/metatrader-rest-api) · [Documentation](https://docs.brokersocket.com/sdks) · [Free sandbox](https://app.brokersocket.com/register)
 
 Python client for the Brokersocket API: trade MetaTrader 5, MetaTrader 4 and cTrader accounts
-hosted by Brokersocket from Linux, macOS or Windows, and run the Trade copier and webhooks between
-them.
+hosted by Brokersocket from Linux, macOS or Windows, and run the Trade copier, webhooks and
+automation rules on them.
 
 ## Why
 
 The terminal (or cTrader connection) runs at Brokersocket, so your code runs anywhere Python does:
 one `pip install`, no terminal on your machine, and typed answers. It covers every call in the API
-document (21 account calls, 18 Trade copier calls and 13 webhook calls) and the price stream.
+document (21 account calls, 18 Trade copier calls, 13 webhook calls and 13 rules calls) and the
+price stream.
 
 | | The MetaTrader5 package | brokersocket |
 | --- | --- | --- |
@@ -250,10 +251,10 @@ See [MT4 accounts](https://docs.brokersocket.com/mt4) and
 
 ## Every call
 
-The client covers all 52 operations of the
+The client covers all 65 operations of the
 [API document](https://docs.brokersocket.com/openapi.json): the account calls on a handle from
-`client.account(id)`, and the workspace's Trade copier and webhooks on `client.copiers` and
-`client.webhooks`. `AsyncBrokersocket` has the same calls, awaited.
+`client.account(id)`, and the workspace's Trade copier, webhooks and rules on `client.copiers`,
+`client.webhooks` and `client.rules`. `AsyncBrokersocket` has the same calls, awaited.
 
 ### Accounts
 
@@ -291,6 +292,17 @@ A webhook's id is `wh_...` and a delivery's `wdl_...`.
 | Webhooks | `client.webhooks.list()`, `client.webhooks.create(body)`, `client.webhooks.get(webhook)`, `client.webhooks.update(webhook, body)`, `client.webhooks.delete(webhook)` |
 | Secret, pause, resume, test | `client.webhooks.rotate_secret(webhook)`, `client.webhooks.pause(webhook)`, `client.webhooks.resume(webhook)`, `client.webhooks.test(webhook, body)` (the body is optional) |
 | Deliveries | `client.webhooks.deliveries(webhook, event=..., account=..., status=..., before=..., limit=...)`, `client.webhooks.delivery(webhook, delivery)`, `client.webhooks.replay_delivery(webhook, delivery)`, `client.webhooks.retry_delivery(webhook, delivery)` |
+
+### Rules
+
+A rule's id is `rl_...` and an execution's `ev_...`. Bodies are dicts with the API's field names.
+
+| Call | Method |
+| --- | --- |
+| Rules | `client.rules.list(account=..., scope=..., status=...)`, `client.rules.create(body)`, `client.rules.preview(body)`, `client.rules.get(rule)`, `client.rules.update(rule, body)`, `client.rules.delete(rule)` |
+| Status and locks | `client.rules.status(account=...)`, `client.rules.lift_lock(rule, body)` (send `{"confirm": True}`) |
+| Presets and cloning | `client.rules.presets()`, `client.rules.apply_preset(pack, body)`, `client.rules.clone(body)` |
+| Execution log | `client.rules.executions(account=..., rule=..., outcome=..., since=..., cursor=..., limit=...)`, `client.rules.execution(execution)` |
 
 Query arguments are keywords, and any left out are not sent. Answers are the API's JSON as it is,
 envelopes included: `copiers.list()` answers a `CopierList` (`{"copiers": [...]}`),
@@ -385,12 +397,13 @@ An exception means there is no recorded request in hand. Every exception derives
 `BrokersocketError`. A refusal from the API is an `APIError` with `status`, `code` (the API's
 `error`), `message`, `body` and `raw`, and a subclass for each kind: `AuthenticationError`,
 `NotFound`, `InvalidRequest`, `Conflict`, `SymbolBusy`, `RateLimited`, `KillSwitchEngaged`,
-`BillingHold`, `AccountUnavailable`, `EngineBusy`, `Unavailable`, `TerminalTimeout`,
-`TerminalError`, `NoPrice` and the rest. `RateLimited` is a `429 rate_limited`, over the gateway's
+`RuleBlocked`, `BillingHold`, `AccountUnavailable`, `EngineBusy`, `Unavailable`,
+`TerminalTimeout`, `TerminalError`, `NoPrice` and the rest. `RateLimited` is a `429 rate_limited`, over the gateway's
 request rate or with too many reads in progress on one account; nothing was sent, and its
 `retry_after` is the wait in seconds. Every account call (reads, order checks, the kill switch and
-trade calls) and the copier and webhook reads wait that long and try again on their own; a copier
-or webhook change never does. A network failure is an `APIConnectionError` (or `APITimeoutError`). None of
+trade calls) and the copier, webhook and rules reads wait that long and try again on their own;
+a copier, webhook or rules change never does; `rules.preview` is a POST that stores nothing and
+retries like a read. A network failure is an `APIConnectionError` (or `APITimeoutError`). None of
 these, raised from a trade call, means anything was sent, with one exception:
 
 **`OutcomeUnknown`** means the trade may have reached the account's host and no answer came
@@ -404,8 +417,8 @@ connection, an answer that isn't the API's JSON, `symbol_busy`, `rate_limited` o
 `history_syncing` with `Retry-After`) are tried
 again, twice by default, waiting 0.5 s and then 1 s (or what `Retry-After` says), and no new
 attempt starts 60 seconds after the first: a market order sent minutes late is not what you
-asked for. Refusals that won't change, such as a bad key or `kill_switch_engaged`, are raised at
-once.
+asked for. Refusals that won't change, such as a bad key, `kill_switch_engaged` or
+`rule_blocked`, are raised at once.
 
 To survive a crash or a cancellation, make the key yourself and save it before sending. After a
 restart, the same call with the same key returns the recorded request instead of trading again.
@@ -452,8 +465,8 @@ else:
 ```
 
 Timeouts and retries can be set on the client, or per call. An attempt may take 40 seconds by
-default, and a copier call's 95 (the gateway gives it up to 90, as it may wait on several hosts); a
-`timeout` you set replaces both:
+default, and a copier or rules call's 95 (the gateway gives them up to 90, as they may wait on
+several hosts); a `timeout` you set replaces both:
 
 ```python
 from brokersocket import Brokersocket
@@ -494,15 +507,18 @@ automate it:
   `put_follower_symbols`.
 - **Pausing keeps closes flowing; removing and deleting don't.** `update(copier, {"status":
   "paused"})`, or `change_follower(copier, follower, {"enabled": False})`, stops new copies while
-  closes and reductions of copied positions still reach the Followers. `remove_follower` and
-  `delete` stop everything: copied positions stay open and nothing manages them any more.
+  closes and reductions of copied positions still reach the Followers. `change_follower(copier,
+  follower, {"resume": True})` resumes a Follower paused by `conflict` or `spec_drift`.
+  `remove_follower` and `delete` stop everything: copied positions stay open and nothing manages
+  them any more.
 - **The copier's kill switch closes positions.** `engage_kill_switch(copier)` closes every copied
   position on every Follower and skips new copies until `lift_kill_switch(copier)`; the Master is
   not touched, and lifting reopens nothing. An account's own kill switch is `acct.kill_switch`.
-- **A change is sent once.** The copier and webhook changes (every call but their reads) take
-  `timeout` and no `max_retries`, and are never repeated: they carry no idempotency key, so if one
-  raises `APIConnectionError` or `Unavailable` 503 `control_unavailable`, the change may have been
-  made. Read the copier before you send it again. Their reads retry like the account reads.
+- **A change is sent once.** The copier, webhook and rules changes (every call but their reads
+  and `rules.preview`) take `timeout` and no `max_retries`, and are never repeated: they carry no
+  idempotency key, so if one raises `APIConnectionError` or `Unavailable` 503 `control_unavailable`,
+  the change may have been made. Read it back before you send it again. Their reads retry like the
+  account reads.
 
 The workspace's sandbox account can't be part of a copier, as Master or Follower: its prices are
 simulated. To try one, use broker demo accounts, which can be either. This reads what your copiers
@@ -523,18 +539,63 @@ for copier in client.copiers.list()["copiers"]:
 `client.copiers.preview(master=..., follower=..., mode=..., value=...)` shows what a 1.00 lot
 Master trade would be on a Follower before you add it, and stores nothing. `status(copier)` asks
 every host for its positions and each Follower's copy status, and `scorecard(copier, days=7)` sums
-up delay, fill rate, slippage and drawdown. A refusal raises `NotFound` (`not_found`),
+up delay, fill rate and slippage. The copier's former daily drawdown limit is gone: set an account
+rule such as `daily_loss` or `max_drawdown` with `client.rules` instead (and migrate a saved
+`daily_drawdown_pct` setting to that rule). A refusal raises `NotFound` (`not_found`),
 `InvalidRequest` (`invalid`, with each field's messages in `body["errors"]` by the field's path,
 such as `"followers.0.settings.sizing.value"`), `Conflict` (`conflict`: the copier doesn't allow it
 now) or `Unavailable` (`host_unavailable`: a host didn't answer). See the
-[Trade copier guide](https://docs.brokersocket.com/trade-copier) for sizing, stops, stale guards
-and the equity protector.
+[Trade copier guide](https://docs.brokersocket.com/trade-copier) for sizing, stops and stale
+guards.
+
+## Rules
+
+Automation rules watch positions or a whole account and act when a trigger or limit is reached. A
+live account rule can close positions, set stops and lock the account when its limit is reached,
+with no prompt to confirm: start with `monitor_only: True` (a dry run that records what it would
+do) or check a definition with `preview`, which stores nothing. Rules act for the key's workspace,
+on the accounts named in their definition.
+
+- **Changes are sent once.** `create`, `update`, `delete`, `lift_lock`, `apply_preset` and `clone`
+  take `timeout` and no `max_retries`, and are never repeated: if one raises `APIConnectionError`
+  or `Unavailable` 503 `control_unavailable`, the change may have been made, so read the rule
+  before sending it again. Reads and `preview` (a POST that stores nothing) retry like the account
+  reads. Every rules call has the 95 second default attempt timeout.
+- **Lifting a lock needs confirmation.** `client.rules.lift_lock(rule, {"confirm": True})` lifts the
+  rule's lock: trading opens again at once if no other lock is held, and the rule is suspended
+  until its next reset (a `max_drawdown` rule restarts from the current equity). The SDK never
+  fills `confirm` in. A rule that holds no lock raises `Conflict`; a host that doesn't answer
+  raises `Unavailable` (`host_unavailable`) with the lock's state unknown, so read the rule before
+  trying again. An account's kill switch can be held by a rule too: `acct.kill_switch.lift()`
+  takes off only the manual lock and answers `engaged: True` while a rule still holds it.
+- **Orders past a rule's limit are refused.** An order that would go past an account rule's limit
+  raises `RuleBlocked` (`rule_blocked`, 423), never retried, with the rule and its limit in
+  `message`. Closing positions, cancelling orders and setting stops still work.
+
+```python
+from brokersocket import Brokersocket
+
+client = Brokersocket()
+
+for rule in client.rules.list()["rules"]:
+    print(rule["name"], rule["template"], rule["status"])
+
+for account in client.rules.status()["accounts"]:
+    print(account["account"]["name"], account["connected"], len(account["rules"]), "rules")
+```
+
+Refusals raise `NotFound` (`not_found`), `InvalidRequest` (`invalid`, with each field's messages in
+`body["errors"]` by path such as `"stages.0.when.value"`), `Conflict` (`conflict`) or `Unavailable`
+(`host_unavailable`, `control_unavailable`, `not_ready`). See the
+[Rules guide](https://docs.brokersocket.com/rules),
+[Rule executions](https://docs.brokersocket.com/api/rule-executions) and
+[Rule presets](https://docs.brokersocket.com/api/rule-presets).
 
 ## Webhooks
 
 A webhook is a URL on your own HTTPS server that Brokersocket posts signed events to: a deal
 filled, a request settled, an account disconnected, the kill switch engaged, a TradingView alert
-refused. A workspace has at most 20. The API never answers a webhook's signing secret, only
+refused, or a rule triggered, warned or locked the account. A workspace has at most 20. The API never answers a webhook's signing secret, only
 `secret_hint`, its last four characters: the secret itself is in the dashboard.
 `rotate_secret(webhook)` makes a new one, and the old one keeps signing for 24 hours.
 
@@ -673,6 +734,9 @@ in an error message by this SDK.
   [cTrader accounts](https://docs.brokersocket.com/ctrader),
   [Trade copier](https://docs.brokersocket.com/trade-copier),
   [Webhooks](https://docs.brokersocket.com/webhooks),
+  [Rules](https://docs.brokersocket.com/rules),
+  [Rule executions](https://docs.brokersocket.com/api/rule-executions),
+  [Rule presets](https://docs.brokersocket.com/api/rule-presets),
   [Price streaming](https://docs.brokersocket.com/price-streaming)
 - [MCP server](https://docs.brokersocket.com/mcp) for AI apps
 - [Changelog](CHANGELOG.md)

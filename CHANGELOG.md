@@ -3,6 +3,57 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.7.0 (23 Dec 2026)
+
+Built from the API document snapshot, fingerprint `8a182118e9b1`, which adds automation rules and
+removes the Trade copier's daily drawdown limit. It covers all 65 operations: 21 account calls,
+18 Trade copier calls, 13 webhook calls and 13 rules calls, on `Brokersocket` and
+`AsyncBrokersocket` alike.
+
+### Removed
+
+- Breaking: the Trade copier's daily drawdown limit. `daily_drawdown_pct` is removed from
+  `FollowerSettings` and `FollowerSettingsInput`; `daily_drawdown_pct` and
+  `daily_drawdown_limit_pct` from `CopierFollowerLive`; and `worst_daily_drawdown_pct` from
+  `CopierScorecard`. Migration: set an account rule such as `daily_loss` or `max_drawdown` on the
+  account with `client.rules.create` instead. `equity_protector` stays in the enums for older
+  history.
+
+### Added
+
+- `client.rules` and `AsyncBrokersocket.rules`, with all 13 Rules calls: `list`, `create`,
+  `preview`, `status`, `get`, `update`, `delete`, `lift_lock`, `presets`, `apply_preset`, `clone`,
+  `executions` and `execution`. `preview` is a POST that stores nothing, with a body, and retries
+  like the reads. `create`, `update`, `delete`, `lift_lock`, `apply_preset` and `clone` are sent
+  once and never repeated. Every rules call has the 95 s default attempt timeout.
+- `RuleBlocked` (`rule_blocked`, 423), exported: an automation rule on the account limits how much
+  it may take on and this order would go past it. Never retried; closing positions, cancelling
+  orders and setting stops still work.
+- Types for every new Rules schema in `brokersocket.types`, including `RuleRefusal` and
+  `KillSwitchLockView`, and the query types for the three filtered reads.
+- Trade copier fields `swap` on `CopierPosition` and `connected` on `CopierFollowerLive`.
+- Webhook event types `rule.triggered`, `rule.warning`, `rule.locked`, `rule.unlocked` and
+  `rule.attention`, and patterns `rules.*` and `rule.*`.
+- README sections "Rules" and its call table, covering `monitor_only`, `preview`, single-send
+  changes, `lift_lock` confirmation and `RuleBlocked`.
+
+### Changed
+
+- `KillSwitchView` has `locks` (what holds the switch) and an optional `message`. Lifting an
+  account's kill switch takes off only the manual lock: when a rule also holds it, the answer still
+  has `engaged: true` and `message` names the rule. The docs on `kill_switch.lift` and
+  `KillSwitchEngaged` say so.
+- `change_follower` with `resume: True` resumes a Follower paused by `conflict` or `spec_drift`.
+- Rules calls' refusals raise the existing `NotFound`, `InvalidRequest`, `Conflict` and
+  `Unavailable` classes; their docs include rules.
+- README counts, error list, retry and timeout paragraphs, webhook events and scorecard wording
+  updated for rules and the removed drawdown limit.
+
+### Spec
+
+- 65 operations: 13 added under `/v1/rules`, and the daily drawdown fields removed from the Trade
+  copier schemas.
+
 ## 0.6.1 (22 Dec 2026)
 
 Built from the API document snapshot, fingerprint `fb2652227b60`. No API or behavior changes from

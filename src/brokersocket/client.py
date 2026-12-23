@@ -16,10 +16,14 @@ from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidSta
 from websockets.sync.client import ClientConnection, connect
 
 from ._control import (
-    COPIER_TIMEOUT,
+    CONTROL_TIMEOUT,
     COPIERS,
+    RULES,
     WEBHOOKS,
     DeliveryStatus,
+    RuleOutcome,
+    RuleQueryStatus,
+    RuleScope,
     SizingMode,
     TraceCode,
     TraceResult,
@@ -28,6 +32,7 @@ from ._control import (
     follower_path,
     id_segment,
     query,
+    rule_path,
     webhook_path,
 )
 from ._core import (
@@ -87,10 +92,12 @@ from .models import TradeRequest
 from .prices import PriceEvent
 from .types import (
     AccountView,
+    ApplyRulePreset,
     BarView,
     ChangeFollower,
     ChangeWebhook,
     CheckView,
+    CloneRules,
     CloseAllOutcome,
     Copier,
     CopierDeleted,
@@ -104,23 +111,38 @@ from .types import (
     CopyTracePage,
     CreateCopier,
     CreateCopierFollower,
+    CreateRule,
     DealView,
     FillingParam,
     HistoryOrderView,
     KillSwitchOutcome,
     KillSwitchView,
+    LiftRule,
     NewWebhook,
     OrderTypeParam,
     PendingOrderView,
     PositionSide,
     PositionView,
+    PreviewRule,
     PutFollowerSymbols,
+    RuleDeleted,
+    RuleExecutionPage,
+    RuleExecutionShown,
+    RuleLifted,
+    RuleList,
+    RulePackList,
+    RulePreview,
+    RuleSaved,
+    RuleSavedAll,
+    RuleShown,
+    RuleStatusList,
     SymbolSummaryView,
     SymbolView,
     TickView,
     Timeframe,
     TypeTimeParam,
     UpdateCopier,
+    UpdateRule,
     Webhook,
     WebhookDeleted,
     WebhookDeliveryDetail,
@@ -130,18 +152,18 @@ from .types import (
     WebhookTestRequest,
 )
 
-__all__ = ["Account", "Brokersocket", "Copiers", "PriceStream", "Webhooks"]
+__all__ = ["Account", "Brokersocket", "Copiers", "PriceStream", "Rules", "Webhooks"]
 
 
 class Brokersocket:
     """A client for the Brokersocket API: `account(id)` for an account's calls, `copiers` for
-    the Trade copier and `webhooks` for webhook endpoints.
+    the Trade copier, `webhooks` for webhook endpoints and `rules` for automation rules.
 
     `api_key` defaults to the BROKERSOCKET_API_KEY environment variable. `timeout` is per
     attempt, in seconds. A call that fails in a way worth repeating is tried again up to
     `max_retries` times, with the same idempotency key, and no new attempt starts
-    `retry_deadline` seconds after the first one began. Copier and webhook changes carry no
-    key, so they are sent once and never repeated. Pass your own `http_client` for proxies or
+    `retry_deadline` seconds after the first one began. Copier, webhook and rules changes carry
+    no key, so they are sent once and never repeated. Pass your own `http_client` for proxies or
     custom transports.
     """
 
@@ -163,6 +185,7 @@ class Brokersocket:
         self._requester = _Requester(opts, http_client or httpx.Client(), _sleep or time.sleep)
         self.copiers = Copiers(self._requester)
         self.webhooks = Webhooks(self._requester)
+        self.rules = Rules(self._requester)
 
     def account(self, account_id: str) -> Account:
         """The handle for one account: every call is for one account."""
@@ -777,7 +800,9 @@ class KillSwitch(_Resource):
     def lift(
         self, *, timeout: float | None = None, max_retries: int | None = None
     ) -> KillSwitchView:
-        """Lift the kill switch, so new exposure is allowed again."""
+        """Lift the manual kill switch lock, so new exposure is allowed again. A rule's own lock
+        stays until it is lifted with `rules.lift_lock`; while one holds the switch the answer
+        still has `engaged: true` and `message` names the rule."""
         spec = safe("lift_kill_switch", "DELETE", self._account, "/kill-switch")
         return cast(KillSwitchView, self._requester.call(spec, timeout, max_retries))
 
@@ -981,7 +1006,7 @@ class Copiers:
         self._requester = requester
 
     def _call(self, spec: Spec, timeout: float | None, max_retries: int | None) -> Any:
-        return self._requester.call(spec, timeout, max_retries, COPIER_TIMEOUT)
+        return self._requester.call(spec, timeout, max_retries, CONTROL_TIMEOUT)
 
     def list(self, *, timeout: float | None = None, max_retries: int | None = None) -> CopierList:
         """Every copier, briefly, in `copiers`."""
@@ -1060,7 +1085,8 @@ class Copiers:
         *,
         timeout: float | None = None,
     ) -> Copier:
-        """Change a Follower's settings, turn its copying off or on, or resume it."""
+        """Change a Follower's settings, turn its copying off or on, or resume it (from a pause
+        by conflict or spec drift)."""
         path = follower_path(copier_id, follower_id)
         spec = control_change("change_follower", "PATCH", path, body)
         return cast(Copier, self._call(spec, timeout, None))
@@ -1159,6 +1185,164 @@ class Copiers:
         params = query(days=days, follower=follower)
         spec = control_read("copier_scorecard", copier_path(copier_id, "/scorecard"), params)
         return cast(CopierScorecard, self._call(spec, timeout, max_retries))
+
+
+class Rules:
+    """Automation rules: `client.rules`. Every call is for the key's workspace.
+
+    Reads are tried again like any read, and `preview` is a POST that stores nothing and is
+    retried like a read. A change (create, update, delete, lift_lock, apply_preset, clone) is
+    sent once and never repeated: if it raises APIConnectionError, or Unavailable with code
+    control_unavailable, the change may have been made, so read the rule before sending it
+    again. Lifting a lock can answer Unavailable with code host_unavailable: the lock's state is
+    unknown, so read the rule before trying again. Answers are the API's JSON as it came.
+    """
+
+    def __init__(self, requester: _Requester) -> None:
+        self._requester = requester
+
+    def _call(self, spec: Spec, timeout: float | None, max_retries: int | None) -> Any:
+        return self._requester.call(spec, timeout, max_retries, CONTROL_TIMEOUT)
+
+    def list(
+        self,
+        *,
+        account: str | None = None,
+        scope: RuleScope | None = None,
+        status: RuleQueryStatus | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> RuleList:
+        """Every rule of the key's workspace, oldest first, with its definition, summary and
+        state. Filter by account, scope or status. A foreign account raises NotFound."""
+        params = query(account=account, scope=scope, status=status)
+        spec = control_read("list_rules", RULES, params)
+        return cast(RuleList, self._call(spec, timeout, max_retries))
+
+    def create(self, body: CreateRule, *, timeout: float | None = None) -> RuleSaved:
+        """Make a rule on one account of the key's workspace. Its template and definition are
+        checked against the account's other rules; an account holds at most 30 rules. A new rule
+        starts at once (or as a dry run with `monitor_only`) and is pushed to the account's
+        host."""
+        spec = control_change("create_rule", "POST", RULES, body)
+        return cast(RuleSaved, self._call(spec, timeout, None))
+
+    def preview(
+        self,
+        body: PreviewRule,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> RulePreview:
+        """Check a definition as saving it would, for its template and against the account's
+        other rules, and say it in words. Stores nothing. An unknown template or account is
+        refused; a definition with the wrong shape or failing checks answers 200 with `errors`,
+        keyed by path such as `stages.0.when.value`."""
+        spec = control_read("preview_rule", f"{RULES}/preview", method="POST", body=body)
+        return cast(RulePreview, self._call(spec, timeout, max_retries))
+
+    def status(
+        self,
+        *,
+        account: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> RuleStatusList:
+        """How the workspace's rules stand now: for each account with rules (or only the one
+        `account` names), its engine's live answer with connection, currency, balance, equity,
+        kill switch, each rule's state, meters and lock. An account whose host doesn't answer is
+        shown as stored, with `answered: false` and empty figures."""
+        params = query(account=account)
+        spec = control_read("rule_status", f"{RULES}/status", params)
+        return cast(RuleStatusList, self._call(spec, timeout, max_retries))
+
+    def get(
+        self, rule_id: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> RuleShown:
+        """One rule of the key's workspace, by its id."""
+        spec = control_read("rule", rule_path(rule_id))
+        return cast(RuleShown, self._call(spec, timeout, max_retries))
+
+    def update(self, rule_id: str, body: UpdateRule, *, timeout: float | None = None) -> RuleSaved:
+        """Rename a rule, edit its definition, turn it on or off, or switch its dry run. Its
+        template stays; a saved rule can't switch between positions and the whole account. The
+        change is pushed to the account's host and the answer includes any warnings. Sending the
+        same values changes nothing."""
+        spec = control_change("update_rule", "PATCH", rule_path(rule_id), body)
+        return cast(RuleSaved, self._call(spec, timeout, None))
+
+    def delete(self, rule_id: str, *, timeout: float | None = None) -> RuleDeleted:
+        """Delete a rule from the workspace. A rule that holds a lock on its account can't be
+        deleted: lift its lock first (`Conflict`). Its executions stay in the Execution log."""
+        spec = control_change("delete_rule", "DELETE", rule_path(rule_id))
+        return cast(RuleDeleted, self._call(spec, timeout, None))
+
+    def lift_lock(
+        self, rule_id: str, body: LiftRule, *, timeout: float | None = None
+    ) -> RuleLifted:
+        """Lift the lock this rule holds on its account, sending `{"confirm": True}`. Trading
+        opens again at once if no other lock is held; the rule is suspended until its next reset
+        (for a session rule, until the closed window ends), and a `max_drawdown` rule restarts
+        from the current equity. The caller confirms: the SDK never fills `confirm` in. A rule
+        that holds no lock raises `Conflict`; a host that does not answer raises `Unavailable`
+        (`host_unavailable`) with the lock's state unknown, so read the rule before trying
+        again."""
+        spec = control_change("lift_rule_lock", "POST", rule_path(rule_id, "/lift"), body)
+        return cast(RuleLifted, self._call(spec, timeout, None))
+
+    def presets(
+        self, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> RulePackList:
+        """The ready-made packs of account rules, with the numbers each takes and the rules it
+        makes, built with nothing filled in."""
+        spec = control_read("list_rule_presets", f"{RULES}/presets")
+        return cast(RulePackList, self._call(spec, timeout, max_retries))
+
+    def apply_preset(
+        self, pack: str, body: ApplyRulePreset, *, timeout: float | None = None
+    ) -> RuleSavedAll:
+        """Make the pack's rules on every account named, all or none. Fill the pack's `inputs`;
+        every value must be above 0. Each rule starts live (or as a dry run with `monitor_only`)
+        and is pushed to its host."""
+        path = f"{RULES}/presets/{id_segment('pack', pack)}/apply"
+        spec = control_change("apply_rule_preset", "POST", path, body)
+        return cast(RuleSavedAll, self._call(spec, timeout, None))
+
+    def clone(self, body: CloneRules, *, timeout: float | None = None) -> RuleSavedAll:
+        """Copy rules of the workspace to other accounts, each turned on or paused as it is (or
+        as `monitor_only` says). Copies keep their definitions; all or none are made."""
+        spec = control_change("clone_rules", "POST", f"{RULES}/clone", body)
+        return cast(RuleSavedAll, self._call(spec, timeout, None))
+
+    def executions(
+        self,
+        *,
+        account: str | None = None,
+        rule: str | None = None,
+        outcome: RuleOutcome | None = None,
+        since: str | None = None,
+        cursor: str | None = None,
+        limit: int | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> RuleExecutionPage:
+        """A page of the workspace's Execution log, newest first, kept 90 days. Filter by
+        account, rule, outcome or start time, and pass the page's `next` as `cursor` for the
+        next, older page."""
+        params = query(
+            account=account, rule=rule, outcome=outcome, since=since, cursor=cursor, limit=limit
+        )
+        spec = control_read("list_rule_executions", f"{RULES}/executions", params)
+        return cast(RuleExecutionPage, self._call(spec, timeout, max_retries))
+
+    def execution(
+        self, execution_id: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> RuleExecutionShown:
+        """One execution from the workspace's Execution log, by its `id` (not its `execution`
+        token)."""
+        path = f"{RULES}/executions/{id_segment('execution', execution_id)}"
+        spec = control_read("rule_execution", path)
+        return cast(RuleExecutionShown, self._call(spec, timeout, max_retries))
 
 
 class Webhooks:

@@ -75,6 +75,7 @@ COPIER_ID = "cp_01kc3m9qf2v8s5t6x4b0c1d2e7"
 FOLLOWER_ID = "cf_01kc3m9qf3a1b2c3d4e5f6g7h8"
 WEBHOOK_ID = "wh_01j7k3m9qf2v8s5t6x4b0c1d2e"
 DELIVERY_ID = "wdl_01j7k3m9qf2v8s5t6x4b0c1d2e"
+RULE_ID = "rl_01kc3m9qf2v8s5t6x4b0c1d2e7"
 
 
 def sync_call(client: Brokersocket, case: Json) -> Any:
@@ -118,6 +119,14 @@ def sync_call(client: Brokersocket, case: Json) -> Any:
         return client.webhooks.create(body)
     if call == "replay_webhook_delivery":
         return client.webhooks.replay_delivery(WEBHOOK_ID, DELIVERY_ID)
+    if call == "preview_rule":
+        return client.rules.preview(body)
+    if call == "list_rules":
+        return client.rules.list()
+    if call == "lift_rule_lock":
+        return client.rules.lift_lock(RULE_ID, body)
+    if call == "delete_rule":
+        return client.rules.delete(RULE_ID)
     raise NotImplementedError(call)
 
 
@@ -162,6 +171,14 @@ async def async_call(client: AsyncBrokersocket, case: Json) -> Any:
         return await client.webhooks.create(body)
     if call == "replay_webhook_delivery":
         return await client.webhooks.replay_delivery(WEBHOOK_ID, DELIVERY_ID)
+    if call == "preview_rule":
+        return await client.rules.preview(body)
+    if call == "list_rules":
+        return await client.rules.list()
+    if call == "lift_rule_lock":
+        return await client.rules.lift_lock(RULE_ID, body)
+    if call == "delete_rule":
+        return await client.rules.delete(RULE_ID)
     raise NotImplementedError(call)
 
 
@@ -228,7 +245,7 @@ def check_attempts(case: Json, transport: Transport) -> None:
     spec = SUITE["calls"][case["call"]]
     first = requests[0]
     assert first.method == spec["method"]
-    # A path from /v1/ is from the base URL (copier and webhook calls); others are the account's.
+    # A path from /v1/ is from the base URL (control calls); others are the account's.
     root = BASE_URL if spec["path"].startswith("/v1/") else f"{BASE_URL}/v1/accounts/{ACCOUNT}"
     assert str(first.url) == root + spec["path"]
     if "body" in spec:

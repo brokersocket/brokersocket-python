@@ -13,7 +13,8 @@ The rules, in short (the README has them for users):
   with a recorded request or with OutcomeUnknown carrying the key. Never with an error that says
   nothing was sent.
 - No new attempt starts after the retry deadline, counted from the start of the first attempt.
-- A copier or webhook change is sent once: it carries no key, so a repeat can't be recognised.
+- A copier, webhook or rules change is sent once: it carries no key, so a repeat can't be
+  recognised.
 """
 
 from __future__ import annotations
@@ -63,8 +64,8 @@ class Kind(Enum):
     LOOKUP = "lookup"
     # The trade calls: keyed, and their failures follow the trade rules.
     TRADE = "trade"
-    # A copier or webhook change: no key reaches the copier and webhook service, so it is sent
-    # once and never repeated, whatever max_retries says. Its answer is JSON returned as it is.
+    # A copier, webhook or rules change: no key reaches the service, so it is sent once and
+    # never repeated, whatever max_retries says. Its answer is JSON returned as it is.
     CHANGE = "change"
 
 
@@ -189,20 +190,33 @@ def trade(
     )
 
 
-def control_read(operation: str, path: str, query: tuple[tuple[str, str], ...] = ()) -> Spec:
-    """A copier or webhook read: safe to repeat. `path` is the whole path."""
-    return Spec(operation, "GET", path, Kind.SAFE, query=query)
+def control_read(
+    operation: str,
+    path: str,
+    query: tuple[tuple[str, str], ...] = (),
+    *,
+    method: str = "GET",
+    body: Mapping[str, Any] | None = None,
+) -> Spec:
+    """A copier, webhook or rules read: safe to repeat. `path` is the whole path. Preview is a
+    POST that stores nothing, so it takes its body through here too."""
+    return Spec(operation, method, path, Kind.SAFE, query=query, body=control_body(body))
 
 
 def control_change(
     operation: str, method: str, path: str, body: Mapping[str, Any] | None = None
 ) -> Spec:
-    """A copier or webhook change. The body is sent exactly as given: a field set to None is
-    sent as null, which some fields need (null `accounts` opens a webhook to every account)."""
+    """A copier, webhook or rules change. The body is sent exactly as given: a field set to
+    None is sent as null, which some fields need (null `accounts` opens a webhook to every
+    account)."""
+    return Spec(operation, method, path, Kind.CHANGE, body=control_body(body))
+
+
+def control_body(body: Mapping[str, Any] | None) -> bytes | None:
+    """One place that encodes a control call's body."""
     if body is None:
-        return Spec(operation, method, path, Kind.CHANGE)
-    data = json.dumps(body, separators=(",", ":"), allow_nan=False).encode()
-    return Spec(operation, method, path, Kind.CHANGE, body=data)
+        return None
+    return json.dumps(body, separators=(",", ":"), allow_nan=False).encode()
 
 
 def account_path(account: str, path: str) -> str:
@@ -332,6 +346,7 @@ TRADE_POLICY: dict[str, Policy] = {
     # Refused before it reached the account: retried after Retry-After, with the same key.
     "rate_limited": Policy("if_retry_after"),
     "kill_switch_engaged": _STOP,
+    "rule_blocked": _STOP,
     "billing_hold": _STOP,
     "account_not_connected": _STOP,
     "bridge_outdated": _STOP,
@@ -385,6 +400,7 @@ SAFE_POLICY: dict[str, Policy] = {
     "symbol_busy": _STOP,
     "rate_limited": Policy("if_retry_after"),
     "kill_switch_engaged": _STOP,
+    "rule_blocked": _STOP,
     "billing_hold": _STOP,
     "account_not_connected": _STOP,
     "bridge_outdated": _STOP,

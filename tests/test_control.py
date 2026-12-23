@@ -1,5 +1,5 @@
-"""The Trade copier and webhook calls: what each sends, what it returns, how its refusals raise,
-and that a change is sent once however many retries the client allows."""
+"""The Trade copier, webhook and rules calls: what each sends, what it returns, how its refusals
+raise, and that a change is sent once however many retries the client allows."""
 
 from __future__ import annotations
 
@@ -22,12 +22,29 @@ from brokersocket import (
     InvalidRequest,
     NotFound,
     RateLimited,
+    RuleBlocked,
     Unavailable,
 )
 from brokersocket._generated.operations import OPERATIONS
-from brokersocket.types import CreateCopier, NewWebhook
+from brokersocket.types import (
+    ApplyRulePreset,
+    CloneRules,
+    CreateCopier,
+    CreateRule,
+    NewWebhook,
+    PreviewRule,
+    RuleDefinitionPositionParam,
+)
 
-from .fakes import BASE_URL, CutShort, answer_lost, connect_failed, respond, scripted
+from .fakes import (
+    ACCOUNT,
+    BASE_URL,
+    CutShort,
+    answer_lost,
+    connect_failed,
+    respond,
+    scripted,
+)
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "spec"
 
@@ -36,6 +53,10 @@ CF = "cf_01kc3m9qf3a1b2c3d4e5f6g7h8"
 TRACE = "acc_1-42-cf_y"
 WH = "wh_01jabc0000000000000000000a"
 DL = "wdl_01jxyz000000000000000000b"
+RA = "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+RL = "rl_01kc3m9qf2v8s5t6x4b0c1d2e7"
+EV = "ev_01kc3m9qf2v8s5t6x4b0c1d2e7"
+PACK = "two_step_challenge"
 
 NEW_COPIER: CreateCopier = {
     "name": "Prop 100k to 200k",
@@ -52,11 +73,39 @@ NEW_WEBHOOK: NewWebhook = {
     "url": "https://example.com/hooks",
     "events": ["deal.created"],
 }
+RULE_DEFINITION: RuleDefinitionPositionParam = {
+    "version": 1,
+    "scope": {"type": "position"},
+    "stages": [{"when": {"type": "opened"}, "then": [{"type": "close"}]}],
+}
+RULE_CREATE: CreateRule = {
+    "account": RA,
+    "name": "Close opened",
+    "template": "custom",
+    "definition": RULE_DEFINITION,
+    "enabled": True,
+    "monitor_only": False,
+}
+RULE_PREVIEW: PreviewRule = {
+    "account": RA,
+    "template": "custom",
+    "definition": RULE_DEFINITION,
+}
+APPLY_RULE_PRESET: ApplyRulePreset = {
+    "accounts": [RA],
+    "inputs": {"start_balance": 100000},
+    "monitor_only": False,
+}
+CLONE_RULES: CloneRules = {
+    "rules": [RL],
+    "accounts": [RA],
+    "monitor_only": True,
+}
 
 Call = Callable[[Any], Any]
 
-# Each copier and webhook operation: the call, the path and query it must send, and the exact
-# body (None: no body at all). A new operation in the document fails
+# Each copier, webhook and rules operation: the call, the path and query it must send, and the
+# exact body (None: no body at all). A new operation in the document fails
 # test_every_control_operation_is_covered until it's added here.
 CONTROL_CALLS: dict[str, tuple[Call, str, Any]] = {
     "list_copiers": (lambda c: c.copiers.list(), "/v1/copiers", None),
@@ -92,10 +141,10 @@ CONTROL_CALLS: dict[str, tuple[Call, str, Any]] = {
     ),
     "change_follower": (
         lambda c: c.copiers.change_follower(
-            CP, CF, {"settings": {"daily_drawdown_pct": None}, "resume": True}
+            CP, CF, {"settings": {"sl_buffer": None}, "resume": True}
         ),
         f"/v1/copiers/{CP}/followers/{CF}",
-        {"settings": {"daily_drawdown_pct": None}, "resume": True},
+        {"settings": {"sl_buffer": None}, "resume": True},
     ),
     "remove_follower": (
         lambda c: c.copiers.remove_follower(CP, CF),
@@ -172,11 +221,68 @@ CONTROL_CALLS: dict[str, tuple[Call, str, Any]] = {
         f"/v1/webhooks/{WH}/deliveries/{DL}/retry",
         None,
     ),
+    "list_rules": (
+        lambda c: c.rules.list(account=RA, scope="position", status="active"),
+        f"/v1/rules?account={RA}&scope=position&status=active",
+        None,
+    ),
+    "create_rule": (lambda c: c.rules.create(RULE_CREATE), "/v1/rules", RULE_CREATE),
+    "preview_rule": (lambda c: c.rules.preview(RULE_PREVIEW), "/v1/rules/preview", RULE_PREVIEW),
+    "rule_status": (
+        lambda c: c.rules.status(account=RA),
+        f"/v1/rules/status?account={RA}",
+        None,
+    ),
+    "rule": (lambda c: c.rules.get(RL), f"/v1/rules/{RL}", None),
+    "update_rule": (
+        lambda c: c.rules.update(RL, {"name": "Early breakeven"}),
+        f"/v1/rules/{RL}",
+        {"name": "Early breakeven"},
+    ),
+    "delete_rule": (lambda c: c.rules.delete(RL), f"/v1/rules/{RL}", None),
+    "lift_rule_lock": (
+        lambda c: c.rules.lift_lock(RL, {"confirm": True}),
+        f"/v1/rules/{RL}/lift",
+        {"confirm": True},
+    ),
+    "list_rule_presets": (lambda c: c.rules.presets(), "/v1/rules/presets", None),
+    "apply_rule_preset": (
+        lambda c: c.rules.apply_preset(PACK, APPLY_RULE_PRESET),
+        f"/v1/rules/presets/{PACK}/apply",
+        APPLY_RULE_PRESET,
+    ),
+    "clone_rules": (lambda c: c.rules.clone(CLONE_RULES), "/v1/rules/clone", CLONE_RULES),
+    "list_rule_executions": (
+        lambda c: c.rules.executions(
+            account=RA,
+            rule=RL,
+            outcome="applied",
+            since="1798036277204",
+            cursor="next-page",
+            limit=50,
+        ),
+        f"/v1/rules/executions?account={RA}&rule={RL}&outcome=applied"
+        "&since=1798036277204&cursor=next-page&limit=50",
+        None,
+    ),
+    "rule_execution": (
+        lambda c: c.rules.execution(EV),
+        f"/v1/rules/executions/{EV}",
+        None,
+    ),
 }
 
 CONTROL_OPERATIONS = {op.id: op for op in OPERATIONS if not op.template.startswith("/v1/accounts")}
-CHANGES = sorted(op.id for op in CONTROL_OPERATIONS.values() if op.method != "GET")
-READS = sorted(op.id for op in CONTROL_OPERATIONS.values() if op.method == "GET")
+# preview_rule is a POST that stores nothing, so it is a read for retries.
+CONTROL_READ_IDS = {"preview_rule"}
+CHANGES = sorted(
+    op.id
+    for op in CONTROL_OPERATIONS.values()
+    if op.method != "GET" and op.id not in CONTROL_READ_IDS
+)
+READS = sorted(
+    op.id for op in CONTROL_OPERATIONS.values() if op.method == "GET" or op.id in CONTROL_READ_IDS
+)
 
 
 def run(call: Call, clients: Any, flavour: str, **options: Any) -> Any:
@@ -192,10 +298,28 @@ def run(call: Call, clients: Any, flavour: str, **options: Any) -> Any:
     return asyncio.run(go())
 
 
-def documented_answer(operation: str) -> Any:
-    """The operation's first documented 200 answer, as the API sends it."""
+def documented_answers(operation: str) -> list[tuple[int, Any]]:
+    """The operation's documented successful answers, as the API sends them."""
     examples = json.loads((FIXTURES / f"{operation}.json").read_text())
-    return next(iter(examples["200"].values()))
+    return [
+        (int(status), body)
+        for status, named in sorted(examples.items())
+        for body in named.values()
+        if 200 <= int(status) < 300
+    ]
+
+
+def documented_answer(operation: str) -> Any:
+    """The operation's first documented successful answer, as the API sends it."""
+    return documented_answers(operation)[0][1]
+
+
+def answer_cases() -> list[Any]:
+    return [
+        pytest.param(operation, status, answer, id=f"{operation}-{status}-{index}")
+        for operation in sorted(CONTROL_CALLS)
+        for index, (status, answer) in enumerate(documented_answers(operation))
+    ]
 
 
 def test_every_control_operation_is_covered() -> None:
@@ -203,11 +327,12 @@ def test_every_control_operation_is_covered() -> None:
 
 
 @pytest.mark.parametrize("flavour", ["sync", "async"])
-@pytest.mark.parametrize("operation", sorted(CONTROL_CALLS))
-def test_each_call_sends_its_operation_and_returns_the_answer(operation: str, flavour: str) -> None:
+@pytest.mark.parametrize(("operation", "status", "answer"), answer_cases())
+def test_each_call_sends_its_operation_and_returns_the_answer(
+    operation: str, status: int, answer: Any, flavour: str
+) -> None:
     call, path, body = CONTROL_CALLS[operation]
-    answer = documented_answer(operation)
-    clients = scripted(respond(200, answer))
+    clients = scripted(respond(status, answer))
 
     outcome = run(call, clients, flavour)
 
@@ -277,6 +402,8 @@ def test_refusals_raise_their_exception(
     for call, expected in (
         (lambda c: c.copiers.get(CP), on_read),
         (lambda c: c.copiers.update(CP, {"name": "x"}), on_change),
+        (lambda c: c.rules.get(RL), on_read),
+        (lambda c: c.rules.update(RL, {"name": "x"}), on_change),
     ):
         clients = scripted(respond(status, body))
 
@@ -298,6 +425,20 @@ def test_an_invalid_copier_body_names_each_field() -> None:
 
     with pytest.raises(InvalidRequest) as caught:
         clients.sync().copiers.create(NEW_COPIER)
+
+    assert caught.value.body["errors"] == body["errors"]
+
+
+def test_an_invalid_rule_body_names_each_field() -> None:
+    body = {
+        "error": "invalid",
+        "message": "The value must be above 0.",
+        "errors": {"stages.0.when.value": ["The value must be above 0."]},
+    }
+    clients = scripted(respond(422, body))
+
+    with pytest.raises(InvalidRequest) as caught:
+        clients.sync().rules.create(RULE_CREATE)
 
     assert caught.value.body["errors"] == body["errors"]
 
@@ -410,6 +551,19 @@ def test_a_rate_limited_change_carries_retry_after_and_is_not_repeated() -> None
         lambda c: c.copiers.remove_follower(CP, ".."),
         lambda c: c.copiers.delete("."),
         lambda c: c.webhooks.retry_delivery(WH, ".."),
+        lambda c: c.rules.get(""),
+        lambda c: c.rules.update("", {}),
+        lambda c: c.rules.delete(None),
+        lambda c: c.rules.delete("."),
+        lambda c: c.rules.lift_lock("..", {"confirm": True}),
+        lambda c: c.rules.execution(".."),
+        lambda c: c.rules.apply_preset("", APPLY_RULE_PRESET),
+        lambda c: c.rules.apply_preset("..", APPLY_RULE_PRESET),
+        lambda c: c.rules.executions(limit=True),
+        lambda c: c.rules.clone({**CLONE_RULES, "monitor_only": float("nan")}),
+        lambda c: c.rules.list(max_retries=-1),
+        lambda c: c.rules.status(account=RA, timeout=0),
+        lambda c: c.rules.lift_lock(RL, {"confirm": True}, timeout=0),
     ],
 )
 def test_bad_arguments_are_refused_before_sending(call: Call) -> None:
@@ -424,17 +578,22 @@ def test_bad_arguments_are_refused_before_sending(call: Call) -> None:
 @pytest.mark.parametrize(
     ("options", "call", "seconds"),
     [
-        # The gateway waits up to 90 s for the copier service: a copier call outlasts it.
+        # The gateway waits up to 90 s for the copier and rules services: their calls outlast it.
         ({}, lambda c: c.copiers.engage_kill_switch(CP), 95.0),
         ({}, lambda c: c.copiers.status(CP), 95.0),
+        ({}, lambda c: c.rules.list(), 95.0),
+        ({}, lambda c: c.rules.preview(RULE_PREVIEW), 95.0),
+        ({}, lambda c: c.rules.lift_lock(RL, {"confirm": True}), 95.0),
         ({}, lambda c: c.webhooks.list(), 40.0),
         ({"timeout": 10}, lambda c: c.copiers.engage_kill_switch(CP), 10.0),
         ({"timeout": 10}, lambda c: c.copiers.status(CP, timeout=3), 3.0),
+        ({"timeout": 10}, lambda c: c.rules.status(account=RA), 10.0),
         ({}, lambda c: c.copiers.engage_kill_switch(CP, timeout=120), 120.0),
+        ({}, lambda c: c.rules.delete(RL, timeout=120), 120.0),
     ],
 )
 @pytest.mark.parametrize("flavour", ["sync", "async"])
-def test_a_copier_call_waits_95_seconds_unless_told_otherwise(
+def test_a_copier_or_rules_call_waits_95_seconds_unless_told_otherwise(
     options: dict[str, Any], call: Call, seconds: float, flavour: str
 ) -> None:
     clients = scripted(respond(200, {}))
@@ -454,3 +613,28 @@ def test_a_preview_cap_is_a_number_or_its_text() -> None:
 
     first, second = clients.transport.requests
     assert first.url.params["max_lots"] == second.url.params["max_lots"] == "6"
+
+
+@pytest.mark.parametrize("flavour", ["sync", "async"])
+def test_rule_blocked_on_a_trade_call_is_not_retried(flavour: str) -> None:
+    body = {"error": "rule_blocked", "message": "The rule allows at most 3 open positions."}
+    clients = scripted(respond(423, body))
+
+    with pytest.raises(RuleBlocked) as caught:
+        run(
+            lambda c: c.account(ACCOUNT).orders.place(
+                symbol="EURUSD", type="buy", volume=0.1, type_filling="ioc"
+            ),
+            clients,
+            flavour,
+            max_retries=5,
+        )
+
+    assert (caught.value.status, caught.value.code, caught.value.body) == (
+        423,
+        "rule_blocked",
+        body,
+    )
+    assert caught.value.idempotency_key is not None
+    assert len(clients.transport.requests) == 1
+    assert clients.clock.sleeps == []

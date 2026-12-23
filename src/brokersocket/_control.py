@@ -1,4 +1,4 @@
-"""Paths and query strings for the Trade copier and webhook calls, shared by both clients."""
+"""Paths and query strings for the Trade copier, webhook and rules calls, shared by both clients."""
 
 from __future__ import annotations
 
@@ -9,11 +9,12 @@ from ._core import segment
 
 COPIERS = "/v1/copiers"
 WEBHOOKS = "/v1/webhooks"
+RULES = "/v1/rules"
 
-# A copier call's attempt timeout when neither the call nor the client sets one. The gateway
-# waits up to 90 seconds for the copier service (one engine change can take 60), so the default
-# 40 would give up on answers that are coming.
-COPIER_TIMEOUT = 95.0
+# A copier or rules call's attempt timeout when neither the call nor the client sets one. The
+# gateway waits up to 90 seconds for the copier and rules services (one engine change can take
+# 60), so the default 40 would give up on answers that are coming.
+CONTROL_TIMEOUT = 95.0
 
 Query: TypeAlias = tuple[tuple[str, str], ...]
 
@@ -40,6 +41,23 @@ TraceCode: TypeAlias = Literal[
 ]
 TraceResult: TypeAlias = Literal["filled", "skipped", "failed", "pending"]
 DeliveryStatus: TypeAlias = Literal["pending", "retrying", "delivered", "failed"]
+RuleScope: TypeAlias = Literal["position", "account"]
+RuleQueryStatus: TypeAlias = Literal[
+    "active", "dry_run", "paused", "locked", "attention", "pending", "suspended"
+]
+RuleOutcome: TypeAlias = Literal[
+    "applied",
+    "filled",
+    "partial",
+    "dry_run",
+    "skipped",
+    "failed",
+    "locked",
+    "unlocked",
+    "warning",
+    "attention",
+    "recovered",
+]
 
 
 def copier_path(copier_id: str, rest: str = "") -> str:
@@ -58,6 +76,10 @@ def webhook_path(webhook_id: str, rest: str = "") -> str:
 def delivery_path(webhook_id: str, delivery_id: str, rest: str = "") -> str:
     delivery = id_segment("delivery", delivery_id)
     return webhook_path(webhook_id, f"/deliveries/{delivery}{rest}")
+
+
+def rule_path(rule_id: str, rest: str = "") -> str:
+    return f"{RULES}/{id_segment('rule', rule_id)}{rest}"
 
 
 def id_segment(name: str, value: str) -> str:

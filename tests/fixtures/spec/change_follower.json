@@ -38,7 +38,7 @@
               "mode": "balance_ratio",
               "value": 1
             },
-            "max_lots": 6,
+            "max_lots": 4,
             "sltp": "distance",
             "copy_sl": true,
             "copy_tp": true,
@@ -49,8 +49,7 @@
             "sl_buffer": {
               "unit": "pips",
               "value": 2
-            },
-            "daily_drawdown_pct": 4
+            }
           },
           "resume_seq": 0,
           "hop": "same_host",
@@ -112,10 +111,10 @@
   "422": {
     "invalid": {
       "error": "invalid",
-      "message": "The daily drawdown limit is more than 0% and less than 100%.",
+      "message": "Max lots is more than 0 and at most 1000.",
       "errors": {
-        "settings.daily_drawdown_pct": [
-          "The daily drawdown limit is more than 0% and less than 100%."
+        "settings.max_lots": [
+          "Max lots is more than 0 and at most 1000."
         ]
       }
     },

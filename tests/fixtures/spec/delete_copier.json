@@ -3,7 +3,7 @@
     "deleted": {
       "copier": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
       "deleted": true,
-      "message": "The copier is deleted. Copied positions on its Followers stay open and are no longer managed by the copier. To keep closes flowing, pause the copier instead."
+      "message": "The copier is deleted. Copied positions on its followers stay open and are no longer managed by the copier. To keep closes flowing, pause the copier instead."
     }
   },
   "400": {

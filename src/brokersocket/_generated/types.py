@@ -174,10 +174,23 @@ class HandSettlement(TypedDict):
     reason: str
 
 
+class KillSwitchLockView(TypedDict):
+    source: str
+    rule: NotRequired[str | None]
+    name: NotRequired[str | None]
+    template: NotRequired[str | None]
+    since_ms: int
+    auto_lift_at_ms: NotRequired[int | None]
+    flatten: bool
+    message: str
+
+
 class KillSwitchView(TypedDict):
     engaged: bool
     since: NotRequired[int | None]
     deviation: NotRequired[int | None]
+    locks: list[KillSwitchLockView]
+    message: NotRequired[str]
 
 
 OrderType: TypeAlias = (
@@ -491,7 +504,6 @@ class FollowerSettings(TypedDict):
     max_age_ms: int
     max_price_distance: CopierPriceDistance | None
     sl_buffer: CopierPriceDistance | None
-    daily_drawdown_pct: float | None
 
 
 class CopierFollowerBrief(TypedDict):
@@ -665,6 +677,7 @@ class CopierPosition(TypedDict):
     sl: float | None
     tp: float | None
     profit: float | None
+    swap: float | None
 
 
 class CopierMasterLive(TypedDict):
@@ -687,6 +700,7 @@ class CopierSymbolBlock(TypedDict):
 class CopierFollowerLive(TypedDict):
     follower: str
     account: str
+    connected: bool
     status: (
         Literal[
             "synced",
@@ -710,8 +724,6 @@ class CopierFollowerLive(TypedDict):
     open_positions: int
     open_copies: int | None
     positions: list[CopierPosition]
-    daily_drawdown_pct: float | None
-    daily_drawdown_limit_pct: float | None
     last_snapshot_ms: int | None
     hop: Literal["same_host", "cross_host"] | str
 
@@ -874,7 +886,6 @@ class CopierScorecard(TypedDict):
     avg_slippage_pips: float | None
     avg_slippage_money: float | None
     currency: str | None
-    worst_daily_drawdown_pct: float | None
     last_snapshot_ms: int | None
 
 
@@ -898,6 +909,11 @@ WebhookEventType: TypeAlias = (
         "alert.refused",
         "delivery.completed",
         "delivery.failed",
+        "rule.triggered",
+        "rule.warning",
+        "rule.locked",
+        "rule.unlocked",
+        "rule.attention",
     ]
     | str
 )
@@ -919,9 +935,15 @@ WebhookEventPattern: TypeAlias = (
         "alert.refused",
         "delivery.completed",
         "delivery.failed",
+        "rule.triggered",
+        "rule.warning",
+        "rule.locked",
+        "rule.unlocked",
+        "rule.attention",
         "trading.*",
         "account_health.*",
         "tradingview.*",
+        "rules.*",
         "deal.*",
         "request.*",
         "order.*",
@@ -930,6 +952,7 @@ WebhookEventPattern: TypeAlias = (
         "billing_hold.*",
         "alert.*",
         "delivery.*",
+        "rule.*",
     ]
     | str
 )
@@ -1021,6 +1044,11 @@ class WebhookDelivery(TypedDict):
             "alert.refused",
             "delivery.completed",
             "delivery.failed",
+            "rule.triggered",
+            "rule.warning",
+            "rule.locked",
+            "rule.unlocked",
+            "rule.attention",
             "webhook.test",
         ]
         | str
@@ -1063,6 +1091,645 @@ class WebhookRefusal(TypedDict):
         | str
     )
     message: str
+
+
+class RuleRefusal(TypedDict):
+    error: (
+        Literal["not_found", "invalid", "conflict", "forbidden", "host_unavailable"]
+        | str
+    )
+    message: str
+    errors: NotRequired[dict[str, list[str]]]
+
+
+RuleTemplate: TypeAlias = (
+    Literal[
+        "breakeven",
+        "trailing_stop",
+        "profit_ladder",
+        "default_levels",
+        "max_hold",
+        "daily_loss",
+        "daily_profit",
+        "consistency",
+        "max_drawdown",
+        "overtrading",
+        "session",
+        "custom",
+    ]
+    | str
+)
+
+
+RuleState: TypeAlias = (
+    Literal[
+        "active", "dry_run", "paused", "locked", "attention", "pending", "suspended"
+    ]
+    | str
+)
+
+
+class RuleSummary(TypedDict):
+    scope: str
+    trigger: str
+    actions: str
+    sentence: str
+
+
+class RuleAccount(TypedDict):
+    id: str
+    name: str
+    server: str
+    login: int
+    platform: Literal["mt5", "mt4", "ctrader"] | str
+    sandbox: bool
+
+
+class RuleLock(TypedDict):
+    locked_at: str
+    auto_lift_at: str | None
+    message: str
+
+
+class RuleAttention(TypedDict):
+    since: str
+    message: str
+
+
+class RuleKillSwitchLock(TypedDict):
+    source: Literal["manual", "rule"] | str
+    rule: str | None
+    name: str | None
+    template: str | None
+    since_ms: int
+    auto_lift_at_ms: int | None
+    flatten: bool
+    message: str
+
+
+class RuleKillSwitch(TypedDict):
+    engaged: bool
+    locks: list[RuleKillSwitchLock]
+
+
+class RuleMeter(TypedDict):
+    kind: (
+        Literal[
+            "daily_loss",
+            "daily_profit",
+            "profit_lock",
+            "consistency",
+            "drawdown",
+            "losses_in_a_row",
+            "trades_today",
+            "open_positions",
+            "open_lots",
+        ]
+        | str
+    )
+    unit: Literal["money", "count", "lots"] | str
+    used: float
+    limit: float
+    remaining: float
+    value: float
+    level: float | None
+    day_start_balance: float | None
+    day_start_equity: float | None
+    estimated: bool
+
+
+class RuleEngineAttention(TypedDict):
+    since_ms: int
+    reason: str
+    message: str
+
+
+class RuleStatus(TypedDict):
+    rule: str
+    state: (
+        Literal[
+            "watching",
+            "waiting",
+            "dry_run",
+            "locked",
+            "suspended",
+            "attention",
+            "paused",
+        ]
+        | str
+    )
+    waiting_for: str | None
+    lock: RuleKillSwitchLock | None
+    suspended_until_ms: int | None
+    next_reset_ms: int | None
+    meters: list[RuleMeter]
+    managed_positions: int
+    attention: RuleEngineAttention | None
+    last_run_ms: int | None
+
+
+class RuleAccountStatus(TypedDict):
+    account: RuleAccount
+    connected: bool
+    currency: str | None
+    balance: float | None
+    equity: float | None
+    answered: bool
+    kill_switch: RuleKillSwitch | None
+    rules: list[RuleStatus]
+
+
+class RuleStatusList(TypedDict):
+    accounts: list[RuleAccountStatus]
+
+
+class RulePositionScope(TypedDict):
+    type: Literal["position"]
+    symbols: NotRequired[list[str]]
+    side: NotRequired[Literal["all", "buy", "sell"] | str]
+    magics: NotRequired[list[int]]
+    comment: NotRequired[str | None]
+    exclude_copier_trades: NotRequired[bool]
+    exclude_hosted_ea_trades: NotRequired[bool]
+    positions: NotRequired[Literal["new", "all"] | str]
+
+
+class RuleAccountScope(TypedDict):
+    type: Literal["account"]
+
+
+RuleDay: TypeAlias = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] | str
+
+
+class RuleAccountMeasure(TypedDict):
+    unit: Literal["money", "percent"] | str
+    value: float
+
+
+class RuleOffsetMeasure(TypedDict):
+    unit: Literal["pips", "money"] | str
+    value: float
+
+
+class RuleTrailDistance(TypedDict):
+    unit: Literal["pips", "price_percent", "money"] | str
+    value: float
+
+
+class RuleStopLevel(TypedDict):
+    unit: Literal["pips", "money", "balance_percent"] | str
+    value: float
+
+
+class RuleTargetLevel(TypedDict):
+    unit: Literal["pips", "money", "balance_percent", "r"] | str
+    value: float
+
+
+RuleWindow = TypedDict(
+    "RuleWindow",
+    {
+        "days": 'list[RuleDay]',
+        "from": 'str',
+        "to": 'str',
+    },
+)
+
+
+RuleBlackoutWeekly = TypedDict(
+    "RuleBlackoutWeekly",
+    {
+        "type": 'Literal["weekly"]',
+        "days": 'list[RuleDay]',
+        "from": 'str',
+        "to": 'str',
+    },
+)
+
+
+class RuleBlackoutDated(TypedDict):
+    type: Literal["dated"]
+    start: str
+    end: str
+
+
+RuleBlackout: TypeAlias = RuleBlackoutWeekly | RuleBlackoutDated
+
+
+class RuleDailyFlat(TypedDict):
+    at: str
+    reopen: str
+
+
+class RuleWeekend(TypedDict):
+    close_at: str
+    minutes_before: int
+    reopen_day: Literal["sat", "sun", "mon"] | str
+    reopen_at: str
+
+
+class RuleWhenOpened(TypedDict):
+    type: Literal["opened"]
+
+
+class RuleWhenProfit(TypedDict):
+    type: Literal["profit"]
+    unit: Literal["money", "pips", "balance_percent", "r", "tp_percent"] | str
+    value: float
+
+
+class RuleWhenHeld(TypedDict):
+    type: Literal["held"]
+    minutes: int
+    only: NotRequired[Literal["any", "losing", "below"] | str]
+    below: NotRequired[float | None]
+
+
+class RuleWhenDailyLoss(TypedDict):
+    type: Literal["daily_loss"]
+    unit: Literal["money", "percent"] | str
+    value: float
+    basis: Literal["balance", "equity", "higher"] | str
+
+
+class RuleWhenDailyProfit(TypedDict):
+    type: Literal["daily_profit"]
+    unit: Literal["money", "percent"] | str
+    value: float
+
+
+class RuleWhenDailyProfitPullback(TypedDict):
+    type: Literal["daily_profit_pullback"]
+    activation: RuleAccountMeasure
+    pullback: RuleAccountMeasure
+
+
+class RuleWhenConsistencyTarget(TypedDict):
+    type: Literal["consistency_target"]
+    profit_target: float
+    percent: float
+    buffer_percent: float
+
+
+class RuleWhenConsistencyDynamic(TypedDict):
+    type: Literal["consistency_dynamic"]
+    percent: float
+    buffer_percent: float
+    cycle_start: str
+
+
+class RuleWhenMaxDrawdown(TypedDict):
+    type: Literal["max_drawdown"]
+    unit: Literal["money", "percent"] | str
+    value: float
+    floor: Literal["static", "trailing", "trailing_eod"] | str
+    start_equity: NotRequired[float | None]
+
+
+class RuleWhenOvertrading(TypedDict):
+    type: Literal["overtrading"]
+    max_losses_in_a_row: NotRequired[int | None]
+    max_trades_per_day: NotRequired[int | None]
+    max_open_positions: NotRequired[int | None]
+    max_open_lots: NotRequired[float | None]
+
+
+class RuleWhenSession(TypedDict):
+    type: Literal["session"]
+    zone: str
+    allowed: NotRequired[list[RuleWindow]]
+    blackouts: NotRequired[list[RuleBlackout]]
+    daily_flat: NotRequired[RuleDailyFlat | None]
+    weekend: NotRequired[RuleWeekend | None]
+
+
+RuleTrigger: TypeAlias = (
+    RuleWhenOpened
+    | RuleWhenProfit
+    | RuleWhenHeld
+    | RuleWhenDailyLoss
+    | RuleWhenDailyProfit
+    | RuleWhenDailyProfitPullback
+    | RuleWhenConsistencyTarget
+    | RuleWhenConsistencyDynamic
+    | RuleWhenMaxDrawdown
+    | RuleWhenOvertrading
+    | RuleWhenSession
+)
+
+
+class RuleActionBreakeven(TypedDict):
+    type: Literal["breakeven"]
+    offset: RuleOffsetMeasure
+
+
+class RuleActionTrail(TypedDict):
+    type: Literal["trail"]
+    distance: RuleTrailDistance
+    step_pips: float
+    cooldown_s: NotRequired[int]
+
+
+class RuleActionPartialClose(TypedDict):
+    type: Literal["partial_close"]
+    percent: float
+    of: Literal["original", "remaining"] | str
+
+
+class RuleActionClose(TypedDict):
+    type: Literal["close"]
+
+
+class RuleActionSetLevels(TypedDict):
+    type: Literal["set_levels"]
+    sl: NotRequired[RuleStopLevel | None]
+    tp: NotRequired[RuleTargetLevel | None]
+
+
+class RuleActionFlatten(TypedDict):
+    type: Literal["flatten"]
+
+
+class RuleActionLock(TypedDict):
+    type: Literal["lock"]
+
+
+RuleAction: TypeAlias = (
+    RuleActionBreakeven
+    | RuleActionTrail
+    | RuleActionPartialClose
+    | RuleActionClose
+    | RuleActionSetLevels
+    | RuleActionFlatten
+    | RuleActionLock
+)
+
+
+class RuleStage(TypedDict):
+    when: RuleTrigger
+    then: list[RuleAction]
+
+
+class RuleReset(TypedDict):
+    zone: str
+    time: str
+    auto_lift: NotRequired[bool]
+
+
+class RuleDefinitionPosition(TypedDict):
+    version: Literal[1]
+    scope: RulePositionScope
+    stages: list[RuleStage]
+    max_spread_pips: NotRequired[float | None]
+    reset: NotRequired[None]
+    warn_at_percent: NotRequired[None]
+
+
+class RuleDefinitionAccount(TypedDict):
+    version: Literal[1]
+    scope: RuleAccountScope
+    stages: list[RuleStage]
+    max_spread_pips: NotRequired[None]
+    reset: NotRequired[RuleReset | None]
+    warn_at_percent: NotRequired[int | None]
+
+
+RuleDefinition: TypeAlias = RuleDefinitionPosition | RuleDefinitionAccount
+
+
+class Rule(TypedDict):
+    id: str
+    name: str
+    template: RuleTemplate
+    scope: Literal["position", "account"] | str
+    account: RuleAccount
+    definition: RuleDefinition
+    summary: RuleSummary
+    enabled: bool
+    monitor_only: bool
+    version: int
+    status: RuleState
+    applied: bool
+    lock: RuleLock | None
+    suspended_until: str | None
+    attention: RuleAttention | None
+    last_run_at: str | None
+    created_at: str
+    updated_at: str
+
+
+class RuleList(TypedDict):
+    rules: list[Rule]
+
+
+class RuleSaved(TypedDict):
+    rule: Rule
+    warnings: list[str]
+
+
+class RuleSavedAll(TypedDict):
+    rules: list[Rule]
+    warnings: list[str]
+
+
+class RuleShown(TypedDict):
+    rule: Rule
+
+
+class RuleDeleted(TypedDict):
+    rule: str
+    deleted: Literal[True]
+
+
+class RulePreview(TypedDict):
+    summary: RuleSummary | None
+    warnings: list[str]
+    errors: dict[str, list[str]]
+
+
+class RulePackInput(TypedDict):
+    key: str
+    label: str
+    unit: str | None
+    required: bool
+    default: float | None
+
+
+class RulePackRule(TypedDict):
+    template: RuleTemplate
+    name: str
+    value: str
+    definition: RuleDefinition
+
+
+class RulePack(TypedDict):
+    id: str
+    name: str
+    description: str
+    inputs: list[RulePackInput]
+    rules: list[RulePackRule]
+
+
+class RulePackList(TypedDict):
+    packs: list[RulePack]
+
+
+class ApplyRulePreset(TypedDict):
+    accounts: list[str]
+    inputs: NotRequired[dict[str, float]]
+    monitor_only: NotRequired[bool]
+
+
+class CloneRules(TypedDict):
+    rules: list[str]
+    accounts: list[str]
+    monitor_only: NotRequired[bool | None]
+
+
+class LiftRule(TypedDict):
+    confirm: bool
+
+
+class RuleExecutionRule(TypedDict):
+    id: str
+    name: str
+    template: str
+    version: int
+    deleted: bool
+
+
+class RuleExecutionAccount(TypedDict):
+    id: str | None
+    name: str | None
+    server: str | None
+    login: int | None
+    platform: Literal["mt5", "mt4", "ctrader"] | str | None
+    sandbox: bool
+
+
+class RuleExecutionMetric(TypedDict):
+    kind: (
+        Literal[
+            "daily_loss",
+            "daily_profit",
+            "profit_lock",
+            "consistency",
+            "drawdown",
+            "losses_in_a_row",
+            "trades_today",
+            "open_positions",
+            "open_lots",
+            "session",
+        ]
+        | str
+    )
+    value: float | None
+    limit: float | None
+    basis: str | None
+    level: float | None
+
+
+class RuleExecutionLock(TypedDict):
+    auto_lift_at_ms: int | None
+    flatten: bool
+    by: Literal["rule", "reset", "user", "window"] | str
+    suspended_until_ms: int | None
+
+
+class RuleExecution(TypedDict):
+    id: str
+    execution: str
+    at: str
+    kind: (
+        Literal[
+            "rule.triggered",
+            "rule.skipped",
+            "rule.failed",
+            "rule.warning",
+            "rule.locked",
+            "rule.unlocked",
+            "rule.attention",
+            "rule.recovered",
+        ]
+        | str
+    )
+    rule: RuleExecutionRule
+    account: RuleExecutionAccount
+    stage: int | None
+    action: (
+        Literal[
+            "breakeven",
+            "trail",
+            "partial_close",
+            "close",
+            "set_levels",
+            "lock",
+            "unlock",
+            "warning",
+            "block",
+        ]
+        | str
+        | None
+    )
+    outcome: (
+        Literal[
+            "applied",
+            "filled",
+            "partial",
+            "dry_run",
+            "skipped",
+            "failed",
+            "locked",
+            "unlocked",
+            "warning",
+            "attention",
+            "recovered",
+        ]
+        | str
+    )
+    dry_run: bool
+    symbol: str | None
+    position: int | None
+    ticket: int | None
+    side: Literal["buy", "sell"] | str | None
+    volume: float | None
+    closed_volume: float | None
+    entry_price: float | None
+    trigger_price: float | None
+    fill_price: float | None
+    profit: float | None
+    currency: str | None
+    sl_before: float | None
+    sl_after: float | None
+    tp_before: float | None
+    tp_after: float | None
+    reason: str | None
+    message: str | None
+    retcode: int | None
+    retcode_name: str | None
+    request: str | None
+    engine_ms: int | None
+    broker_ms: int | None
+    equity: float | None
+    balance: float | None
+    metric: RuleExecutionMetric | None
+    lock: RuleExecutionLock | None
+    open_positions: int | None
+    pending_orders: int | None
+
+
+class RuleExecutionPage(TypedDict):
+    executions: list[RuleExecution]
+    next: str | None
+
+
+class RuleExecutionShown(TypedDict):
+    execution: RuleExecution
+
+
+class RuleLifted(TypedDict):
+    rule: Rule
+    kill_switch: RuleKillSwitch
 
 
 class SentRequest(TypedDict):
@@ -1131,6 +1798,183 @@ OrderTypeParam: TypeAlias = Literal[
 ]
 
 
+class RuleAccountMeasureParam(TypedDict):
+    unit: Literal["money", "percent"]
+    value: float
+
+
+class RuleAccountScopeParam(TypedDict):
+    type: Literal["account"]
+
+
+class RuleActionCloseParam(TypedDict):
+    type: Literal["close"]
+
+
+class RuleActionFlattenParam(TypedDict):
+    type: Literal["flatten"]
+
+
+class RuleActionLockParam(TypedDict):
+    type: Literal["lock"]
+
+
+class RuleActionPartialCloseParam(TypedDict):
+    type: Literal["partial_close"]
+    percent: float
+    of: Literal["original", "remaining"]
+
+
+class RuleBlackoutDatedParam(TypedDict):
+    type: Literal["dated"]
+    start: str
+    end: str
+
+
+class RuleDailyFlatParam(TypedDict):
+    at: str
+    reopen: str
+
+
+RuleDayParam: TypeAlias = Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+class RuleOffsetMeasureParam(TypedDict):
+    unit: Literal["pips", "money"]
+    value: float
+
+
+class RulePositionScopeParam(TypedDict):
+    type: Literal["position"]
+    symbols: NotRequired[list[str]]
+    side: NotRequired[Literal["all", "buy", "sell"]]
+    magics: NotRequired[list[int]]
+    comment: NotRequired[str | None]
+    exclude_copier_trades: NotRequired[bool]
+    exclude_hosted_ea_trades: NotRequired[bool]
+    positions: NotRequired[Literal["new", "all"]]
+
+
+class RuleResetParam(TypedDict):
+    zone: str
+    time: str
+    auto_lift: NotRequired[bool]
+
+
+class RuleStopLevelParam(TypedDict):
+    unit: Literal["pips", "money", "balance_percent"]
+    value: float
+
+
+class RuleTargetLevelParam(TypedDict):
+    unit: Literal["pips", "money", "balance_percent", "r"]
+    value: float
+
+
+RuleTemplateParam: TypeAlias = Literal[
+    "breakeven",
+    "trailing_stop",
+    "profit_ladder",
+    "default_levels",
+    "max_hold",
+    "daily_loss",
+    "daily_profit",
+    "consistency",
+    "max_drawdown",
+    "overtrading",
+    "session",
+    "custom",
+]
+
+
+class RuleTrailDistanceParam(TypedDict):
+    unit: Literal["pips", "price_percent", "money"]
+    value: float
+
+
+class RuleWeekendParam(TypedDict):
+    close_at: str
+    minutes_before: int
+    reopen_day: Literal["sat", "sun", "mon"]
+    reopen_at: str
+
+
+class RuleWhenConsistencyDynamicParam(TypedDict):
+    type: Literal["consistency_dynamic"]
+    percent: float
+    buffer_percent: float
+    cycle_start: str
+
+
+class RuleWhenConsistencyTargetParam(TypedDict):
+    type: Literal["consistency_target"]
+    profit_target: float
+    percent: float
+    buffer_percent: float
+
+
+class RuleWhenDailyLossParam(TypedDict):
+    type: Literal["daily_loss"]
+    unit: Literal["money", "percent"]
+    value: float
+    basis: Literal["balance", "equity", "higher"]
+
+
+class RuleWhenDailyProfitParam(TypedDict):
+    type: Literal["daily_profit"]
+    unit: Literal["money", "percent"]
+    value: float
+
+
+class RuleWhenDailyProfitPullbackParam(TypedDict):
+    type: Literal["daily_profit_pullback"]
+    activation: RuleAccountMeasureParam
+    pullback: RuleAccountMeasureParam
+
+
+class RuleWhenHeldParam(TypedDict):
+    type: Literal["held"]
+    minutes: int
+    only: NotRequired[Literal["any", "losing", "below"]]
+    below: NotRequired[float | None]
+
+
+class RuleWhenMaxDrawdownParam(TypedDict):
+    type: Literal["max_drawdown"]
+    unit: Literal["money", "percent"]
+    value: float
+    floor: Literal["static", "trailing", "trailing_eod"]
+    start_equity: NotRequired[float | None]
+
+
+class RuleWhenOpenedParam(TypedDict):
+    type: Literal["opened"]
+
+
+class RuleWhenOvertradingParam(TypedDict):
+    type: Literal["overtrading"]
+    max_losses_in_a_row: NotRequired[int | None]
+    max_trades_per_day: NotRequired[int | None]
+    max_open_positions: NotRequired[int | None]
+    max_open_lots: NotRequired[float | None]
+
+
+class RuleWhenProfitParam(TypedDict):
+    type: Literal["profit"]
+    unit: Literal["money", "pips", "balance_percent", "r", "tp_percent"]
+    value: float
+
+
+RuleWindowParam = TypedDict(
+    "RuleWindowParam",
+    {
+        "days": 'list[RuleDayParam]',
+        "from": 'str',
+        "to": 'str',
+    },
+)
+
+
 TypeTimeParam: TypeAlias = Literal["gtc", "day", "specified", "specified_day"]
 
 
@@ -1149,9 +1993,15 @@ WebhookEventPatternParam: TypeAlias = Literal[
     "alert.refused",
     "delivery.completed",
     "delivery.failed",
+    "rule.triggered",
+    "rule.warning",
+    "rule.locked",
+    "rule.unlocked",
+    "rule.attention",
     "trading.*",
     "account_health.*",
     "tradingview.*",
+    "rules.*",
     "deal.*",
     "request.*",
     "order.*",
@@ -1160,6 +2010,7 @@ WebhookEventPatternParam: TypeAlias = Literal[
     "billing_hold.*",
     "alert.*",
     "delivery.*",
+    "rule.*",
 ]
 
 
@@ -1321,7 +2172,6 @@ class FollowerSettingsInput(TypedDict):
     max_age_ms: NotRequired[int | None]
     max_price_distance: NotRequired[CopierPriceDistanceParam | None]
     sl_buffer: NotRequired[CopierPriceDistanceParam | None]
-    daily_drawdown_pct: NotRequired[float | None]
 
 
 class CreateCopierFollower(TypedDict):
@@ -1364,6 +2214,35 @@ class WebhookDeliveryRequest(TypedDict):
 class WebhookAttemptResponse(TypedDict):
     headers: WebhookAttemptResponseHeaders
     body: str
+
+
+class RuleActionBreakevenParam(TypedDict):
+    type: Literal["breakeven"]
+    offset: RuleOffsetMeasureParam
+
+
+class RuleActionSetLevelsParam(TypedDict):
+    type: Literal["set_levels"]
+    sl: NotRequired[RuleStopLevelParam | None]
+    tp: NotRequired[RuleTargetLevelParam | None]
+
+
+class RuleActionTrailParam(TypedDict):
+    type: Literal["trail"]
+    distance: RuleTrailDistanceParam
+    step_pips: float
+    cooldown_s: NotRequired[int]
+
+
+RuleBlackoutWeeklyParam = TypedDict(
+    "RuleBlackoutWeeklyParam",
+    {
+        "type": 'Literal["weekly"]',
+        "days": 'list[RuleDayParam]',
+        "from": 'str',
+        "to": 'str',
+    },
+)
 
 
 class CloseAllOutcome(TypedDict):
@@ -1418,6 +2297,11 @@ class WebhookDeliveryDetail(TypedDict):
             "alert.refused",
             "delivery.completed",
             "delivery.failed",
+            "rule.triggered",
+            "rule.warning",
+            "rule.locked",
+            "rule.unlocked",
+            "rule.attention",
             "webhook.test",
         ]
         | str
@@ -1448,3 +2332,92 @@ class WebhookDeliveryDetail(TypedDict):
 class WebhookTestOutcome(TypedDict):
     delivery: WebhookDeliveryDetail
     webhook: Webhook
+
+
+RuleActionParam: TypeAlias = (
+    RuleActionBreakevenParam
+    | RuleActionTrailParam
+    | RuleActionPartialCloseParam
+    | RuleActionCloseParam
+    | RuleActionSetLevelsParam
+    | RuleActionFlattenParam
+    | RuleActionLockParam
+)
+
+
+RuleBlackoutParam: TypeAlias = RuleBlackoutWeeklyParam | RuleBlackoutDatedParam
+
+
+class RuleWhenSessionParam(TypedDict):
+    type: Literal["session"]
+    zone: str
+    allowed: NotRequired[list[RuleWindowParam]]
+    blackouts: NotRequired[list[RuleBlackoutParam]]
+    daily_flat: NotRequired[RuleDailyFlatParam | None]
+    weekend: NotRequired[RuleWeekendParam | None]
+
+
+RuleTriggerParam: TypeAlias = (
+    RuleWhenOpenedParam
+    | RuleWhenProfitParam
+    | RuleWhenHeldParam
+    | RuleWhenDailyLossParam
+    | RuleWhenDailyProfitParam
+    | RuleWhenDailyProfitPullbackParam
+    | RuleWhenConsistencyTargetParam
+    | RuleWhenConsistencyDynamicParam
+    | RuleWhenMaxDrawdownParam
+    | RuleWhenOvertradingParam
+    | RuleWhenSessionParam
+)
+
+
+class RuleStageParam(TypedDict):
+    when: RuleTriggerParam
+    then: list[RuleActionParam]
+
+
+class RuleDefinitionAccountParam(TypedDict):
+    version: Literal[1]
+    scope: RuleAccountScopeParam
+    stages: list[RuleStageParam]
+    max_spread_pips: NotRequired[None]
+    reset: NotRequired[RuleResetParam | None]
+    warn_at_percent: NotRequired[int | None]
+
+
+class RuleDefinitionPositionParam(TypedDict):
+    version: Literal[1]
+    scope: RulePositionScopeParam
+    stages: list[RuleStageParam]
+    max_spread_pips: NotRequired[float | None]
+    reset: NotRequired[None]
+    warn_at_percent: NotRequired[None]
+
+
+RuleDefinitionParam: TypeAlias = (
+    RuleDefinitionPositionParam | RuleDefinitionAccountParam
+)
+
+
+class CreateRule(TypedDict):
+    account: str
+    name: NotRequired[str]
+    template: RuleTemplateParam
+    definition: RuleDefinitionParam
+    enabled: NotRequired[bool]
+    monitor_only: NotRequired[bool]
+
+
+class PreviewRule(TypedDict):
+    account: str
+    template: RuleTemplateParam
+    definition: RuleDefinitionParam
+    rule: NotRequired[str]
+
+
+class UpdateRule(TypedDict):
+    name: NotRequired[str | None]
+    definition: NotRequired[RuleDefinitionParam | None]
+    enabled: NotRequired[bool | None]
+    monitor_only: NotRequired[bool | None]

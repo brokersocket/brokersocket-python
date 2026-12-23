@@ -14,8 +14,8 @@ Each case scripts the answers to one SDK call. A test harness:
 1. Builds a client with a fake transport, a fake clock and a fake sleep (no real waiting, no network).
    `defaults` are the client's settings; a case's `options` override them.
 2. Makes the call named by `call` (see `calls` for its method, path and body), passing the case's
-   `idempotency_key` if it has one. A `path` that starts with `/v1/` is from the base URL (the copier
-   and webhook calls); any other `path` is under the account, `/v1/accounts/{account}`.
+   `idempotency_key` if it has one. A `path` that starts with `/v1/` is from the base URL (the copier,
+   webhook and rules calls); any other `path` is under the account, `/v1/accounts/{account}`.
 3. Answers attempt *n* with `attempts[n]`:
    - `respond`: an HTTP answer with `status`, optional `headers`, and one of `body` (JSON; `{"use":
      "name"}` means `bodies.name`), `text` (the raw body, not JSON) or `body_error: true` (the status
@@ -48,8 +48,10 @@ Each case scripts the answers to one SDK call. A test harness:
   `OutcomeUnknown` always carries the idempotency key.
 - `raise.retry_after`, `raise.blocking`, `raise.kill_switch`: fields of that name on the error
   (`blocking` lists request ids). `retry_after: null` means the answer had no usable Retry-After.
-- A call with no key (a read, or a copier or webhook change) carries no `Idempotency-Key`. A copier or
-  webhook change is never retried: it raises the first failure, whatever `max_retries` says.
+- A call with no key (a read, or a copier, webhook or rules change) carries no `Idempotency-Key`. A
+  copier, webhook or rules change is never retried: it raises the first failure, whatever `max_retries`
+  says. `preview_rule` is a `POST` that stores nothing: it is retried like a read, still sending its
+  body.
 
 ## Changing this file
 

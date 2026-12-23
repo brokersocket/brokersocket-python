@@ -32,6 +32,7 @@ __all__ = [
     "OutcomeUnknown",
     "RangeTooLarge",
     "RateLimited",
+    "RuleBlocked",
     "SymbolBusy",
     "TerminalError",
     "TerminalTimeout",
@@ -95,7 +96,8 @@ class AuthenticationError(APIError):
 
 class NotFound(APIError):
     """404: no such account, order, position, request or symbol, or no such copier, Follower,
-    trace, webhook or delivery in the key's workspace (`not_found`)."""
+    trace, webhook, delivery, rule, rule execution or preset pack in the key's workspace
+    (`not_found`)."""
 
 
 class InvalidRequest(APIError):
@@ -112,9 +114,9 @@ class InvalidRequest(APIError):
     neither "fok" nor "ioc". Name `type_filling` to send it. A symbol the broker doesn't have raises
     NotFound (`no_such_symbol`) instead.
 
-    A copier call refused with `invalid` lists each wrong field in `body["errors"]`, by its path
-    in the request (such as "followers.0.settings.sizing.value"). A body over the size limit is
-    413 `payload_too_large`.
+    A copier or rules call refused with `invalid` lists each wrong field in `body["errors"]`, by
+    its path in the request (such as "followers.0.settings.sizing.value" or
+    "stages.0.when.value"). A body over the size limit is 413 `payload_too_large`.
     """
 
 
@@ -150,12 +152,12 @@ class SymbolBusy(APIError):
 
 class RateLimited(APIError):
     """429 rate_limited: too many calls, for the key or the client's IP address, or more reads
-    at once than the account takes. Nothing reached the account or the copier and webhook
+    at once than the account takes. Nothing reached the account or the copier, webhook or rules
     service.
 
     `retry_after` is the answer's Retry-After in seconds. Reads and keyed trade calls are tried
-    again after it, within `max_retries` and the retry deadline; copier and webhook changes are
-    never repeated by the SDK.
+    again after it, within `max_retries` and the retry deadline; copier, webhook and rules
+    changes are never repeated by the SDK.
     """
 
     retry_after: int | None
@@ -175,13 +177,22 @@ class RateLimited(APIError):
 
 
 class Conflict(APIError):
-    """409 from a copier or webhook call: the change doesn't fit what is there now (`conflict`,
-    `too_many_webhooks`, `endpoint_paused`, `not_retrying` or `not_replayable`). Nothing was
-    changed: `message` says why."""
+    """409 from a copier, webhook or rules call: the change doesn't fit what is there now
+    (`conflict`, `too_many_webhooks`, `endpoint_paused`, `not_retrying` or `not_replayable`).
+    On a rule, deleting a rule that holds a lock, lifting one that holds none, or the engine
+    refusing the lift. Nothing was changed: `message` says why."""
 
 
 class KillSwitchEngaged(APIError):
-    """423 kill_switch_engaged: new exposure is refused until the kill switch is lifted."""
+    """423 kill_switch_engaged: new exposure is refused until every lock on the kill switch is
+    lifted. A rule can hold it too: lifting the account's kill switch takes off only the manual
+    lock, and the answer still has `engaged: true` with `message` naming the rule."""
+
+
+class RuleBlocked(APIError):
+    """423 rule_blocked: an automation rule on the account limits how much it may take on and
+    this order would go past it. `message` names the rule and its limit. Closing positions,
+    cancelling orders and setting stops still work."""
 
 
 class BillingHold(APIError):
@@ -226,11 +237,12 @@ class Unavailable(APIError):
     On engaging an account's kill switch, 503 hosted_ea_not_stopped: its Hosted EAs couldn't be
     stopped, so the switch is not engaged and nothing was closed.
 
-    On a copier or webhook call: 503 not_ready (the gateway hasn't loaded its routing table, so
-    nothing was forwarded), host_unavailable (a copier account's host didn't answer) or
-    control_unavailable (the gateway didn't get the copier service's answer). Reads are tried
-    again. A change never is, and after control_unavailable it may have been made: read it
-    back before sending it again.
+    On a copier, webhook or rules call: 503 not_ready (the gateway hasn't loaded its routing
+    table, so nothing was forwarded), host_unavailable (a copier or rule account's host didn't
+    answer) or control_unavailable (the gateway didn't get the copier service's or control
+    plane's answer). Reads are tried again. A change never is, and after control_unavailable it
+    may have been made: read it back before sending it again. On a rule's lift_lock,
+    host_unavailable leaves the lock's state unknown: read the rule before trying again.
     """
 
 
@@ -314,6 +326,7 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "symbol_busy": SymbolBusy,
     "rate_limited": RateLimited,
     "kill_switch_engaged": KillSwitchEngaged,
+    "rule_blocked": RuleBlocked,
     "billing_hold": BillingHold,
     "account_not_connected": AccountUnavailable,
     "bridge_outdated": AccountUnavailable,
@@ -335,7 +348,7 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "trade_rejected": APIError,
     "not_executed": APIError,
     "not_sent": APIError,
-    # The copier and webhook calls' own codes, and the gateway's in front of them.
+    # The copier, webhook and rules calls' own codes, and the gateway's in front of them.
     "not_found": NotFound,
     "invalid": InvalidRequest,
     "payload_too_large": InvalidRequest,

@@ -9,7 +9,11 @@
     "update_copier": {"method": "PATCH", "path": "/v1/copiers/cp_01kc3m9qf2v8s5t6x4b0c1d2e7", "keyed": false, "body": {"status": "paused"}},
     "remove_follower": {"method": "DELETE", "path": "/v1/copiers/cp_01kc3m9qf2v8s5t6x4b0c1d2e7/followers/cf_01kc3m9qf3a1b2c3d4e5f6g7h8", "keyed": false},
     "create_webhook": {"method": "POST", "path": "/v1/webhooks", "keyed": false, "body": {"name": "Trade journal sync", "url": "https://example.com/hooks/brokersocket", "events": ["order.*"]}},
-    "replay_webhook_delivery": {"method": "POST", "path": "/v1/webhooks/wh_01j7k3m9qf2v8s5t6x4b0c1d2e/deliveries/wdl_01j7k3m9qf2v8s5t6x4b0c1d2e/replay", "keyed": false}
+    "replay_webhook_delivery": {"method": "POST", "path": "/v1/webhooks/wh_01j7k3m9qf2v8s5t6x4b0c1d2e/deliveries/wdl_01j7k3m9qf2v8s5t6x4b0c1d2e/replay", "keyed": false},
+    "preview_rule": {"method": "POST", "path": "/v1/rules/preview", "keyed": false, "body": {"account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f", "template": "breakeven", "definition": {"version": 1, "scope": {"type": "position", "symbols": ["EURUSD"], "side": "all", "magics": [4201], "comment": null, "exclude_copier_trades": true, "exclude_hosted_ea_trades": false, "positions": "new"}, "stages": [{"when": {"type": "profit", "unit": "money", "value": 500}, "then": [{"type": "breakeven", "offset": {"unit": "pips", "value": 1}}, {"type": "trail", "distance": {"unit": "pips", "value": 15}, "step_pips": 5, "cooldown_s": 5}]}], "max_spread_pips": 3}}},
+    "list_rules": {"method": "GET", "path": "/v1/rules", "keyed": false},
+    "lift_rule_lock": {"method": "POST", "path": "/v1/rules/rl_01kc3m9qf2v8s5t6x4b0c1d2e7/lift", "keyed": false, "body": {"confirm": true}},
+    "delete_rule": {"method": "DELETE", "path": "/v1/rules/rl_01kc3m9qf2v8s5t6x4b0c1d2e7", "keyed": false}
   },
   "bodies": {
     "request_completed_mt4": {
@@ -460,6 +464,72 @@
         {"respond": {"status": 503, "body": {"error": "symbol_unavailable", "message": "..."}}}
       ],
       "expect": {"raise": {"error": "TerminalError", "code": "symbol_unavailable", "status": 503}, "attempts": 1}
+    },
+    {
+      "id": "t-stop-rule-blocked",
+      "title": "423 rule_blocked raises RuleBlocked at once: nothing was sent",
+      "call": "place_order",
+      "attempts": [
+        {"respond": {"status": 423, "body": {"error": "rule_blocked", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "RuleBlocked", "code": "rule_blocked", "status": 423}, "attempts": 1}
+    },
+    {
+      "id": "t-lost-then-rule-blocked",
+      "title": "a lost answer, then 423 rule_blocked: OutcomeUnknown with RuleBlocked as its cause",
+      "call": "place_order",
+      "attempts": [
+        {"fail": "after_write"},
+        {"respond": {"status": 423, "body": {"error": "rule_blocked", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "OutcomeUnknown", "cause": "RuleBlocked", "cause_code": "rule_blocked"}, "attempts": 2}
+    },
+    {
+      "id": "c-list-rules-unavailable-then-ok",
+      "title": "503 control_unavailable on listing rules is retried, and the answer keeps its envelope",
+      "call": "list_rules",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "control_unavailable", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"rules": []}}}
+      ],
+      "expect": {"return": {"json": {"rules": []}}, "attempts": 2}
+    },
+    {
+      "id": "c-preview-rule-unavailable-then-ok",
+      "title": "503 control_unavailable on previewing a rule is retried: preview stores nothing, so it is a read",
+      "call": "preview_rule",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "control_unavailable", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"summary": {"sentence": "..."}, "warnings": [], "errors": {}}}}
+      ],
+      "expect": {"return": {"json": {"summary": {"sentence": "..."}, "warnings": [], "errors": {}}}, "attempts": 2}
+    },
+    {
+      "id": "c-lift-rule-host-unavailable",
+      "title": "503 host_unavailable on lifting a rule's lock raises Unavailable: the lock's state is unknown, so it is not sent again",
+      "call": "lift_rule_lock",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "host_unavailable", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Unavailable", "code": "host_unavailable", "status": 503}, "attempts": 1}
+    },
+    {
+      "id": "c-lift-rule-lost",
+      "title": "a lost answer on lifting a rule's lock raises APIConnectionError: a change has no key, so it is never sent again",
+      "call": "lift_rule_lock",
+      "attempts": [
+        {"fail": "after_write"}
+      ],
+      "expect": {"raise": {"error": "APIConnectionError"}, "attempts": 1}
+    },
+    {
+      "id": "c-delete-rule-conflict",
+      "title": "409 conflict on deleting a rule raises Conflict",
+      "call": "delete_rule",
+      "attempts": [
+        {"respond": {"status": 409, "body": {"error": "conflict", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Conflict", "code": "conflict", "status": 409}, "attempts": 1}
     }
   ]
 }

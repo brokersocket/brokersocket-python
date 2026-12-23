@@ -1,0 +1,98 @@
+{
+  "200": {
+    "page": {
+      "executions": [
+        {
+          "id": "ev_01kc3m9qf2v8s5t6x4b0c1d2e7",
+          "execution": "rx_0123456789abcdef",
+          "at": "2026-12-23T14:31:17.204Z",
+          "kind": "rule.triggered",
+          "rule": {
+            "id": "rl_01kc3m9qf2v8s5t6x4b0c1d2e7",
+            "name": "Auto breakeven",
+            "template": "breakeven",
+            "version": 2,
+            "deleted": false
+          },
+          "account": {
+            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+            "name": "ICMarketsSC-Live07 \u00b7 51288410",
+            "server": "ICMarketsSC-Live07",
+            "login": 51288410,
+            "platform": "mt5",
+            "sandbox": false
+          },
+          "stage": 1,
+          "action": "breakeven",
+          "outcome": "applied",
+          "dry_run": false,
+          "symbol": "EURUSD",
+          "position": 7004,
+          "ticket": null,
+          "side": "buy",
+          "volume": 0.5,
+          "closed_volume": null,
+          "entry_price": 1.1,
+          "trigger_price": 1.105,
+          "fill_price": null,
+          "profit": 250,
+          "currency": "USD",
+          "sl_before": 1.095,
+          "sl_after": 1.1001,
+          "tp_before": null,
+          "tp_after": null,
+          "reason": null,
+          "message": null,
+          "retcode": null,
+          "retcode_name": null,
+          "request": null,
+          "engine_ms": 1798036277204,
+          "broker_ms": 1798036277230,
+          "equity": 10312.4,
+          "balance": 10250.75,
+          "metric": null,
+          "lock": null,
+          "open_positions": 2,
+          "pending_orders": null
+        }
+      ],
+      "next": "1798036277204-ev_01kc3m9qf2v8s5t6x4b0c1d2e7"
+    },
+    "last": {
+      "executions": [],
+      "next": null
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "The limit is 1 to 100."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

@@ -48,8 +48,7 @@
             "pending": "copy_on_fill",
             "max_age_ms": 5000,
             "max_price_distance": null,
-            "sl_buffer": null,
-            "daily_drawdown_pct": null
+            "sl_buffer": null
           },
           "resume_seq": 0,
           "hop": "same_host",

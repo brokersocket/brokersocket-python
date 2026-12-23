@@ -1,0 +1,403 @@
+{
+  "200": {
+    "packs": {
+      "packs": [
+        {
+          "id": "two_step_challenge",
+          "name": "2-Step Challenge",
+          "description": "A daily loss limit, a fixed max drawdown and no positions over the weekend.",
+          "inputs": [
+            {
+              "key": "start_balance",
+              "label": "Starting equity",
+              "unit": "account currency",
+              "required": false,
+              "default": null
+            }
+          ],
+          "rules": [
+            {
+              "template": "daily_loss",
+              "name": "Daily loss limit",
+              "value": "4% a day",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "daily_loss",
+                      "unit": "percent",
+                      "value": 4,
+                      "basis": "higher"
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": {
+                  "zone": "America/New_York",
+                  "time": "17:00",
+                  "auto_lift": true
+                },
+                "warn_at_percent": 80
+              }
+            },
+            {
+              "template": "max_drawdown",
+              "name": "Max drawdown",
+              "value": "8% below starting equity",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "max_drawdown",
+                      "unit": "percent",
+                      "value": 8,
+                      "floor": "static",
+                      "start_equity": 100000
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": {
+                  "zone": "America/New_York",
+                  "time": "17:00",
+                  "auto_lift": false
+                },
+                "warn_at_percent": 80
+              }
+            },
+            {
+              "template": "session",
+              "name": "Weekend close",
+              "value": "Fri 16:45 to Sun 17:00 New York",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "session",
+                      "zone": "America/New_York",
+                      "allowed": [],
+                      "blackouts": [],
+                      "daily_flat": null,
+                      "weekend": {
+                        "close_at": "17:00",
+                        "minutes_before": 15,
+                        "reopen_day": "sun",
+                        "reopen_at": "17:00"
+                      }
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": null,
+                "warn_at_percent": null
+              }
+            }
+          ]
+        },
+        {
+          "id": "consistency_eval",
+          "name": "Consistency Eval",
+          "description": "A daily loss limit, a cap on each day's profit and a fixed max drawdown.",
+          "inputs": [
+            {
+              "key": "profit_target",
+              "label": "Profit target",
+              "unit": "account currency",
+              "required": true,
+              "default": null
+            },
+            {
+              "key": "start_balance",
+              "label": "Starting equity",
+              "unit": "account currency",
+              "required": false,
+              "default": null
+            }
+          ],
+          "rules": [
+            {
+              "template": "daily_loss",
+              "name": "Daily loss limit",
+              "value": "4% a day",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "daily_loss",
+                      "unit": "percent",
+                      "value": 4,
+                      "basis": "higher"
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": {
+                  "zone": "America/New_York",
+                  "time": "17:00",
+                  "auto_lift": true
+                },
+                "warn_at_percent": 80
+              }
+            },
+            {
+              "template": "consistency",
+              "name": "Consistency guard",
+              "value": "30% of the profit target a day",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "consistency_target",
+                      "profit_target": 6000,
+                      "percent": 30,
+                      "buffer_percent": 95
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": {
+                  "zone": "America/New_York",
+                  "time": "17:00",
+                  "auto_lift": true
+                },
+                "warn_at_percent": 80
+              }
+            },
+            {
+              "template": "max_drawdown",
+              "name": "Max drawdown",
+              "value": "8% below starting equity",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "max_drawdown",
+                      "unit": "percent",
+                      "value": 8,
+                      "floor": "static",
+                      "start_equity": null
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": {
+                  "zone": "America/New_York",
+                  "time": "17:00",
+                  "auto_lift": false
+                },
+                "warn_at_percent": 80
+              }
+            }
+          ]
+        },
+        {
+          "id": "intraday_funded",
+          "name": "Intraday Funded",
+          "description": "A tight daily loss limit, a trailing drawdown and no positions overnight.",
+          "inputs": [],
+          "rules": [
+            {
+              "template": "daily_loss",
+              "name": "Daily loss limit",
+              "value": "2% a day",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "daily_loss",
+                      "unit": "percent",
+                      "value": 2,
+                      "basis": "higher"
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": {
+                  "zone": "America/New_York",
+                  "time": "17:00",
+                  "auto_lift": true
+                },
+                "warn_at_percent": 80
+              }
+            },
+            {
+              "template": "max_drawdown",
+              "name": "Trailing drawdown",
+              "value": "4% below the highest equity",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "max_drawdown",
+                      "unit": "percent",
+                      "value": 4,
+                      "floor": "trailing",
+                      "start_equity": null
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": {
+                  "zone": "America/New_York",
+                  "time": "17:00",
+                  "auto_lift": false
+                },
+                "warn_at_percent": 80
+              }
+            },
+            {
+              "template": "session",
+              "name": "Daily flat time",
+              "value": "16:45 to 18:00 New York",
+              "definition": {
+                "version": 1,
+                "scope": {
+                  "type": "account"
+                },
+                "stages": [
+                  {
+                    "when": {
+                      "type": "session",
+                      "zone": "America/New_York",
+                      "allowed": [],
+                      "blackouts": [],
+                      "daily_flat": {
+                        "at": "16:45",
+                        "reopen": "18:00"
+                      },
+                      "weekend": null
+                    },
+                    "then": [
+                      {
+                        "type": "flatten"
+                      },
+                      {
+                        "type": "lock"
+                      }
+                    ]
+                  }
+                ],
+                "reset": null,
+                "warn_at_percent": null
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

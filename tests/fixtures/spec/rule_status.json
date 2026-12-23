@@ -1,0 +1,129 @@
+{
+  "200": {
+    "account": {
+      "accounts": [
+        {
+          "account": {
+            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+            "name": "ICMarketsSC-Live07 \u00b7 51288410",
+            "server": "ICMarketsSC-Live07",
+            "login": 51288410,
+            "platform": "mt5",
+            "sandbox": false
+          },
+          "connected": true,
+          "currency": "USD",
+          "balance": 10250.75,
+          "equity": 10312.4,
+          "answered": true,
+          "kill_switch": {
+            "engaged": false,
+            "locks": []
+          },
+          "rules": [
+            {
+              "rule": "rl_01kc3m9qf2v8s5t6x4b0c1d2e7",
+              "state": "watching",
+              "waiting_for": null,
+              "lock": null,
+              "suspended_until_ms": null,
+              "next_reset_ms": 1798131600000,
+              "meters": [
+                {
+                  "kind": "daily_loss",
+                  "unit": "money",
+                  "used": 250,
+                  "limit": 4040,
+                  "remaining": 3790,
+                  "value": -250,
+                  "level": null,
+                  "day_start_balance": 100000,
+                  "day_start_equity": 101000,
+                  "estimated": false
+                }
+              ],
+              "managed_positions": 0,
+              "attention": null,
+              "last_run_ms": 1798036277204
+            }
+          ]
+        }
+      ]
+    },
+    "unanswered": {
+      "accounts": [
+        {
+          "account": {
+            "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+            "name": "ICMarketsSC-Live07 \u00b7 51288410",
+            "server": "ICMarketsSC-Live07",
+            "login": 51288410,
+            "platform": "mt5",
+            "sandbox": false
+          },
+          "connected": false,
+          "currency": null,
+          "balance": null,
+          "equity": null,
+          "answered": false,
+          "kill_switch": null,
+          "rules": [
+            {
+              "rule": "rl_01kc3m9qf2v8s5t6x4b0c1d2e7",
+              "state": "locked",
+              "waiting_for": null,
+              "lock": {
+                "source": "rule",
+                "rule": "rl_01kc3m9qf2v8s5t6x4b0c1d2e7",
+                "name": "Daily loss limit",
+                "template": "daily_loss",
+                "since_ms": 1798038130000,
+                "auto_lift_at_ms": 1798131600000,
+                "flatten": true,
+                "message": "Daily loss limit reached."
+              },
+              "suspended_until_ms": null,
+              "next_reset_ms": null,
+              "meters": [],
+              "managed_positions": 0,
+              "attention": null,
+              "last_run_ms": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such account."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

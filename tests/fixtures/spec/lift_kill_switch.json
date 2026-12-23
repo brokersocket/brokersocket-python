@@ -1,9 +1,28 @@
 {
   "200": {
+    "held": {
+      "engaged": true,
+      "since": 1794064225,
+      "deviation": 0,
+      "locks": [
+        {
+          "source": "rule",
+          "rule": "rl_01jc8z4m7qk2v9x3t5n6b8w0ya",
+          "name": "Daily loss limit",
+          "template": "daily_loss",
+          "since_ms": 1794064225310,
+          "auto_lift_at_ms": 1794088800000,
+          "flatten": true,
+          "message": "Today's loss reached the limit of 4%."
+        }
+      ],
+      "message": "The rule Daily loss limit still locks the account until 22:00 UTC. Lift it in Rules."
+    },
     "lifted": {
       "engaged": false,
       "since": null,
-      "deviation": null
+      "deviation": null,
+      "locks": []
     }
   },
   "401": {

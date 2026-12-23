@@ -221,6 +221,10 @@
     "kill_switch_engaged": {
       "error": "kill_switch_engaged",
       "message": "The account's kill switch is engaged: new orders and changes to pending orders are refused until it is lifted. Closing positions, cancelling orders and setting stops still work."
+    },
+    "rule_blocked": {
+      "error": "rule_blocked",
+      "message": "The rule Overtrading guard allows at most 3 open positions on this account, and 3 are open. Nothing was sent."
     }
   },
   "429": {

@@ -47,8 +47,7 @@
               "pending": "copy_on_fill",
               "max_age_ms": 5000,
               "max_price_distance": null,
-              "sl_buffer": null,
-              "daily_drawdown_pct": null
+              "sl_buffer": null
             },
             "resume_seq": 0,
             "hop": "same_host",
@@ -78,7 +77,7 @@
         "created_at": 1796738739212,
         "updated_at": 1796911200390
       },
-      "message": "Copied positions on this Follower stay open and are no longer managed by the copier. To keep closes flowing, turn copying off instead."
+      "message": "Copied positions on this follower stay open and are no longer managed by the copier. To keep closes flowing, pause the follower instead."
     }
   },
   "400": {

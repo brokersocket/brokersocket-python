@@ -7,10 +7,10 @@ Exit 2 means there was nothing to compare: a file is missing or isn't JSON, or a
 the API document (no operations, an operation without an id, no error table). The daily job fails
 on that instead of reporting it as a change.
 
-The report covers every operation (account, Trade copier and webhook calls alike), the schemas,
-and what a general OpenAPI diff doesn't understand: the `x-brokersocket` extension's error codes
-and retcodes. The published document is minified and writes whole numbers without a decimal
-point, so comparing bytes would report changes that aren't there.
+The report covers every operation (account, Trade copier, webhook and rules calls alike), the
+schemas, and what a general OpenAPI diff doesn't understand: the `x-brokersocket` extension's
+error codes and retcodes. The published document is minified and writes whole numbers without a
+decimal point, so comparing bytes would report changes that aren't there.
 """
 
 from __future__ import annotations
@@ -132,7 +132,7 @@ def operations(document: Json) -> list[Operation]:
 
 
 def area(path: str) -> str:
-    """The part of the API a path belongs to: accounts, copiers, webhooks."""
+    """The part of the API a path belongs to: accounts, copiers, webhooks, rules."""
     parts = [part for part in path.split("/") if part]
     if parts and re.fullmatch(r"v\d+", parts[0]):
         parts = parts[1:]

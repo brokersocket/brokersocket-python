@@ -8,7 +8,6 @@
       "avg_slippage_pips": 0.3,
       "avg_slippage_money": 2.1,
       "currency": "USD",
-      "worst_daily_drawdown_pct": 1.8,
       "last_snapshot_ms": 1796911512100
     },
     "quiet": {
@@ -19,7 +18,6 @@
       "avg_slippage_pips": null,
       "avg_slippage_money": null,
       "currency": null,
-      "worst_daily_drawdown_pct": null,
       "last_snapshot_ms": null
     }
   },

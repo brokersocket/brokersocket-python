@@ -1,0 +1,256 @@
+{
+  "200": {
+    "day": {
+      "day": {
+        "date": "2026-12-17",
+        "totals": {
+          "trades": 2,
+          "wins": 2,
+          "losses": 0,
+          "breakeven": 0,
+          "currency": "USD",
+          "currencies": [
+            "USD"
+          ],
+          "net": 1072,
+          "gross_win": 1072,
+          "gross_loss": 0,
+          "fees": -10.5,
+          "return_fraction": null,
+          "win_rate": 1,
+          "profit_factor": null,
+          "total_r": 2.3933333333333335,
+          "avg_r": 2.3933333333333335,
+          "sized": 1,
+          "adherence": 1,
+          "graded": 1,
+          "with_playbook": 1,
+          "unreviewed": 1
+        },
+        "trades": [
+          {
+            "id": "jt_01kc3m9qp2a2b3c4d5e6f7a8b9",
+            "account": {
+              "id": "ja_01kc3m9qg4d6e8f0a2b4c6d8e0",
+              "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e70",
+              "name": "FTMO-Demo \u00b7 7714902",
+              "server": "FTMO-Demo",
+              "login": 7714902,
+              "platform": "mt5",
+              "currency": "USD",
+              "environment": "prop",
+              "removed": false
+            },
+            "symbol": "XAUUSD",
+            "side": "long",
+            "status": "closed",
+            "volume": 0.5,
+            "volume_open": 0,
+            "opened_at": "2026-12-17T13:32:00.412Z",
+            "closed_at": "2026-12-17T14:47:00.380Z",
+            "hold_ms": 4499968,
+            "session": "NY Open",
+            "entry_price": 2642.45,
+            "exit_price": 2649.6,
+            "net": 354,
+            "fees": -3.5,
+            "currency": "USD",
+            "return_fraction": 0.00354,
+            "risk": null,
+            "risk_source": null,
+            "r": null,
+            "verified": true,
+            "capture": "live",
+            "source": {
+              "kind": "copier",
+              "id": "cp_01kc3m9qq1a2b3c4d5e6f7a8b9",
+              "text": "Copied \u00b7 Gold desk"
+            },
+            "copy": {
+              "role": "follower",
+              "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+            },
+            "playbook": null,
+            "checks": null,
+            "grade": null,
+            "tags": [],
+            "no_mistakes": false,
+            "reviewed": false
+          },
+          {
+            "id": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9",
+            "account": {
+              "id": "ja_01kc3m9qf2v8s5t6x4b0c1d2e7",
+              "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+              "name": "ICMarketsSC-Live07 \u00b7 51288410",
+              "server": "ICMarketsSC-Live07",
+              "login": 51288410,
+              "platform": "mt5",
+              "currency": "USD",
+              "environment": "live",
+              "removed": false
+            },
+            "symbol": "XAUUSD",
+            "side": "long",
+            "status": "closed",
+            "volume": 1,
+            "volume_open": 0,
+            "opened_at": "2026-12-17T13:32:00.000Z",
+            "closed_at": "2026-12-17T14:47:00.000Z",
+            "hold_ms": 4500000,
+            "session": "NY Open",
+            "entry_price": 2642.4,
+            "exit_price": 2649.65,
+            "net": 718,
+            "fees": -7,
+            "currency": "USD",
+            "return_fraction": 0.00718,
+            "risk": 300,
+            "risk_source": "auto",
+            "r": 2.3933333333333335,
+            "verified": true,
+            "capture": "live",
+            "source": {
+              "kind": "manual",
+              "id": null,
+              "text": "Manual"
+            },
+            "copy": {
+              "role": "master",
+              "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+            },
+            "playbook": {
+              "id": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9",
+              "name": "London sweep"
+            },
+            "checks": {
+              "done": 2,
+              "total": 2
+            },
+            "grade": "A",
+            "tags": [
+              {
+                "id": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9",
+                "kind": "condition",
+                "name": "Trending"
+              }
+            ],
+            "no_mistakes": true,
+            "reviewed": true
+          }
+        ],
+        "routine": [
+          {
+            "id": "dr_01kc3m9qn1a2b3c4d5e6f7a8b9",
+            "label": "Mark overnight highs and lows",
+            "done": true,
+            "archived": false
+          },
+          {
+            "id": "dr_01kc3m9qn2a2b3c4d5e6f7a8b9",
+            "label": "Review all closed trades",
+            "done": false,
+            "archived": false
+          }
+        ],
+        "notes": {
+          "premarket": "CPI at 13:30. No trades five minutes either side.",
+          "debrief": "",
+          "saved_at": "2026-12-17T08:05:00.000Z"
+        },
+        "rules": [
+          {
+            "at": "2026-12-17T14:02:11.000Z",
+            "text": "Auto breakeven rule moved XAUUSD SL",
+            "trade": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"
+          }
+        ]
+      }
+    },
+    "quiet": {
+      "day": {
+        "date": "2026-12-19",
+        "totals": {
+          "trades": 0,
+          "wins": 0,
+          "losses": 0,
+          "breakeven": 0,
+          "currency": null,
+          "currencies": [],
+          "net": 0,
+          "gross_win": 0,
+          "gross_loss": 0,
+          "fees": 0,
+          "return_fraction": null,
+          "win_rate": null,
+          "profit_factor": null,
+          "total_r": null,
+          "avg_r": null,
+          "sized": 0,
+          "adherence": null,
+          "graded": 0,
+          "with_playbook": 0,
+          "unreviewed": 0
+        },
+        "trades": [],
+        "routine": [
+          {
+            "id": "dr_01kc3m9qn1a2b3c4d5e6f7a8b9",
+            "label": "Mark overnight highs and lows",
+            "done": false,
+            "archived": false
+          }
+        ],
+        "notes": {
+          "premarket": "",
+          "debrief": "",
+          "saved_at": null
+        },
+        "rules": []
+      }
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such account."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "Use a date such as 2026-12-17.",
+      "errors": {
+        "date": [
+          "Use a date such as 2026-12-17."
+        ]
+      }
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

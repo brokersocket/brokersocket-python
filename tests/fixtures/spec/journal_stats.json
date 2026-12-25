@@ -1,0 +1,246 @@
+{
+  "200": {
+    "stats": {
+      "from": "2026-12-01",
+      "to": "2026-12-17",
+      "totals": {
+        "trades": 38,
+        "wins": 23,
+        "losses": 13,
+        "breakeven": 2,
+        "currency": "USD",
+        "currencies": [
+          "USD"
+        ],
+        "net": 1650,
+        "gross_win": 2300,
+        "gross_loss": -650,
+        "fees": -38,
+        "return_fraction": 0.0165,
+        "win_rate": 0.6052631578947368,
+        "profit_factor": 3.5384615384615383,
+        "total_r": 6.2,
+        "avg_r": 0.2,
+        "sized": 31,
+        "adherence": 0.82,
+        "graded": 12,
+        "with_playbook": 20,
+        "unreviewed": 4
+      },
+      "sources": [
+        {
+          "key": "manual",
+          "label": "Manual",
+          "trades": 30,
+          "win_rate": 0.6,
+          "profit_factor": 3.4,
+          "small_sample": false,
+          "net": 1410,
+          "r": 5.1
+        },
+        {
+          "key": "tradingview:hk_01kc3m9qr1a2b3c4d5e6f7a8b9",
+          "label": "TV \u00b7 London Break",
+          "trades": 8,
+          "win_rate": 0.625,
+          "profit_factor": 2.1,
+          "small_sample": true,
+          "net": 240,
+          "r": 1.1
+        }
+      ],
+      "sessions": [
+        {
+          "name": "Asia",
+          "net": -120
+        },
+        {
+          "name": "London",
+          "net": 640
+        },
+        {
+          "name": "NY Open",
+          "net": 1130
+        },
+        {
+          "name": "NY Afternoon",
+          "net": 0
+        }
+      ],
+      "symbols": [
+        {
+          "key": "XAUUSD",
+          "label": "XAUUSD",
+          "trades": 26,
+          "win_rate": 0.65,
+          "profit_factor": 4,
+          "small_sample": false,
+          "net": 1500,
+          "r": 5.4
+        },
+        {
+          "key": "EURUSD",
+          "label": "EURUSD",
+          "trades": 12,
+          "win_rate": 0.5,
+          "profit_factor": 1.4,
+          "small_sample": false,
+          "net": 150,
+          "r": 0.8
+        }
+      ],
+      "mistakes": [
+        {
+          "id": "tg_01kc3m9qh1a2b3c4d5e6f7a8b9",
+          "name": "Moved SL",
+          "trades": 4,
+          "net": -310
+        }
+      ],
+      "holds": [
+        {
+          "label": "<15m",
+          "net": -90,
+          "trades": 9
+        },
+        {
+          "label": "15m to 1h",
+          "net": 510,
+          "trades": 14
+        },
+        {
+          "label": "1h to 4h",
+          "net": 1080,
+          "trades": 12
+        },
+        {
+          "label": "4h+",
+          "net": 150,
+          "trades": 3
+        }
+      ],
+      "ratios": {
+        "sharpe": 2.41,
+        "sortino": 3.87,
+        "recovery": 4.1
+      }
+    },
+    "none": {
+      "from": "2026-12-17",
+      "to": "2026-12-17",
+      "totals": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "breakeven": 0,
+        "currency": null,
+        "currencies": [],
+        "net": 0,
+        "gross_win": 0,
+        "gross_loss": 0,
+        "fees": 0,
+        "return_fraction": null,
+        "win_rate": null,
+        "profit_factor": null,
+        "total_r": null,
+        "avg_r": null,
+        "sized": 0,
+        "adherence": null,
+        "graded": 0,
+        "with_playbook": 0,
+        "unreviewed": 0
+      },
+      "sources": [],
+      "sessions": [
+        {
+          "name": "Asia",
+          "net": 0
+        },
+        {
+          "name": "London",
+          "net": 0
+        },
+        {
+          "name": "NY Open",
+          "net": 0
+        },
+        {
+          "name": "NY Afternoon",
+          "net": 0
+        }
+      ],
+      "symbols": [],
+      "mistakes": [],
+      "holds": [
+        {
+          "label": "<15m",
+          "net": 0,
+          "trades": 0
+        },
+        {
+          "label": "15m to 1h",
+          "net": 0,
+          "trades": 0
+        },
+        {
+          "label": "1h to 4h",
+          "net": 0,
+          "trades": 0
+        },
+        {
+          "label": "4h+",
+          "net": 0,
+          "trades": 0
+        }
+      ],
+      "ratios": {
+        "sharpe": null,
+        "sortino": null,
+        "recovery": null
+      }
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "There is no such account."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "Use a date such as 2026-12-17.",
+      "errors": {
+        "from": [
+          "Use a date such as 2026-12-17."
+        ]
+      }
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

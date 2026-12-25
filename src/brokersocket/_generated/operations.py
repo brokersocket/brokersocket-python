@@ -82,4 +82,12 @@ OPERATIONS: Final[tuple[Operation, ...]] = (
     Operation("update_rule", "PATCH", "/v1/rules/{rule}", False, "/v1/rules/{rule}"),
     Operation("delete_rule", "DELETE", "/v1/rules/{rule}", False, "/v1/rules/{rule}"),
     Operation("lift_rule_lock", "POST", "/v1/rules/{rule}/lift", False, "/v1/rules/{rule}/lift"),
+    Operation("list_journal_trades", "GET", "/v1/journal/trades", False, "/v1/journal/trades"),
+    Operation("journal_trade", "GET", "/v1/journal/trades/{trade}", False, "/v1/journal/trades/{trade}"),
+    Operation("update_journal_trade", "PATCH", "/v1/journal/trades/{trade}", False, "/v1/journal/trades/{trade}"),
+    Operation("journal_stats", "GET", "/v1/journal/stats", False, "/v1/journal/stats"),
+    Operation("list_journal_playbooks", "GET", "/v1/journal/playbooks", False, "/v1/journal/playbooks"),
+    Operation("list_journal_tags", "GET", "/v1/journal/tags", False, "/v1/journal/tags"),
+    Operation("journal_day", "GET", "/v1/journal/days/{date}", False, "/v1/journal/days/{date}"),
+    Operation("update_journal_day", "PATCH", "/v1/journal/days/{date}", False, "/v1/journal/days/{date}"),
 )

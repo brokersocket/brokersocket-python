@@ -1,0 +1,44 @@
+{
+  "200": {
+    "tags": {
+      "tags": [
+        {
+          "id": "tg_01kc3m9qh1a2b3c4d5e6f7a8b9",
+          "kind": "mistake",
+          "name": "Moved SL"
+        },
+        {
+          "id": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9",
+          "kind": "condition",
+          "name": "Trending"
+        }
+      ]
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

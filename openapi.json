@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Brokersocket API",
-    "description": "Hosted MetaTrader (MT5 and MT4) and cTrader accounts behind an API. An account's trading calls are under `/v1/accounts/{account}`, the Trade copier is under `/v1/copiers`, webhook endpoints are under `/v1/webhooks`, and trading rules are under `/v1/rules`. Every call takes your workspace's API key in `Authorization: Bearer <key>`. On the account calls, one trade call is one trade request to the account's terminal, sent once: fields are MT5's `MqlTradeRequest` with readable values, on MT4 and cTrader accounts too, and each field's `x-platform-note` says where MT4 or cTrader differs.",
+    "description": "Hosted MetaTrader (MT5 and MT4) and cTrader accounts behind an API. An account's trading calls are under `/v1/accounts/{account}`, the Trade copier is under `/v1/copiers`, webhook endpoints are under `/v1/webhooks`, trading rules are under `/v1/rules`, and the Trade journal is under `/v1/journal`. Every call takes your workspace's API key in `Authorization: Bearer <key>`. On the account calls, one trade call is one trade request to the account's terminal, sent once: fields are MT5's `MqlTradeRequest` with readable values, on MT4 and cTrader accounts too, and each field's `x-platform-note` says where MT4 or cTrader differs.",
     "license": {
       "name": ""
     },
@@ -19977,6 +19977,2882 @@
           }
         }
       }
+    },
+    "/v1/journal/trades": {
+      "get": {
+        "tags": [
+          "Journal"
+        ],
+        "summary": "List Journal trades",
+        "description": "The trades of the key's workspace that pass the filters, newest first, with the totals of all of them. Copies are listed on their own: `copy` says a trade's role and group. The sandbox account's trades are never kept, so filtering by it answers no trades.",
+        "operationId": "list_journal_trades",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "description": "Only this account: its id (`acc_...`), or the Journal's own id for its login (`ja_...`), which also finds a removed account. Another workspace's account is 404.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "Only trades in this account currency.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "USD"
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "description": "Only this symbol, as the broker names it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "XAUUSD"
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": false,
+            "description": "Only this side.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "long",
+                "short"
+              ]
+            },
+            "example": "long"
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "description": "Only trades that ended this way, or are still open.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "win",
+                "loss",
+                "breakeven",
+                "open"
+              ]
+            },
+            "example": "win"
+          },
+          {
+            "name": "playbook",
+            "in": "query",
+            "required": false,
+            "description": "Only trades with this playbook (`pb_...`), or `none` for trades without one. Another workspace's playbook is 404.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9"
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "description": "Only trades with this tag (`tg_...`). Another workspace's tag is 404.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "Only trades from this source: a `source.kind` (such as `manual`), `kind:id` for one hook, copier or app, or `kind:unnamed` (such as `copier:unnamed`) for `tradingview`, `copier`, `hosted_ea` or `ai` sources with no known name, usually deleted.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "manual"
+          },
+          {
+            "name": "review",
+            "in": "query",
+            "required": false,
+            "description": "Only reviewed or unreviewed trades.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "reviewed",
+                "unreviewed"
+              ]
+            },
+            "example": "reviewed"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "From this local date, by the day a trade closed (an open one: opened).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-12-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "To this local date, included.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-12-17"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "description": "The IANA time zone dates are in, such as `Europe/London`. Default `UTC`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Europe/London"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Text in the symbol, playbook, tags or notes.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "sweep"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "The page, from 1. Default 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Trades on a page, 1 to 100. Default 25.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "example": 25
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of trades.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalTradePage"
+                },
+                "examples": {
+                  "trades": {
+                    "summary": "A master trade and its copy",
+                    "value": {
+                      "trades": [
+                        {
+                          "id": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9",
+                          "account": {
+                            "id": "ja_01kc3m9qf2v8s5t6x4b0c1d2e7",
+                            "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+                            "name": "ICMarketsSC-Live07 · 51288410",
+                            "server": "ICMarketsSC-Live07",
+                            "login": 51288410,
+                            "platform": "mt5",
+                            "currency": "USD",
+                            "environment": "live",
+                            "removed": false
+                          },
+                          "symbol": "XAUUSD",
+                          "side": "long",
+                          "status": "closed",
+                          "volume": 1,
+                          "volume_open": 0,
+                          "opened_at": "2026-12-17T13:32:00.000Z",
+                          "closed_at": "2026-12-17T14:47:00.000Z",
+                          "hold_ms": 4500000,
+                          "session": "NY Open",
+                          "entry_price": 2642.4,
+                          "exit_price": 2649.65,
+                          "net": 718,
+                          "fees": -7,
+                          "currency": "USD",
+                          "return_fraction": 0.00718,
+                          "risk": 300,
+                          "risk_source": "auto",
+                          "r": 2.3933333333333335,
+                          "verified": true,
+                          "capture": "live",
+                          "source": {
+                            "kind": "manual",
+                            "id": null,
+                            "text": "Manual"
+                          },
+                          "copy": {
+                            "role": "master",
+                            "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                          },
+                          "playbook": {
+                            "id": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9",
+                            "name": "London sweep"
+                          },
+                          "checks": {
+                            "done": 2,
+                            "total": 2
+                          },
+                          "grade": "A",
+                          "tags": [
+                            {
+                              "id": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9",
+                              "kind": "condition",
+                              "name": "Trending"
+                            }
+                          ],
+                          "no_mistakes": true,
+                          "reviewed": true
+                        },
+                        {
+                          "id": "jt_01kc3m9qp2a2b3c4d5e6f7a8b9",
+                          "account": {
+                            "id": "ja_01kc3m9qg4d6e8f0a2b4c6d8e0",
+                            "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e70",
+                            "name": "FTMO-Demo · 7714902",
+                            "server": "FTMO-Demo",
+                            "login": 7714902,
+                            "platform": "mt5",
+                            "currency": "USD",
+                            "environment": "prop",
+                            "removed": false
+                          },
+                          "symbol": "XAUUSD",
+                          "side": "long",
+                          "status": "closed",
+                          "volume": 0.5,
+                          "volume_open": 0,
+                          "opened_at": "2026-12-17T13:32:00.412Z",
+                          "closed_at": "2026-12-17T14:47:00.380Z",
+                          "hold_ms": 4499968,
+                          "session": "NY Open",
+                          "entry_price": 2642.45,
+                          "exit_price": 2649.6,
+                          "net": 354,
+                          "fees": -3.5,
+                          "currency": "USD",
+                          "return_fraction": 0.00354,
+                          "risk": null,
+                          "risk_source": null,
+                          "r": null,
+                          "verified": true,
+                          "capture": "live",
+                          "source": {
+                            "kind": "copier",
+                            "id": "cp_01kc3m9qq1a2b3c4d5e6f7a8b9",
+                            "text": "Copied · Gold desk"
+                          },
+                          "copy": {
+                            "role": "follower",
+                            "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                          },
+                          "playbook": null,
+                          "checks": null,
+                          "grade": null,
+                          "tags": [],
+                          "no_mistakes": false,
+                          "reviewed": false
+                        }
+                      ],
+                      "total": 2,
+                      "page": 1,
+                      "per_page": 25,
+                      "totals": {
+                        "trades": 2,
+                        "wins": 2,
+                        "losses": 0,
+                        "breakeven": 0,
+                        "currency": "USD",
+                        "currencies": [
+                          "USD"
+                        ],
+                        "net": 1072,
+                        "gross_win": 1072,
+                        "gross_loss": 0,
+                        "fees": -10.5,
+                        "return_fraction": null,
+                        "win_rate": 1,
+                        "profit_factor": null,
+                        "total_r": 2.3933333333333335,
+                        "avg_r": 2.3933333333333335,
+                        "sized": 1,
+                        "adherence": 1,
+                        "graded": 1,
+                        "with_playbook": 1,
+                        "unreviewed": 1
+                      }
+                    }
+                  },
+                  "none": {
+                    "summary": "No trades match",
+                    "value": {
+                      "trades": [],
+                      "total": 0,
+                      "page": 1,
+                      "per_page": 25,
+                      "totals": {
+                        "trades": 0,
+                        "wins": 0,
+                        "losses": 0,
+                        "breakeven": 0,
+                        "currency": null,
+                        "currencies": [],
+                        "net": 0,
+                        "gross_win": 0,
+                        "gross_loss": 0,
+                        "fees": 0,
+                        "return_fraction": null,
+                        "win_rate": null,
+                        "profit_factor": null,
+                        "total_r": null,
+                        "avg_r": null,
+                        "sized": 0,
+                        "adherence": null,
+                        "graded": 0,
+                        "with_playbook": 0,
+                        "unreviewed": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "missing_api_key": {
+                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
+                    "value": {
+                      "error": "missing_api_key",
+                      "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  },
+                  "invalid_api_key": {
+                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
+                    "value": {
+                      "error": "invalid_api_key",
+                      "message": "The API key is not valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "- `not_found`: In this workspace, no such account, playbook or tag: another workspace's look the same. `message` says which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "In this workspace, no such account, playbook or tag: another workspace's look the same. `message` says which.",
+                    "value": {
+                      "error": "not_found",
+                      "message": "There is no such account."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "- `invalid`: A filter is wrong: `errors` names each one, `page` and `per_page` included.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "invalid": {
+                    "summary": "A filter is wrong: `errors` names each one, `page` and `per_page` included.",
+                    "value": {
+                      "error": "invalid",
+                      "message": "Use a date such as 2026-12-17.",
+                      "errors": {
+                        "from": [
+                          "Use a date such as 2026-12-17."
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+                    "value": {
+                      "error": "rate_limited",
+                      "message": "Too many requests; retry after the seconds in Retry-After."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next call.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "not_ready": {
+                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
+                    "value": {
+                      "error": "not_ready",
+                      "message": "The gateway has not loaded its routing table yet."
+                    }
+                  },
+                  "control_unavailable": {
+                    "summary": "The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+                    "value": {
+                      "error": "control_unavailable",
+                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journal/trades/{trade}": {
+      "get": {
+        "tags": [
+          "Journal"
+        ],
+        "summary": "Get a Journal trade",
+        "description": "One trade of the key's workspace in full: its fills, what happened to it, its checklist, notes and copies. Another workspace's trade is 404.",
+        "operationId": "journal_trade",
+        "parameters": [
+          {
+            "name": "trade",
+            "in": "path",
+            "required": true,
+            "description": "The trade's id (`jt_...`).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The trade.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalTradeShown"
+                },
+                "examples": {
+                  "trade": {
+                    "summary": "A reviewed trade with a copy",
+                    "value": {
+                      "trade": {
+                        "id": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9",
+                        "account": {
+                          "id": "ja_01kc3m9qf2v8s5t6x4b0c1d2e7",
+                          "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+                          "name": "ICMarketsSC-Live07 · 51288410",
+                          "server": "ICMarketsSC-Live07",
+                          "login": 51288410,
+                          "platform": "mt5",
+                          "currency": "USD",
+                          "environment": "live",
+                          "removed": false
+                        },
+                        "symbol": "XAUUSD",
+                        "side": "long",
+                        "status": "closed",
+                        "volume": 1,
+                        "volume_open": 0,
+                        "opened_at": "2026-12-17T13:32:00.000Z",
+                        "closed_at": "2026-12-17T14:47:00.000Z",
+                        "hold_ms": 4500000,
+                        "session": "NY Open",
+                        "entry_price": 2642.4,
+                        "exit_price": 2649.65,
+                        "net": 718,
+                        "fees": -7,
+                        "currency": "USD",
+                        "return_fraction": 0.00718,
+                        "risk": 300,
+                        "risk_source": "auto",
+                        "r": 2.3933333333333335,
+                        "verified": true,
+                        "capture": "live",
+                        "source": {
+                          "kind": "manual",
+                          "id": null,
+                          "text": "Manual"
+                        },
+                        "copy": {
+                          "role": "master",
+                          "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                        },
+                        "playbook": {
+                          "id": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9",
+                          "name": "London sweep"
+                        },
+                        "checks": {
+                          "done": 2,
+                          "total": 2
+                        },
+                        "grade": "A",
+                        "tags": [
+                          {
+                            "id": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9",
+                            "kind": "condition",
+                            "name": "Trending"
+                          }
+                        ],
+                        "no_mistakes": true,
+                        "reviewed": true,
+                        "position": 1284471904,
+                        "auto_risk": 300,
+                        "initial_sl": 2639.4,
+                        "initial_tp": 2651.4,
+                        "planned_rr": 3,
+                        "breakeven_price": 2642.5,
+                        "mae": {
+                          "price": 2641.35,
+                          "money": -105,
+                          "r": -0.35
+                        },
+                        "mfe": {
+                          "price": 2650.95,
+                          "money": 855,
+                          "r": 2.85
+                        },
+                        "estimated_from": null,
+                        "capture_efficiency": 0.839766081871345,
+                        "fills": [
+                          {
+                            "ticket": 990412771,
+                            "at": "2026-12-17T13:32:00.000Z",
+                            "side": "buy",
+                            "kind": "entry",
+                            "volume": 1,
+                            "price": 2642.4,
+                            "profit": 0,
+                            "fees": -3.5
+                          },
+                          {
+                            "ticket": 990418203,
+                            "at": "2026-12-17T14:47:00.000Z",
+                            "side": "sell",
+                            "kind": "exit",
+                            "volume": 1,
+                            "price": 2649.65,
+                            "profit": 725,
+                            "fees": -3.5
+                          }
+                        ],
+                        "events": [
+                          {
+                            "at": "2026-12-17T13:32:00.000Z",
+                            "kind": "initial_sl",
+                            "text": "Initial SL captured at 2,639.40"
+                          },
+                          {
+                            "at": "2026-12-17T14:02:11.000Z",
+                            "kind": "rule",
+                            "text": "Auto breakeven rule moved SL to 2,642.50"
+                          },
+                          {
+                            "at": "2026-12-17T14:47:00.000Z",
+                            "kind": "closed",
+                            "text": "Closed · 1.00 lot"
+                          }
+                        ],
+                        "checklist": [
+                          {
+                            "id": "pc_01kc3m9qm1a2b3c4d5e6f7a8b9",
+                            "label": "London low swept",
+                            "checked": true
+                          },
+                          {
+                            "id": "pc_01kc3m9qm2a2b3c4d5e6f7a8b9",
+                            "label": "News clear for 30 minutes",
+                            "checked": true
+                          }
+                        ],
+                        "notes": {
+                          "thesis": "Swept the London low and closed back inside the range.",
+                          "management": "Let the rule move the stop.",
+                          "takeaway": "Wait for the close next time too.",
+                          "saved_at": "2026-12-17T21:10:04.000Z"
+                        },
+                        "copies": [
+                          {
+                            "id": "jt_01kc3m9qp2a2b3c4d5e6f7a8b9",
+                            "account": {
+                              "id": "ja_01kc3m9qg4d6e8f0a2b4c6d8e0",
+                              "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e70",
+                              "name": "FTMO-Demo · 7714902",
+                              "server": "FTMO-Demo",
+                              "login": 7714902,
+                              "platform": "mt5",
+                              "currency": "USD",
+                              "environment": "prop",
+                              "removed": false
+                            },
+                            "symbol": "XAUUSD",
+                            "side": "long",
+                            "status": "closed",
+                            "volume": 0.5,
+                            "volume_open": 0,
+                            "opened_at": "2026-12-17T13:32:00.412Z",
+                            "closed_at": "2026-12-17T14:47:00.380Z",
+                            "hold_ms": 4499968,
+                            "session": "NY Open",
+                            "entry_price": 2642.45,
+                            "exit_price": 2649.6,
+                            "net": 354,
+                            "fees": -3.5,
+                            "currency": "USD",
+                            "return_fraction": 0.00354,
+                            "risk": null,
+                            "risk_source": null,
+                            "r": null,
+                            "verified": true,
+                            "capture": "live",
+                            "source": {
+                              "kind": "copier",
+                              "id": "cp_01kc3m9qq1a2b3c4d5e6f7a8b9",
+                              "text": "Copied · Gold desk"
+                            },
+                            "copy": {
+                              "role": "follower",
+                              "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                            },
+                            "playbook": null,
+                            "checks": null,
+                            "grade": null,
+                            "tags": [],
+                            "no_mistakes": false,
+                            "reviewed": false
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "missing_api_key": {
+                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
+                    "value": {
+                      "error": "missing_api_key",
+                      "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  },
+                  "invalid_api_key": {
+                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
+                    "value": {
+                      "error": "invalid_api_key",
+                      "message": "The API key is not valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "- `not_found`: In this workspace, no such trade: another workspace's look the same.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "In this workspace, no such trade: another workspace's look the same.",
+                    "value": {
+                      "error": "not_found",
+                      "message": "There is no such trade."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+                    "value": {
+                      "error": "rate_limited",
+                      "message": "Too many requests; retry after the seconds in Retry-After."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next call.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "not_ready": {
+                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
+                    "value": {
+                      "error": "not_ready",
+                      "message": "The gateway has not loaded its routing table yet."
+                    }
+                  },
+                  "control_unavailable": {
+                    "summary": "The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+                    "value": {
+                      "error": "control_unavailable",
+                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Journal"
+        ],
+        "summary": "Update a Journal trade",
+        "description": "Changes a trade's review: its playbook and checklist, grade, tags, notes and risk, and whether it is reviewed. It never changes the trade at the broker. A field left out keeps its value, a note is replaced whole, and sending the same values changes nothing. The review is recorded as the workspace owner's.",
+        "operationId": "update_journal_trade",
+        "parameters": [
+          {
+            "name": "trade",
+            "in": "path",
+            "required": true,
+            "description": "The trade's id (`jt_...`).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJournalTrade"
+              },
+              "example": {
+                "playbook": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9",
+                "checks": {
+                  "pc_01kc3m9qm1a2b3c4d5e6f7a8b9": true,
+                  "pc_01kc3m9qm2a2b3c4d5e6f7a8b9": true
+                },
+                "grade": "A",
+                "tags": [
+                  "tg_01kc3m9qh2a2b3c4d5e6f7a8b9"
+                ],
+                "no_mistakes": true,
+                "notes": {
+                  "takeaway": "Wait for the close next time too."
+                },
+                "reviewed": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The trade as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalTradeShown"
+                },
+                "examples": {
+                  "trade": {
+                    "summary": "The reviewed trade",
+                    "value": {
+                      "trade": {
+                        "id": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9",
+                        "account": {
+                          "id": "ja_01kc3m9qf2v8s5t6x4b0c1d2e7",
+                          "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+                          "name": "ICMarketsSC-Live07 · 51288410",
+                          "server": "ICMarketsSC-Live07",
+                          "login": 51288410,
+                          "platform": "mt5",
+                          "currency": "USD",
+                          "environment": "live",
+                          "removed": false
+                        },
+                        "symbol": "XAUUSD",
+                        "side": "long",
+                        "status": "closed",
+                        "volume": 1,
+                        "volume_open": 0,
+                        "opened_at": "2026-12-17T13:32:00.000Z",
+                        "closed_at": "2026-12-17T14:47:00.000Z",
+                        "hold_ms": 4500000,
+                        "session": "NY Open",
+                        "entry_price": 2642.4,
+                        "exit_price": 2649.65,
+                        "net": 718,
+                        "fees": -7,
+                        "currency": "USD",
+                        "return_fraction": 0.00718,
+                        "risk": 300,
+                        "risk_source": "auto",
+                        "r": 2.3933333333333335,
+                        "verified": true,
+                        "capture": "live",
+                        "source": {
+                          "kind": "manual",
+                          "id": null,
+                          "text": "Manual"
+                        },
+                        "copy": {
+                          "role": "master",
+                          "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                        },
+                        "playbook": {
+                          "id": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9",
+                          "name": "London sweep"
+                        },
+                        "checks": {
+                          "done": 2,
+                          "total": 2
+                        },
+                        "grade": "A",
+                        "tags": [
+                          {
+                            "id": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9",
+                            "kind": "condition",
+                            "name": "Trending"
+                          }
+                        ],
+                        "no_mistakes": true,
+                        "reviewed": true,
+                        "position": 1284471904,
+                        "auto_risk": 300,
+                        "initial_sl": 2639.4,
+                        "initial_tp": 2651.4,
+                        "planned_rr": 3,
+                        "breakeven_price": 2642.5,
+                        "mae": {
+                          "price": 2641.35,
+                          "money": -105,
+                          "r": -0.35
+                        },
+                        "mfe": {
+                          "price": 2650.95,
+                          "money": 855,
+                          "r": 2.85
+                        },
+                        "estimated_from": null,
+                        "capture_efficiency": 0.839766081871345,
+                        "fills": [
+                          {
+                            "ticket": 990412771,
+                            "at": "2026-12-17T13:32:00.000Z",
+                            "side": "buy",
+                            "kind": "entry",
+                            "volume": 1,
+                            "price": 2642.4,
+                            "profit": 0,
+                            "fees": -3.5
+                          },
+                          {
+                            "ticket": 990418203,
+                            "at": "2026-12-17T14:47:00.000Z",
+                            "side": "sell",
+                            "kind": "exit",
+                            "volume": 1,
+                            "price": 2649.65,
+                            "profit": 725,
+                            "fees": -3.5
+                          }
+                        ],
+                        "events": [
+                          {
+                            "at": "2026-12-17T13:32:00.000Z",
+                            "kind": "initial_sl",
+                            "text": "Initial SL captured at 2,639.40"
+                          },
+                          {
+                            "at": "2026-12-17T14:02:11.000Z",
+                            "kind": "rule",
+                            "text": "Auto breakeven rule moved SL to 2,642.50"
+                          },
+                          {
+                            "at": "2026-12-17T14:47:00.000Z",
+                            "kind": "closed",
+                            "text": "Closed · 1.00 lot"
+                          }
+                        ],
+                        "checklist": [
+                          {
+                            "id": "pc_01kc3m9qm1a2b3c4d5e6f7a8b9",
+                            "label": "London low swept",
+                            "checked": true
+                          },
+                          {
+                            "id": "pc_01kc3m9qm2a2b3c4d5e6f7a8b9",
+                            "label": "News clear for 30 minutes",
+                            "checked": true
+                          }
+                        ],
+                        "notes": {
+                          "thesis": "Swept the London low and closed back inside the range.",
+                          "management": "Let the rule move the stop.",
+                          "takeaway": "Wait for the close next time too.",
+                          "saved_at": "2026-12-17T21:10:04.000Z"
+                        },
+                        "copies": [
+                          {
+                            "id": "jt_01kc3m9qp2a2b3c4d5e6f7a8b9",
+                            "account": {
+                              "id": "ja_01kc3m9qg4d6e8f0a2b4c6d8e0",
+                              "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e70",
+                              "name": "FTMO-Demo · 7714902",
+                              "server": "FTMO-Demo",
+                              "login": 7714902,
+                              "platform": "mt5",
+                              "currency": "USD",
+                              "environment": "prop",
+                              "removed": false
+                            },
+                            "symbol": "XAUUSD",
+                            "side": "long",
+                            "status": "closed",
+                            "volume": 0.5,
+                            "volume_open": 0,
+                            "opened_at": "2026-12-17T13:32:00.412Z",
+                            "closed_at": "2026-12-17T14:47:00.380Z",
+                            "hold_ms": 4499968,
+                            "session": "NY Open",
+                            "entry_price": 2642.45,
+                            "exit_price": 2649.6,
+                            "net": 354,
+                            "fees": -3.5,
+                            "currency": "USD",
+                            "return_fraction": 0.00354,
+                            "risk": null,
+                            "risk_source": null,
+                            "r": null,
+                            "verified": true,
+                            "capture": "live",
+                            "source": {
+                              "kind": "copier",
+                              "id": "cp_01kc3m9qq1a2b3c4d5e6f7a8b9",
+                              "text": "Copied · Gold desk"
+                            },
+                            "copy": {
+                              "role": "follower",
+                              "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                            },
+                            "playbook": null,
+                            "checks": null,
+                            "grade": null,
+                            "tags": [],
+                            "no_mistakes": false,
+                            "reviewed": false
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "- `invalid_request`: The gateway couldn't read the request body (the connection broke while it was sent).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "invalid_request": {
+                    "summary": "The gateway couldn't read the request body (the connection broke while it was sent).",
+                    "value": {
+                      "error": "invalid_request",
+                      "message": "The request body could not be read."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "missing_api_key": {
+                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
+                    "value": {
+                      "error": "missing_api_key",
+                      "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  },
+                  "invalid_api_key": {
+                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
+                    "value": {
+                      "error": "invalid_api_key",
+                      "message": "The API key is not valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "- `not_found`: In this workspace, no such trade: another workspace's look the same.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "In this workspace, no such trade: another workspace's look the same.",
+                    "value": {
+                      "error": "not_found",
+                      "message": "There is no such trade."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "- `payload_too_large`: The body is larger than 65536 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "The body is larger than 65536 bytes.",
+                    "value": {
+                      "error": "payload_too_large",
+                      "message": "The request body must not be larger than 65536 bytes."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "- `invalid`: A field is wrong, such as a playbook, check or tag that isn't in this workspace, or `reviewed` on an open trade, or the body isn't the call's shape: `errors` names each one, or is empty and `message` says what is wrong.\n- `invalid_request`: The body is not valid JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/JournalRefusal"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "invalid": {
+                    "summary": "A field is wrong, such as a playbook, check or tag that isn't in this workspace, or `reviewed` on an open trade, or the body isn't the call's shape: `errors` names each one, or is empty and `message` says what is wrong.",
+                    "value": {
+                      "error": "invalid",
+                      "message": "Only closed trades can be reviewed.",
+                      "errors": {
+                        "reviewed": [
+                          "Only closed trades can be reviewed."
+                        ]
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "summary": "The body is not valid JSON.",
+                    "value": {
+                      "error": "invalid_request",
+                      "message": "The request body is not valid JSON."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+                    "value": {
+                      "error": "rate_limited",
+                      "message": "Too many requests; retry after the seconds in Retry-After."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next call.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. A change may still have been made: read the trade before you send it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "not_ready": {
+                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
+                    "value": {
+                      "error": "not_ready",
+                      "message": "The gateway has not loaded its routing table yet."
+                    }
+                  },
+                  "control_unavailable": {
+                    "summary": "The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. A change may still have been made: read the trade before you send it again.",
+                    "value": {
+                      "error": "control_unavailable",
+                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journal/stats": {
+      "get": {
+        "tags": [
+          "Journal"
+        ],
+        "summary": "Get Journal statistics",
+        "description": "The statistics of the closed trades that pass the filters: totals, then net by source, session, symbol, mistake and time held, and ratios. Money is `null` when the trades use more than one currency: filter by `account` or `currency`.",
+        "operationId": "journal_stats",
+        "parameters": [
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "description": "Only this account: its id (`acc_...`), or the Journal's own id for its login (`ja_...`), which also finds a removed account. Another workspace's account is 404.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "required": false,
+            "description": "Only trades in this account currency.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "USD"
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "description": "Only this symbol, as the broker names it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "XAUUSD"
+          },
+          {
+            "name": "side",
+            "in": "query",
+            "required": false,
+            "description": "Only this side.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "long",
+                "short"
+              ]
+            },
+            "example": "long"
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "description": "Only trades that ended this way, or are still open.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "win",
+                "loss",
+                "breakeven",
+                "open"
+              ]
+            },
+            "example": "win"
+          },
+          {
+            "name": "playbook",
+            "in": "query",
+            "required": false,
+            "description": "Only trades with this playbook (`pb_...`), or `none` for trades without one. Another workspace's playbook is 404.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9"
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "description": "Only trades with this tag (`tg_...`). Another workspace's tag is 404.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "Only trades from this source: a `source.kind` (such as `manual`), `kind:id` for one hook, copier or app, or `kind:unnamed` (such as `copier:unnamed`) for `tradingview`, `copier`, `hosted_ea` or `ai` sources with no known name, usually deleted.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "manual"
+          },
+          {
+            "name": "review",
+            "in": "query",
+            "required": false,
+            "description": "Only reviewed or unreviewed trades.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "reviewed",
+                "unreviewed"
+              ]
+            },
+            "example": "reviewed"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "From this local date, by the day a trade closed (an open one: opened).",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-12-01"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "To this local date, included.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-12-17"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "description": "The IANA time zone dates are in, such as `Europe/London`. Default `UTC`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Europe/London"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Text in the symbol, playbook, tags or notes.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "sweep"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The statistics.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalStats"
+                },
+                "examples": {
+                  "stats": {
+                    "summary": "A month on one account",
+                    "value": {
+                      "from": "2026-12-01",
+                      "to": "2026-12-17",
+                      "totals": {
+                        "trades": 38,
+                        "wins": 23,
+                        "losses": 13,
+                        "breakeven": 2,
+                        "currency": "USD",
+                        "currencies": [
+                          "USD"
+                        ],
+                        "net": 1650,
+                        "gross_win": 2300,
+                        "gross_loss": -650,
+                        "fees": -38,
+                        "return_fraction": 0.0165,
+                        "win_rate": 0.6052631578947368,
+                        "profit_factor": 3.5384615384615383,
+                        "total_r": 6.2,
+                        "avg_r": 0.2,
+                        "sized": 31,
+                        "adherence": 0.82,
+                        "graded": 12,
+                        "with_playbook": 20,
+                        "unreviewed": 4
+                      },
+                      "sources": [
+                        {
+                          "key": "manual",
+                          "label": "Manual",
+                          "trades": 30,
+                          "win_rate": 0.6,
+                          "profit_factor": 3.4,
+                          "small_sample": false,
+                          "net": 1410,
+                          "r": 5.1
+                        },
+                        {
+                          "key": "tradingview:hk_01kc3m9qr1a2b3c4d5e6f7a8b9",
+                          "label": "TV · London Break",
+                          "trades": 8,
+                          "win_rate": 0.625,
+                          "profit_factor": 2.1,
+                          "small_sample": true,
+                          "net": 240,
+                          "r": 1.1
+                        }
+                      ],
+                      "sessions": [
+                        {
+                          "name": "Asia",
+                          "net": -120
+                        },
+                        {
+                          "name": "London",
+                          "net": 640
+                        },
+                        {
+                          "name": "NY Open",
+                          "net": 1130
+                        },
+                        {
+                          "name": "NY Afternoon",
+                          "net": 0
+                        }
+                      ],
+                      "symbols": [
+                        {
+                          "key": "XAUUSD",
+                          "label": "XAUUSD",
+                          "trades": 26,
+                          "win_rate": 0.65,
+                          "profit_factor": 4,
+                          "small_sample": false,
+                          "net": 1500,
+                          "r": 5.4
+                        },
+                        {
+                          "key": "EURUSD",
+                          "label": "EURUSD",
+                          "trades": 12,
+                          "win_rate": 0.5,
+                          "profit_factor": 1.4,
+                          "small_sample": false,
+                          "net": 150,
+                          "r": 0.8
+                        }
+                      ],
+                      "mistakes": [
+                        {
+                          "id": "tg_01kc3m9qh1a2b3c4d5e6f7a8b9",
+                          "name": "Moved SL",
+                          "trades": 4,
+                          "net": -310
+                        }
+                      ],
+                      "holds": [
+                        {
+                          "label": "<15m",
+                          "net": -90,
+                          "trades": 9
+                        },
+                        {
+                          "label": "15m to 1h",
+                          "net": 510,
+                          "trades": 14
+                        },
+                        {
+                          "label": "1h to 4h",
+                          "net": 1080,
+                          "trades": 12
+                        },
+                        {
+                          "label": "4h+",
+                          "net": 150,
+                          "trades": 3
+                        }
+                      ],
+                      "ratios": {
+                        "sharpe": 2.41,
+                        "sortino": 3.87,
+                        "recovery": 4.1
+                      }
+                    }
+                  },
+                  "none": {
+                    "summary": "No trades match",
+                    "value": {
+                      "from": "2026-12-17",
+                      "to": "2026-12-17",
+                      "totals": {
+                        "trades": 0,
+                        "wins": 0,
+                        "losses": 0,
+                        "breakeven": 0,
+                        "currency": null,
+                        "currencies": [],
+                        "net": 0,
+                        "gross_win": 0,
+                        "gross_loss": 0,
+                        "fees": 0,
+                        "return_fraction": null,
+                        "win_rate": null,
+                        "profit_factor": null,
+                        "total_r": null,
+                        "avg_r": null,
+                        "sized": 0,
+                        "adherence": null,
+                        "graded": 0,
+                        "with_playbook": 0,
+                        "unreviewed": 0
+                      },
+                      "sources": [],
+                      "sessions": [
+                        {
+                          "name": "Asia",
+                          "net": 0
+                        },
+                        {
+                          "name": "London",
+                          "net": 0
+                        },
+                        {
+                          "name": "NY Open",
+                          "net": 0
+                        },
+                        {
+                          "name": "NY Afternoon",
+                          "net": 0
+                        }
+                      ],
+                      "symbols": [],
+                      "mistakes": [],
+                      "holds": [
+                        {
+                          "label": "<15m",
+                          "net": 0,
+                          "trades": 0
+                        },
+                        {
+                          "label": "15m to 1h",
+                          "net": 0,
+                          "trades": 0
+                        },
+                        {
+                          "label": "1h to 4h",
+                          "net": 0,
+                          "trades": 0
+                        },
+                        {
+                          "label": "4h+",
+                          "net": 0,
+                          "trades": 0
+                        }
+                      ],
+                      "ratios": {
+                        "sharpe": null,
+                        "sortino": null,
+                        "recovery": null
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "missing_api_key": {
+                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
+                    "value": {
+                      "error": "missing_api_key",
+                      "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  },
+                  "invalid_api_key": {
+                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
+                    "value": {
+                      "error": "invalid_api_key",
+                      "message": "The API key is not valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "- `not_found`: In this workspace, no such account, playbook or tag: another workspace's look the same. `message` says which.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "In this workspace, no such account, playbook or tag: another workspace's look the same. `message` says which.",
+                    "value": {
+                      "error": "not_found",
+                      "message": "There is no such account."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "- `invalid`: A filter is wrong: `errors` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "invalid": {
+                    "summary": "A filter is wrong: `errors` names each one.",
+                    "value": {
+                      "error": "invalid",
+                      "message": "Use a date such as 2026-12-17.",
+                      "errors": {
+                        "from": [
+                          "Use a date such as 2026-12-17."
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+                    "value": {
+                      "error": "rate_limited",
+                      "message": "Too many requests; retry after the seconds in Retry-After."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next call.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "not_ready": {
+                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
+                    "value": {
+                      "error": "not_ready",
+                      "message": "The gateway has not loaded its routing table yet."
+                    }
+                  },
+                  "control_unavailable": {
+                    "summary": "The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+                    "value": {
+                      "error": "control_unavailable",
+                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journal/playbooks": {
+      "get": {
+        "tags": [
+          "Journal"
+        ],
+        "summary": "List playbooks",
+        "description": "Every playbook of the key's workspace with its checklist and the figures of the trades that used it: all of them, those that followed every check, and those that didn't.",
+        "operationId": "list_journal_playbooks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The playbooks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalPlaybookList"
+                },
+                "examples": {
+                  "playbooks": {
+                    "summary": "One playbook",
+                    "value": {
+                      "playbooks": [
+                        {
+                          "id": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9",
+                          "name": "London sweep",
+                          "description": "Fade a sweep of the London low.",
+                          "context": "London range is set and New York opens above its low.",
+                          "entry": "The first five minute close back inside the range.",
+                          "invalidation": "A close below the swept low.",
+                          "management": "Stop to entry at 1R.",
+                          "archived": false,
+                          "checks": [
+                            {
+                              "id": "pc_01kc3m9qm1a2b3c4d5e6f7a8b9",
+                              "label": "London low swept"
+                            },
+                            {
+                              "id": "pc_01kc3m9qm2a2b3c4d5e6f7a8b9",
+                              "label": "News clear for 30 minutes"
+                            }
+                          ],
+                          "totals": {
+                            "trades": 20,
+                            "wins": 13,
+                            "losses": 7,
+                            "breakeven": 0,
+                            "currency": "USD",
+                            "currencies": [
+                              "USD"
+                            ],
+                            "net": 1240,
+                            "gross_win": 1720,
+                            "gross_loss": -480,
+                            "fees": -20,
+                            "return_fraction": 0.0124,
+                            "win_rate": 0.65,
+                            "profit_factor": 3.5833333333333335,
+                            "total_r": 5.4,
+                            "avg_r": 0.30000000000000004,
+                            "sized": 18,
+                            "adherence": 0.82,
+                            "graded": 12,
+                            "with_playbook": 20,
+                            "unreviewed": 2
+                          },
+                          "followed": {
+                            "trades": 8,
+                            "wins": 7,
+                            "losses": 1,
+                            "breakeven": 0,
+                            "currency": "USD",
+                            "currencies": [
+                              "USD"
+                            ],
+                            "net": 980,
+                            "gross_win": 1040,
+                            "gross_loss": -60,
+                            "fees": -8,
+                            "return_fraction": 0.0098,
+                            "win_rate": 0.875,
+                            "profit_factor": 17.333333333333332,
+                            "total_r": 4.1,
+                            "avg_r": 0.5125,
+                            "sized": 8,
+                            "adherence": 1,
+                            "graded": 8,
+                            "with_playbook": 8,
+                            "unreviewed": 0
+                          },
+                          "broken": {
+                            "trades": 4,
+                            "wins": 1,
+                            "losses": 3,
+                            "breakeven": 0,
+                            "currency": "USD",
+                            "currencies": [
+                              "USD"
+                            ],
+                            "net": -150,
+                            "gross_win": 90,
+                            "gross_loss": -240,
+                            "fees": -4,
+                            "return_fraction": -0.0015,
+                            "win_rate": 0.25,
+                            "profit_factor": 0.375,
+                            "total_r": -0.9,
+                            "avg_r": -0.225,
+                            "sized": 4,
+                            "adherence": 0.5,
+                            "graded": 4,
+                            "with_playbook": 4,
+                            "unreviewed": 0
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "none": {
+                    "summary": "No playbooks yet",
+                    "value": {
+                      "playbooks": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "missing_api_key": {
+                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
+                    "value": {
+                      "error": "missing_api_key",
+                      "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  },
+                  "invalid_api_key": {
+                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
+                    "value": {
+                      "error": "invalid_api_key",
+                      "message": "The API key is not valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+                    "value": {
+                      "error": "rate_limited",
+                      "message": "Too many requests; retry after the seconds in Retry-After."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next call.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "not_ready": {
+                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
+                    "value": {
+                      "error": "not_ready",
+                      "message": "The gateway has not loaded its routing table yet."
+                    }
+                  },
+                  "control_unavailable": {
+                    "summary": "The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+                    "value": {
+                      "error": "control_unavailable",
+                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journal/tags": {
+      "get": {
+        "tags": [
+          "Journal"
+        ],
+        "summary": "List tags",
+        "description": "Every tag of the key's workspace: mistakes, conditions and custom ones. Use their ids to tag and filter trades.",
+        "operationId": "list_journal_tags",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The tags.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalTagList"
+                },
+                "examples": {
+                  "tags": {
+                    "summary": "A mistake and a condition",
+                    "value": {
+                      "tags": [
+                        {
+                          "id": "tg_01kc3m9qh1a2b3c4d5e6f7a8b9",
+                          "kind": "mistake",
+                          "name": "Moved SL"
+                        },
+                        {
+                          "id": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9",
+                          "kind": "condition",
+                          "name": "Trending"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "missing_api_key": {
+                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
+                    "value": {
+                      "error": "missing_api_key",
+                      "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  },
+                  "invalid_api_key": {
+                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
+                    "value": {
+                      "error": "invalid_api_key",
+                      "message": "The API key is not valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+                    "value": {
+                      "error": "rate_limited",
+                      "message": "Too many requests; retry after the seconds in Retry-After."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next call.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "not_ready": {
+                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
+                    "value": {
+                      "error": "not_ready",
+                      "message": "The gateway has not loaded its routing table yet."
+                    }
+                  },
+                  "control_unavailable": {
+                    "summary": "The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+                    "value": {
+                      "error": "control_unavailable",
+                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journal/days/{date}": {
+      "get": {
+        "tags": [
+          "Journal"
+        ],
+        "summary": "Get a Journal day",
+        "description": "One local date: the trades that closed on it with their totals, what rules did, the daily routine and the trader's notes. The notes and routine are the workspace's, whatever the account.",
+        "operationId": "journal_day",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "description": "The local date, `YYYY-MM-DD`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-12-17"
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "description": "Only this account: its id (`acc_...`), or the Journal's own id for its login (`ja_...`), which also finds a removed account. Another workspace's account is 404.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "description": "The IANA time zone dates are in, such as `Europe/London`. Default `UTC`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Europe/London"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The day.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalDayShown"
+                },
+                "examples": {
+                  "day": {
+                    "summary": "A day with trades and a plan",
+                    "value": {
+                      "day": {
+                        "date": "2026-12-17",
+                        "totals": {
+                          "trades": 2,
+                          "wins": 2,
+                          "losses": 0,
+                          "breakeven": 0,
+                          "currency": "USD",
+                          "currencies": [
+                            "USD"
+                          ],
+                          "net": 1072,
+                          "gross_win": 1072,
+                          "gross_loss": 0,
+                          "fees": -10.5,
+                          "return_fraction": null,
+                          "win_rate": 1,
+                          "profit_factor": null,
+                          "total_r": 2.3933333333333335,
+                          "avg_r": 2.3933333333333335,
+                          "sized": 1,
+                          "adherence": 1,
+                          "graded": 1,
+                          "with_playbook": 1,
+                          "unreviewed": 1
+                        },
+                        "trades": [
+                          {
+                            "id": "jt_01kc3m9qp2a2b3c4d5e6f7a8b9",
+                            "account": {
+                              "id": "ja_01kc3m9qg4d6e8f0a2b4c6d8e0",
+                              "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e70",
+                              "name": "FTMO-Demo · 7714902",
+                              "server": "FTMO-Demo",
+                              "login": 7714902,
+                              "platform": "mt5",
+                              "currency": "USD",
+                              "environment": "prop",
+                              "removed": false
+                            },
+                            "symbol": "XAUUSD",
+                            "side": "long",
+                            "status": "closed",
+                            "volume": 0.5,
+                            "volume_open": 0,
+                            "opened_at": "2026-12-17T13:32:00.412Z",
+                            "closed_at": "2026-12-17T14:47:00.380Z",
+                            "hold_ms": 4499968,
+                            "session": "NY Open",
+                            "entry_price": 2642.45,
+                            "exit_price": 2649.6,
+                            "net": 354,
+                            "fees": -3.5,
+                            "currency": "USD",
+                            "return_fraction": 0.00354,
+                            "risk": null,
+                            "risk_source": null,
+                            "r": null,
+                            "verified": true,
+                            "capture": "live",
+                            "source": {
+                              "kind": "copier",
+                              "id": "cp_01kc3m9qq1a2b3c4d5e6f7a8b9",
+                              "text": "Copied · Gold desk"
+                            },
+                            "copy": {
+                              "role": "follower",
+                              "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                            },
+                            "playbook": null,
+                            "checks": null,
+                            "grade": null,
+                            "tags": [],
+                            "no_mistakes": false,
+                            "reviewed": false
+                          },
+                          {
+                            "id": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9",
+                            "account": {
+                              "id": "ja_01kc3m9qf2v8s5t6x4b0c1d2e7",
+                              "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+                              "name": "ICMarketsSC-Live07 · 51288410",
+                              "server": "ICMarketsSC-Live07",
+                              "login": 51288410,
+                              "platform": "mt5",
+                              "currency": "USD",
+                              "environment": "live",
+                              "removed": false
+                            },
+                            "symbol": "XAUUSD",
+                            "side": "long",
+                            "status": "closed",
+                            "volume": 1,
+                            "volume_open": 0,
+                            "opened_at": "2026-12-17T13:32:00.000Z",
+                            "closed_at": "2026-12-17T14:47:00.000Z",
+                            "hold_ms": 4500000,
+                            "session": "NY Open",
+                            "entry_price": 2642.4,
+                            "exit_price": 2649.65,
+                            "net": 718,
+                            "fees": -7,
+                            "currency": "USD",
+                            "return_fraction": 0.00718,
+                            "risk": 300,
+                            "risk_source": "auto",
+                            "r": 2.3933333333333335,
+                            "verified": true,
+                            "capture": "live",
+                            "source": {
+                              "kind": "manual",
+                              "id": null,
+                              "text": "Manual"
+                            },
+                            "copy": {
+                              "role": "master",
+                              "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                            },
+                            "playbook": {
+                              "id": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9",
+                              "name": "London sweep"
+                            },
+                            "checks": {
+                              "done": 2,
+                              "total": 2
+                            },
+                            "grade": "A",
+                            "tags": [
+                              {
+                                "id": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9",
+                                "kind": "condition",
+                                "name": "Trending"
+                              }
+                            ],
+                            "no_mistakes": true,
+                            "reviewed": true
+                          }
+                        ],
+                        "routine": [
+                          {
+                            "id": "dr_01kc3m9qn1a2b3c4d5e6f7a8b9",
+                            "label": "Mark overnight highs and lows",
+                            "done": true,
+                            "archived": false
+                          },
+                          {
+                            "id": "dr_01kc3m9qn2a2b3c4d5e6f7a8b9",
+                            "label": "Review all closed trades",
+                            "done": false,
+                            "archived": false
+                          }
+                        ],
+                        "notes": {
+                          "premarket": "CPI at 13:30. No trades five minutes either side.",
+                          "debrief": "",
+                          "saved_at": "2026-12-17T08:05:00.000Z"
+                        },
+                        "rules": [
+                          {
+                            "at": "2026-12-17T14:02:11.000Z",
+                            "text": "Auto breakeven rule moved XAUUSD SL",
+                            "trade": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "quiet": {
+                    "summary": "A day with nothing on it",
+                    "value": {
+                      "day": {
+                        "date": "2026-12-19",
+                        "totals": {
+                          "trades": 0,
+                          "wins": 0,
+                          "losses": 0,
+                          "breakeven": 0,
+                          "currency": null,
+                          "currencies": [],
+                          "net": 0,
+                          "gross_win": 0,
+                          "gross_loss": 0,
+                          "fees": 0,
+                          "return_fraction": null,
+                          "win_rate": null,
+                          "profit_factor": null,
+                          "total_r": null,
+                          "avg_r": null,
+                          "sized": 0,
+                          "adherence": null,
+                          "graded": 0,
+                          "with_playbook": 0,
+                          "unreviewed": 0
+                        },
+                        "trades": [],
+                        "routine": [
+                          {
+                            "id": "dr_01kc3m9qn1a2b3c4d5e6f7a8b9",
+                            "label": "Mark overnight highs and lows",
+                            "done": false,
+                            "archived": false
+                          }
+                        ],
+                        "notes": {
+                          "premarket": "",
+                          "debrief": "",
+                          "saved_at": null
+                        },
+                        "rules": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "missing_api_key": {
+                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
+                    "value": {
+                      "error": "missing_api_key",
+                      "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  },
+                  "invalid_api_key": {
+                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
+                    "value": {
+                      "error": "invalid_api_key",
+                      "message": "The API key is not valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "- `not_found`: In this workspace, no such account: another workspace's look the same.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "In this workspace, no such account: another workspace's look the same.",
+                    "value": {
+                      "error": "not_found",
+                      "message": "There is no such account."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "- `invalid`: The date, or `tz`, is wrong: `errors` names each one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "invalid": {
+                    "summary": "The date, or `tz`, is wrong: `errors` names each one.",
+                    "value": {
+                      "error": "invalid",
+                      "message": "Use a date such as 2026-12-17.",
+                      "errors": {
+                        "date": [
+                          "Use a date such as 2026-12-17."
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+                    "value": {
+                      "error": "rate_limited",
+                      "message": "Too many requests; retry after the seconds in Retry-After."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next call.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "not_ready": {
+                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
+                    "value": {
+                      "error": "not_ready",
+                      "message": "The gateway has not loaded its routing table yet."
+                    }
+                  },
+                  "control_unavailable": {
+                    "summary": "The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. Try again shortly.",
+                    "value": {
+                      "error": "control_unavailable",
+                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Journal"
+        ],
+        "summary": "Update a Journal day",
+        "description": "Writes a date's premarket and debrief notes and ticks its routine. A field left out keeps its value, a note is replaced whole, and sending the same values changes nothing. The date is from 2000-01-01 to a year from today. The change is recorded as the workspace owner's.",
+        "operationId": "update_journal_day",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "description": "The local date, `YYYY-MM-DD`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "2026-12-17"
+          },
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "description": "Only this account: its id (`acc_...`), or the Journal's own id for its login (`ja_...`), which also finds a removed account. Another workspace's account is 404.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+          },
+          {
+            "name": "tz",
+            "in": "query",
+            "required": false,
+            "description": "The IANA time zone dates are in, such as `Europe/London`. Default `UTC`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Europe/London"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJournalDay"
+              },
+              "example": {
+                "premarket": "CPI at 13:30. No trades five minutes either side.",
+                "routine": {
+                  "dr_01kc3m9qn1a2b3c4d5e6f7a8b9": true
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The day as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalDayShown"
+                },
+                "examples": {
+                  "day": {
+                    "summary": "The day with its plan",
+                    "value": {
+                      "day": {
+                        "date": "2026-12-17",
+                        "totals": {
+                          "trades": 2,
+                          "wins": 2,
+                          "losses": 0,
+                          "breakeven": 0,
+                          "currency": "USD",
+                          "currencies": [
+                            "USD"
+                          ],
+                          "net": 1072,
+                          "gross_win": 1072,
+                          "gross_loss": 0,
+                          "fees": -10.5,
+                          "return_fraction": null,
+                          "win_rate": 1,
+                          "profit_factor": null,
+                          "total_r": 2.3933333333333335,
+                          "avg_r": 2.3933333333333335,
+                          "sized": 1,
+                          "adherence": 1,
+                          "graded": 1,
+                          "with_playbook": 1,
+                          "unreviewed": 1
+                        },
+                        "trades": [
+                          {
+                            "id": "jt_01kc3m9qp2a2b3c4d5e6f7a8b9",
+                            "account": {
+                              "id": "ja_01kc3m9qg4d6e8f0a2b4c6d8e0",
+                              "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e70",
+                              "name": "FTMO-Demo · 7714902",
+                              "server": "FTMO-Demo",
+                              "login": 7714902,
+                              "platform": "mt5",
+                              "currency": "USD",
+                              "environment": "prop",
+                              "removed": false
+                            },
+                            "symbol": "XAUUSD",
+                            "side": "long",
+                            "status": "closed",
+                            "volume": 0.5,
+                            "volume_open": 0,
+                            "opened_at": "2026-12-17T13:32:00.412Z",
+                            "closed_at": "2026-12-17T14:47:00.380Z",
+                            "hold_ms": 4499968,
+                            "session": "NY Open",
+                            "entry_price": 2642.45,
+                            "exit_price": 2649.6,
+                            "net": 354,
+                            "fees": -3.5,
+                            "currency": "USD",
+                            "return_fraction": 0.00354,
+                            "risk": null,
+                            "risk_source": null,
+                            "r": null,
+                            "verified": true,
+                            "capture": "live",
+                            "source": {
+                              "kind": "copier",
+                              "id": "cp_01kc3m9qq1a2b3c4d5e6f7a8b9",
+                              "text": "Copied · Gold desk"
+                            },
+                            "copy": {
+                              "role": "follower",
+                              "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                            },
+                            "playbook": null,
+                            "checks": null,
+                            "grade": null,
+                            "tags": [],
+                            "no_mistakes": false,
+                            "reviewed": false
+                          },
+                          {
+                            "id": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9",
+                            "account": {
+                              "id": "ja_01kc3m9qf2v8s5t6x4b0c1d2e7",
+                              "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+                              "name": "ICMarketsSC-Live07 · 51288410",
+                              "server": "ICMarketsSC-Live07",
+                              "login": 51288410,
+                              "platform": "mt5",
+                              "currency": "USD",
+                              "environment": "live",
+                              "removed": false
+                            },
+                            "symbol": "XAUUSD",
+                            "side": "long",
+                            "status": "closed",
+                            "volume": 1,
+                            "volume_open": 0,
+                            "opened_at": "2026-12-17T13:32:00.000Z",
+                            "closed_at": "2026-12-17T14:47:00.000Z",
+                            "hold_ms": 4500000,
+                            "session": "NY Open",
+                            "entry_price": 2642.4,
+                            "exit_price": 2649.65,
+                            "net": 718,
+                            "fees": -7,
+                            "currency": "USD",
+                            "return_fraction": 0.00718,
+                            "risk": 300,
+                            "risk_source": "auto",
+                            "r": 2.3933333333333335,
+                            "verified": true,
+                            "capture": "live",
+                            "source": {
+                              "kind": "manual",
+                              "id": null,
+                              "text": "Manual"
+                            },
+                            "copy": {
+                              "role": "master",
+                              "group": "cg_01kc3m9qj5e6f7a8b9c0d1e2f3"
+                            },
+                            "playbook": {
+                              "id": "pb_01kc3m9qk1a2b3c4d5e6f7a8b9",
+                              "name": "London sweep"
+                            },
+                            "checks": {
+                              "done": 2,
+                              "total": 2
+                            },
+                            "grade": "A",
+                            "tags": [
+                              {
+                                "id": "tg_01kc3m9qh2a2b3c4d5e6f7a8b9",
+                                "kind": "condition",
+                                "name": "Trending"
+                              }
+                            ],
+                            "no_mistakes": true,
+                            "reviewed": true
+                          }
+                        ],
+                        "routine": [
+                          {
+                            "id": "dr_01kc3m9qn1a2b3c4d5e6f7a8b9",
+                            "label": "Mark overnight highs and lows",
+                            "done": true,
+                            "archived": false
+                          },
+                          {
+                            "id": "dr_01kc3m9qn2a2b3c4d5e6f7a8b9",
+                            "label": "Review all closed trades",
+                            "done": false,
+                            "archived": false
+                          }
+                        ],
+                        "notes": {
+                          "premarket": "CPI at 13:30. No trades five minutes either side.",
+                          "debrief": "",
+                          "saved_at": "2026-12-17T08:05:00.000Z"
+                        },
+                        "rules": [
+                          {
+                            "at": "2026-12-17T14:02:11.000Z",
+                            "text": "Auto breakeven rule moved XAUUSD SL",
+                            "trade": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "- `invalid_request`: The gateway couldn't read the request body (the connection broke while it was sent).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "invalid_request": {
+                    "summary": "The gateway couldn't read the request body (the connection broke while it was sent).",
+                    "value": {
+                      "error": "invalid_request",
+                      "message": "The request body could not be read."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "- `missing_api_key`: No API key: send it as `Authorization: Bearer <key>`.\n- `invalid_api_key`: The key is not a workspace's current key (a rolled key stops working within about a minute).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "missing_api_key": {
+                    "summary": "No API key: send it as `Authorization: Bearer <key>`.",
+                    "value": {
+                      "error": "missing_api_key",
+                      "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  },
+                  "invalid_api_key": {
+                    "summary": "The key is not a workspace's current key (a rolled key stops working within about a minute).",
+                    "value": {
+                      "error": "invalid_api_key",
+                      "message": "The API key is not valid."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "- `not_found`: In this workspace, no such account: another workspace's look the same.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "In this workspace, no such account: another workspace's look the same.",
+                    "value": {
+                      "error": "not_found",
+                      "message": "There is no such account."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "- `payload_too_large`: The body is larger than 65536 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "The body is larger than 65536 bytes.",
+                    "value": {
+                      "error": "payload_too_large",
+                      "message": "The request body must not be larger than 65536 bytes."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "- `invalid`: The date, `tz` or a field is wrong, such as a routine item that isn't in this workspace, or the body isn't the call's shape: `errors` names each one, or is empty and `message` says what is wrong.\n- `invalid_request`: The body is not valid JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/JournalRefusal"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GatewayError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "invalid": {
+                    "summary": "The date, `tz` or a field is wrong, such as a routine item that isn't in this workspace, or the body isn't the call's shape: `errors` names each one, or is empty and `message` says what is wrong.",
+                    "value": {
+                      "error": "invalid",
+                      "message": "A note is at most 10,000 characters.",
+                      "errors": {
+                        "premarket": [
+                          "A note is at most 10,000 characters."
+                        ]
+                      }
+                    }
+                  },
+                  "invalid_request": {
+                    "summary": "The body is not valid JSON.",
+                    "value": {
+                      "error": "invalid_request",
+                      "message": "The request body is not valid JSON."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "- `rate_limited`: Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Over the gateway's per-key or per-IP limit. Wait the seconds in `Retry-After`.",
+                    "value": {
+                      "error": "rate_limited",
+                      "message": "Too many requests; retry after the seconds in Retry-After."
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next call.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "- `not_ready`: The gateway has just started and hasn't loaded its routing table yet. Try again shortly.\n- `control_unavailable`: The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. A change may still have been made: read the day before you send it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayError"
+                },
+                "examples": {
+                  "not_ready": {
+                    "summary": "The gateway has just started and hasn't loaded its routing table yet. Try again shortly.",
+                    "value": {
+                      "error": "not_ready",
+                      "message": "The gateway has not loaded its routing table yet."
+                    }
+                  },
+                  "control_unavailable": {
+                    "summary": "The gateway couldn't reach the control plane, or it didn't answer within 30 seconds. A change may still have been made: read the day before you send it again.",
+                    "value": {
+                      "error": "control_unavailable",
+                      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -28126,7 +31002,7 @@
         "properties": {
           "account": {
             "type": "string",
-            "description": "The account's id (`acc_...`). Not an account whose Hosted EAs hold the broker login alone."
+            "description": "The account's id (`acc_...`)."
           },
           "name": {
             "type": "string",
@@ -28880,6 +31756,1846 @@
           }
         },
         "additionalProperties": false
+      },
+      "JournalRefusal": {
+        "type": "object",
+        "description": "A refusal from the Journal API. `errors` comes with `invalid` only: each field's messages. It is empty when the body or query string as a whole isn't the call's shape, and `message` then says what is wrong.",
+        "required": [
+          "error",
+          "message"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Why the call was refused.",
+            "enum": [
+              "not_found",
+              "invalid"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "What went wrong, in a sentence. On `invalid`, the first field's message."
+          },
+          "errors": {
+            "type": "object",
+            "description": "On `invalid` only: each field's messages, by the field.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalAccount": {
+        "type": "object",
+        "description": "The broker login a trade was made on. The Journal keeps it after the account is removed.",
+        "required": [
+          "id",
+          "account_id",
+          "name",
+          "server",
+          "login",
+          "platform",
+          "currency",
+          "environment",
+          "removed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Journal's own id for the login (`ja_...`). It stays the same when the account is removed and connected again."
+          },
+          "account_id": {
+            "type": "string",
+            "description": "The account's id (`acc_...`) in the trading API: the one connected with this login now, or the last one that was."
+          },
+          "name": {
+            "type": "string",
+            "description": "The broker server and login."
+          },
+          "server": {
+            "type": "string",
+            "description": "The broker server."
+          },
+          "login": {
+            "type": "integer",
+            "description": "The login number."
+          },
+          "platform": {
+            "type": "string",
+            "description": "The platform.",
+            "enum": [
+              "mt5",
+              "mt4",
+              "ctrader"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "description": "The account's currency, or an empty string until its first trade."
+          },
+          "environment": {
+            "type": "string",
+            "description": "`prop` is a prop firm challenge.",
+            "enum": [
+              "live",
+              "demo",
+              "prop"
+            ]
+          },
+          "removed": {
+            "type": "boolean",
+            "description": "Whether no account is connected with this login any more."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTag": {
+        "type": "object",
+        "description": "A tag of the workspace.",
+        "required": [
+          "id",
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The tag's id (`tg_...`)."
+          },
+          "kind": {
+            "type": "string",
+            "description": "What the tag is for.",
+            "enum": [
+              "mistake",
+              "condition",
+              "custom"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTagList": {
+        "type": "object",
+        "description": "The tags of a workspace.",
+        "required": [
+          "tags"
+        ],
+        "properties": {
+          "tags": {
+            "type": "array",
+            "description": "Every tag, by name.",
+            "items": {
+              "$ref": "#/components/schemas/JournalTag"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalSource": {
+        "type": "object",
+        "description": "What opened a trade.",
+        "required": [
+          "kind",
+          "id",
+          "text"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "What opened it. `before_connection` is a trade from the broker's history, opened before the account was connected.",
+            "enum": [
+              "manual",
+              "tradingview",
+              "copier",
+              "hosted_ea",
+              "ea",
+              "api",
+              "ai",
+              "dashboard",
+              "before_connection"
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Which one: the hook, copier, hosted EA, magic number or AI app. `null` when there is none to name. The `source` filter takes `kind:id`, or `kind:unnamed` for a `tradingview`, `copier`, `hosted_ea` or `ai` source with no known name."
+          },
+          "text": {
+            "type": "string",
+            "description": "The same, ready to show."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalCopy": {
+        "type": "object",
+        "description": "A trade's part in a copy group.",
+        "required": [
+          "role",
+          "group"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "`master` is the trade that was copied, `follower` a copy of it.",
+            "enum": [
+              "master",
+              "follower"
+            ]
+          },
+          "group": {
+            "type": "string",
+            "description": "The same for the master trade and all its copies."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTradePlaybook": {
+        "type": "object",
+        "description": "The playbook a trade was taken with.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The playbook's id (`pb_...`)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalCheckCount": {
+        "type": "object",
+        "description": "How much of the playbook's checklist a trade followed.",
+        "required": [
+          "done",
+          "total"
+        ],
+        "properties": {
+          "done": {
+            "type": "integer",
+            "description": "The checks followed."
+          },
+          "total": {
+            "type": "integer",
+            "description": "All of them."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTrade": {
+        "type": "object",
+        "description": "One trade: a round trip from its first fill until it is flat. A netting position that reverses is two trades.",
+        "required": [
+          "id",
+          "account",
+          "symbol",
+          "side",
+          "status",
+          "volume",
+          "volume_open",
+          "opened_at",
+          "closed_at",
+          "hold_ms",
+          "session",
+          "entry_price",
+          "exit_price",
+          "net",
+          "fees",
+          "currency",
+          "return_fraction",
+          "risk",
+          "risk_source",
+          "r",
+          "verified",
+          "capture",
+          "source",
+          "copy",
+          "playbook",
+          "checks",
+          "grade",
+          "tags",
+          "no_mistakes",
+          "reviewed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The trade's id (`jt_...`)."
+          },
+          "account": {
+            "$ref": "#/components/schemas/JournalAccount"
+          },
+          "symbol": {
+            "type": "string",
+            "description": "The broker's symbol."
+          },
+          "side": {
+            "type": "string",
+            "description": "`long` for a buy, `short` for a sell.",
+            "enum": [
+              "long",
+              "short"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "Open trades are never in the statistics.",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "volume": {
+            "type": "number",
+            "description": "The most lots it held."
+          },
+          "volume_open": {
+            "type": "number",
+            "description": "The lots still open, 0 once closed."
+          },
+          "opened_at": {
+            "type": "string",
+            "description": "When it was opened, in RFC 3339."
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it was closed, in RFC 3339, or `null` while it is open."
+          },
+          "hold_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How long it was held in milliseconds, or `null` while it is open."
+          },
+          "session": {
+            "type": "string",
+            "description": "The session it was opened in, by the clock in New York.",
+            "enum": [
+              "Asia",
+              "London",
+              "NY Open",
+              "NY Afternoon"
+            ]
+          },
+          "entry_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The average entry price, or `null` when no fill says it."
+          },
+          "exit_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The average exit price, or `null` while nothing is closed."
+          },
+          "net": {
+            "type": "number",
+            "description": "The realised profit or loss, `fees` included."
+          },
+          "fees": {
+            "type": "number",
+            "description": "Commission, swap and fees, negative when they cost money."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency of `net`, `fees` and `risk`: the account's."
+          },
+          "return_fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`net` as a fraction of the balance when it was opened (0.01 is 1%), or `null` when the balance is not known."
+          },
+          "risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What the trade risked, in the account's currency, or `null` when it has no risk."
+          },
+          "risk_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where `risk` comes from. `auto` is measured from the first stop loss the broker had within a minute of the entry, so no one can choose it afterwards. `edited` was entered by the trader. `r` uses either one. Verified R counts only trades with `verified` true and `risk_source` `auto`: a risk entered by hand never counts towards it. `null` when there is no risk.",
+            "enum": [
+              "auto",
+              "edited",
+              null
+            ]
+          },
+          "r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`net` divided by `risk`, or `null` when there is no risk."
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Whether it was opened while the account was connected to Brokersocket."
+          },
+          "capture": {
+            "type": "string",
+            "description": "How well its prices were seen while it was open, for `mae` and `mfe`: `live` all the time, `partial` with a gap, `estimated` from bars, `none` not at all.",
+            "enum": [
+              "live",
+              "partial",
+              "estimated",
+              "none"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/JournalSource"
+          },
+          "copy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JournalCopy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its part in a copy group, or `null` when it was not copied."
+          },
+          "playbook": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JournalTradePlaybook"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its playbook, or `null`."
+          },
+          "checks": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JournalCheckCount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its checklist, or `null` when it was never filled in."
+          },
+          "grade": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The trader's grade, or `null`.",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              null
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "description": "Its tags, by name.",
+            "items": {
+              "$ref": "#/components/schemas/JournalTag"
+            }
+          },
+          "no_mistakes": {
+            "type": "boolean",
+            "description": "Whether the trader said it had no mistakes."
+          },
+          "reviewed": {
+            "type": "boolean",
+            "description": "Whether it was reviewed."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTotals": {
+        "type": "object",
+        "description": "The figures of the closed trades. Money is `null` when they use more than one currency: filter by `account` or `currency`.",
+        "required": [
+          "trades",
+          "wins",
+          "losses",
+          "breakeven",
+          "currency",
+          "currencies",
+          "net",
+          "gross_win",
+          "gross_loss",
+          "fees",
+          "return_fraction",
+          "win_rate",
+          "profit_factor",
+          "total_r",
+          "avg_r",
+          "sized",
+          "adherence",
+          "graded",
+          "with_playbook",
+          "unreviewed"
+        ],
+        "properties": {
+          "trades": {
+            "type": "integer",
+            "description": "The closed trades."
+          },
+          "wins": {
+            "type": "integer",
+            "description": "Those with `net` above 0."
+          },
+          "losses": {
+            "type": "integer",
+            "description": "Those with `net` below 0."
+          },
+          "breakeven": {
+            "type": "integer",
+            "description": "Those with `net` of exactly 0."
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The currency of the money here, or `null` when there is none or more than one."
+          },
+          "currencies": {
+            "type": "array",
+            "description": "Every currency the trades use.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "net": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The sum of `net`."
+          },
+          "gross_win": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The sum of the wins."
+          },
+          "gross_loss": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The sum of the losses, negative or 0."
+          },
+          "fees": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The sum of `fees`."
+          },
+          "return_fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`net` as a fraction of the first trade's opening balance, or `null` when the trades are on more than one account or the balance is not known."
+          },
+          "win_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Wins as a fraction of all closed trades, or `null` without trades."
+          },
+          "profit_factor": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`gross_win` over the size of `gross_loss`, or `null` without losses."
+          },
+          "total_r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The sum of `r` over the trades with a risk, or `null` when none has one."
+          },
+          "avg_r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`total_r` divided by `sized`."
+          },
+          "sized": {
+            "type": "integer",
+            "description": "The trades with a risk."
+          },
+          "adherence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much of their checklists the graded trades followed on average, as a fraction, or `null` when none is graded."
+          },
+          "graded": {
+            "type": "integer",
+            "description": "The trades with a filled in checklist."
+          },
+          "with_playbook": {
+            "type": "integer",
+            "description": "The trades with a playbook."
+          },
+          "unreviewed": {
+            "type": "integer",
+            "description": "The trades still to review."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTradePage": {
+        "type": "object",
+        "description": "A page of trades.",
+        "required": [
+          "trades",
+          "total",
+          "page",
+          "per_page",
+          "totals"
+        ],
+        "properties": {
+          "trades": {
+            "type": "array",
+            "description": "The page, newest first by close (an open trade by its open).",
+            "items": {
+              "$ref": "#/components/schemas/JournalTrade"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Every trade that passes the filters."
+          },
+          "page": {
+            "type": "integer",
+            "description": "This page, from 1."
+          },
+          "per_page": {
+            "type": "integer",
+            "description": "The most trades on a page."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/JournalTotals"
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalExcursion": {
+        "type": "object",
+        "description": "A price the trade could have been closed at while it was open, and what that was worth.",
+        "required": [
+          "price",
+          "money",
+          "r"
+        ],
+        "properties": {
+          "price": {
+            "type": "number",
+            "description": "The price."
+          },
+          "money": {
+            "type": "number",
+            "description": "The profit or loss there for the full volume."
+          },
+          "r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The same in R, or `null` when the trade has no risk."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalFill": {
+        "type": "object",
+        "description": "One fill of a trade.",
+        "required": [
+          "ticket",
+          "at",
+          "side",
+          "kind",
+          "volume",
+          "price",
+          "profit",
+          "fees"
+        ],
+        "properties": {
+          "ticket": {
+            "type": "integer",
+            "description": "The broker's deal ticket."
+          },
+          "at": {
+            "type": "string",
+            "description": "When, in RFC 3339."
+          },
+          "side": {
+            "type": "string",
+            "description": "What was dealt.",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "What it did to the trade: `reversal` closed it and opened the next one the other way.",
+            "enum": [
+              "entry",
+              "partial",
+              "exit",
+              "reversal"
+            ]
+          },
+          "volume": {
+            "type": "number",
+            "description": "Its lots in this trade."
+          },
+          "price": {
+            "type": "number",
+            "description": "Its price."
+          },
+          "profit": {
+            "type": "number",
+            "description": "Its profit before fees."
+          },
+          "fees": {
+            "type": "number",
+            "description": "Its commission, swap and fees."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTradeEvent": {
+        "type": "object",
+        "description": "Something that happened to a trade.",
+        "required": [
+          "at",
+          "kind",
+          "text"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When, in RFC 3339."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`rule` is something a trading rule did.",
+            "enum": [
+              "initial_sl",
+              "rule",
+              "closed"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "What happened, in a sentence."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalCheckedItem": {
+        "type": "object",
+        "description": "One of a trade's checks, as the checklist was when it was filled in.",
+        "required": [
+          "id",
+          "label",
+          "checked"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The check's id (`pc_...`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "What it says."
+          },
+          "checked": {
+            "type": "boolean",
+            "description": "Whether the trade followed it."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalNotes": {
+        "type": "object",
+        "description": "The trader's notes on a trade, empty strings when there are none.",
+        "required": [
+          "thesis",
+          "management",
+          "takeaway",
+          "saved_at"
+        ],
+        "properties": {
+          "thesis": {
+            "type": "string",
+            "description": "Why it was taken."
+          },
+          "management": {
+            "type": "string",
+            "description": "How it was managed."
+          },
+          "takeaway": {
+            "type": "string",
+            "description": "What to do next time."
+          },
+          "saved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When they were last changed, in RFC 3339, or `null`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTradeDetail": {
+        "type": "object",
+        "description": "A trade in full.",
+        "required": [
+          "id",
+          "account",
+          "symbol",
+          "side",
+          "status",
+          "volume",
+          "volume_open",
+          "opened_at",
+          "closed_at",
+          "hold_ms",
+          "session",
+          "entry_price",
+          "exit_price",
+          "net",
+          "fees",
+          "currency",
+          "return_fraction",
+          "risk",
+          "risk_source",
+          "r",
+          "verified",
+          "capture",
+          "source",
+          "copy",
+          "playbook",
+          "checks",
+          "grade",
+          "tags",
+          "no_mistakes",
+          "reviewed",
+          "position",
+          "auto_risk",
+          "initial_sl",
+          "initial_tp",
+          "planned_rr",
+          "breakeven_price",
+          "mae",
+          "mfe",
+          "estimated_from",
+          "capture_efficiency",
+          "fills",
+          "events",
+          "checklist",
+          "notes",
+          "copies"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The trade's id (`jt_...`)."
+          },
+          "account": {
+            "$ref": "#/components/schemas/JournalAccount"
+          },
+          "symbol": {
+            "type": "string",
+            "description": "The broker's symbol."
+          },
+          "side": {
+            "type": "string",
+            "description": "`long` for a buy, `short` for a sell.",
+            "enum": [
+              "long",
+              "short"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "Open trades are never in the statistics.",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "volume": {
+            "type": "number",
+            "description": "The most lots it held."
+          },
+          "volume_open": {
+            "type": "number",
+            "description": "The lots still open, 0 once closed."
+          },
+          "opened_at": {
+            "type": "string",
+            "description": "When it was opened, in RFC 3339."
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When it was closed, in RFC 3339, or `null` while it is open."
+          },
+          "hold_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How long it was held in milliseconds, or `null` while it is open."
+          },
+          "session": {
+            "type": "string",
+            "description": "The session it was opened in, by the clock in New York.",
+            "enum": [
+              "Asia",
+              "London",
+              "NY Open",
+              "NY Afternoon"
+            ]
+          },
+          "entry_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The average entry price, or `null` when no fill says it."
+          },
+          "exit_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The average exit price, or `null` while nothing is closed."
+          },
+          "net": {
+            "type": "number",
+            "description": "The realised profit or loss, `fees` included."
+          },
+          "fees": {
+            "type": "number",
+            "description": "Commission, swap and fees, negative when they cost money."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency of `net`, `fees` and `risk`: the account's."
+          },
+          "return_fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`net` as a fraction of the balance when it was opened (0.01 is 1%), or `null` when the balance is not known."
+          },
+          "risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What the trade risked, in the account's currency, or `null` when it has no risk."
+          },
+          "risk_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where `risk` comes from. `auto` is measured from the first stop loss the broker had within a minute of the entry, so no one can choose it afterwards. `edited` was entered by the trader. `r` uses either one. Verified R counts only trades with `verified` true and `risk_source` `auto`: a risk entered by hand never counts towards it. `null` when there is no risk.",
+            "enum": [
+              "auto",
+              "edited",
+              null
+            ]
+          },
+          "r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`net` divided by `risk`, or `null` when there is no risk."
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Whether it was opened while the account was connected to Brokersocket."
+          },
+          "capture": {
+            "type": "string",
+            "description": "How well its prices were seen while it was open, for `mae` and `mfe`: `live` all the time, `partial` with a gap, `estimated` from bars, `none` not at all.",
+            "enum": [
+              "live",
+              "partial",
+              "estimated",
+              "none"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/JournalSource"
+          },
+          "copy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JournalCopy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its part in a copy group, or `null` when it was not copied."
+          },
+          "playbook": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JournalTradePlaybook"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its playbook, or `null`."
+          },
+          "checks": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JournalCheckCount"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its checklist, or `null` when it was never filled in."
+          },
+          "grade": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The trader's grade, or `null`.",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              null
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "description": "Its tags, by name.",
+            "items": {
+              "$ref": "#/components/schemas/JournalTag"
+            }
+          },
+          "no_mistakes": {
+            "type": "boolean",
+            "description": "Whether the trader said it had no mistakes."
+          },
+          "reviewed": {
+            "type": "boolean",
+            "description": "Whether it was reviewed."
+          },
+          "position": {
+            "type": "integer",
+            "description": "The broker's position ticket."
+          },
+          "auto_risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The risk from the first stop loss, kept when `risk` is edited, or `null`."
+          },
+          "initial_sl": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The first stop loss, or `null`."
+          },
+          "initial_tp": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The first take profit, or `null`."
+          },
+          "planned_rr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The reward the first take profit planned for each unit of risk, or `null`."
+          },
+          "breakeven_price": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Where a rule last moved the stop loss, or `null`."
+          },
+          "mae": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JournalExcursion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The worst the trade stood at while it was open, or `null` when its prices were not seen."
+          },
+          "mfe": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/JournalExcursion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The best it stood at, or `null`."
+          },
+          "estimated_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The timeframe of the bars `mae` and `mfe` were estimated from, such as `M1`, when `capture` is `estimated`."
+          },
+          "capture_efficiency": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`net` as a fraction of the best it stood at, 0 to 1, or `null`."
+          },
+          "fills": {
+            "type": "array",
+            "description": "Its fills, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/JournalFill"
+            }
+          },
+          "events": {
+            "type": "array",
+            "description": "What happened to it, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/JournalTradeEvent"
+            }
+          },
+          "checklist": {
+            "type": "array",
+            "description": "Its checklist, empty until it is filled in.",
+            "items": {
+              "$ref": "#/components/schemas/JournalCheckedItem"
+            }
+          },
+          "notes": {
+            "$ref": "#/components/schemas/JournalNotes"
+          },
+          "copies": {
+            "type": "array",
+            "description": "The other trades of its copy group.",
+            "items": {
+              "$ref": "#/components/schemas/JournalTrade"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalTradeShown": {
+        "type": "object",
+        "description": "One trade.",
+        "required": [
+          "trade"
+        ],
+        "properties": {
+          "trade": {
+            "$ref": "#/components/schemas/JournalTradeDetail"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateJournalTrade": {
+        "type": "object",
+        "description": "A change to a trade's review. A field left out keeps its value.",
+        "required": [],
+        "properties": {
+          "playbook": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A playbook's id (`pb_...`), or `null` for none. Another playbook clears the checklist."
+          },
+          "checks": {
+            "type": "object",
+            "description": "The playbook's checks by id (`pc_...`): `true` for followed. The first time, the checks left out are saved as not followed.",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          },
+          "grade": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The grade, or `null` for none.",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              null
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "description": "The trade's tags by id (`tg_...`): the whole list, replacing the ones it has. A mistake tag clears `no_mistakes`.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "no_mistakes": {
+            "type": "boolean",
+            "description": "`true` says the trade had no mistakes, and takes its mistake tags off."
+          },
+          "notes": {
+            "type": "object",
+            "description": "The notes to change. Each is at most 10,000 characters, and `null` clears it.",
+            "required": [],
+            "properties": {
+              "thesis": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why it was taken."
+              },
+              "management": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "How it was managed."
+              },
+              "takeaway": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What to do next time."
+              }
+            },
+            "additionalProperties": false
+          },
+          "risk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What the trade risked, in the account's currency, above 0. `null` goes back to `auto_risk`."
+          },
+          "reviewed": {
+            "type": "boolean",
+            "description": "`true` marks a closed trade as reviewed, `false` puts it back in the queue."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalBreakdown": {
+        "type": "object",
+        "description": "The closed trades of one source or symbol.",
+        "required": [
+          "key",
+          "label",
+          "trades",
+          "win_rate",
+          "profit_factor",
+          "small_sample",
+          "net",
+          "r"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Its filter value: a `source` such as `tradingview:hk_...`, or the symbol."
+          },
+          "label": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "trades": {
+            "type": "integer",
+            "description": "Its closed trades."
+          },
+          "win_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Its win rate as a fraction."
+          },
+          "profit_factor": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Its profit factor, or `null` without losses."
+          },
+          "small_sample": {
+            "type": "boolean",
+            "description": "Whether it has fewer than 10 trades, too few to conclude from."
+          },
+          "net": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Its net."
+          },
+          "r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Its total R, or `null` when none of its trades has a risk."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalSessionNet": {
+        "type": "object",
+        "description": "The net of the trades opened in one session.",
+        "required": [
+          "name",
+          "net"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The session, by the clock in New York.",
+            "enum": [
+              "Asia",
+              "London",
+              "NY Open",
+              "NY Afternoon"
+            ]
+          },
+          "net": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Its net."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalMistake": {
+        "type": "object",
+        "description": "The closed trades tagged with one mistake.",
+        "required": [
+          "id",
+          "name",
+          "trades",
+          "net"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The tag's id (`tg_...`)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "trades": {
+            "type": "integer",
+            "description": "The trades with it."
+          },
+          "net": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Their net."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalHold": {
+        "type": "object",
+        "description": "The closed trades by how long they were held.",
+        "required": [
+          "label",
+          "net",
+          "trades"
+        ],
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "The time held.",
+            "enum": [
+              "<15m",
+              "15m to 1h",
+              "1h to 4h",
+              "4h+"
+            ]
+          },
+          "net": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Their net."
+          },
+          "trades": {
+            "type": "integer",
+            "description": "How many."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalRatios": {
+        "type": "object",
+        "description": "Ratios of the net of each day traded.",
+        "required": [
+          "sharpe",
+          "sortino",
+          "recovery"
+        ],
+        "properties": {
+          "sharpe": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The yearly Sharpe ratio, or `null` with fewer than 10 days traded."
+          },
+          "sortino": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The yearly Sortino ratio, or `null` with fewer than 10 days traded or no losing day."
+          },
+          "recovery": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Net over the deepest drawdown, or `null` without a drawdown."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalStats": {
+        "type": "object",
+        "description": "The statistics of the closed trades that pass the filters.",
+        "required": [
+          "from",
+          "to",
+          "totals",
+          "sources",
+          "sessions",
+          "symbols",
+          "mistakes",
+          "holds",
+          "ratios"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "The first date covered: the filter's, or that of the first trade."
+          },
+          "to": {
+            "type": "string",
+            "description": "The last date covered: the filter's, or today."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/JournalTotals"
+          },
+          "sources": {
+            "type": "array",
+            "description": "By what opened them, the most traded first.",
+            "items": {
+              "$ref": "#/components/schemas/JournalBreakdown"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "description": "By the session they were opened in, all four.",
+            "items": {
+              "$ref": "#/components/schemas/JournalSessionNet"
+            }
+          },
+          "symbols": {
+            "type": "array",
+            "description": "By symbol, the most traded first.",
+            "items": {
+              "$ref": "#/components/schemas/JournalBreakdown"
+            }
+          },
+          "mistakes": {
+            "type": "array",
+            "description": "By mistake tag, the costliest first.",
+            "items": {
+              "$ref": "#/components/schemas/JournalMistake"
+            }
+          },
+          "holds": {
+            "type": "array",
+            "description": "By how long they were held, shortest first.",
+            "items": {
+              "$ref": "#/components/schemas/JournalHold"
+            }
+          },
+          "ratios": {
+            "$ref": "#/components/schemas/JournalRatios"
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalPlaybookCheck": {
+        "type": "object",
+        "description": "One check of a playbook's checklist.",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The check's id (`pc_...`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "What it says."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalPlaybook": {
+        "type": "object",
+        "description": "A named setup with its checklist and the figures of the trades that used it.",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "context",
+          "entry",
+          "invalidation",
+          "management",
+          "archived",
+          "checks",
+          "totals",
+          "followed",
+          "broken"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The playbook's id (`pb_...`)."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "description": {
+            "type": "string",
+            "description": "What it is."
+          },
+          "context": {
+            "type": "string",
+            "description": "When to look for it."
+          },
+          "entry": {
+            "type": "string",
+            "description": "How to enter."
+          },
+          "invalidation": {
+            "type": "string",
+            "description": "What proves it wrong."
+          },
+          "management": {
+            "type": "string",
+            "description": "How to manage the trade."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Whether it was archived. Its trades keep it."
+          },
+          "checks": {
+            "type": "array",
+            "description": "Its current checklist, in order.",
+            "items": {
+              "$ref": "#/components/schemas/JournalPlaybookCheck"
+            }
+          },
+          "totals": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JournalTotals"
+              }
+            ],
+            "description": "All its closed trades."
+          },
+          "followed": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JournalTotals"
+              }
+            ],
+            "description": "Those that followed every check."
+          },
+          "broken": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JournalTotals"
+              }
+            ],
+            "description": "Those that didn't."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalPlaybookList": {
+        "type": "object",
+        "description": "The playbooks of a workspace.",
+        "required": [
+          "playbooks"
+        ],
+        "properties": {
+          "playbooks": {
+            "type": "array",
+            "description": "Every playbook, the archived ones last.",
+            "items": {
+              "$ref": "#/components/schemas/JournalPlaybook"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalRoutineItem": {
+        "type": "object",
+        "description": "One item of the daily routine.",
+        "required": [
+          "id",
+          "label",
+          "done",
+          "archived"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The item's id (`dr_...`)."
+          },
+          "label": {
+            "type": "string",
+            "description": "What it says."
+          },
+          "done": {
+            "type": "boolean",
+            "description": "Whether it was ticked on this date."
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Whether it has left the routine since. It still shows on the dates it was ticked."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalDayNotes": {
+        "type": "object",
+        "description": "The trader's notes on a date, empty strings when there are none.",
+        "required": [
+          "premarket",
+          "debrief",
+          "saved_at"
+        ],
+        "properties": {
+          "premarket": {
+            "type": "string",
+            "description": "The plan before trading."
+          },
+          "debrief": {
+            "type": "string",
+            "description": "End-of-day debrief."
+          },
+          "saved_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When they were last changed, in RFC 3339, or `null`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalDayRule": {
+        "type": "object",
+        "description": "Something a trading rule did on the date.",
+        "required": [
+          "at",
+          "text",
+          "trade"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When, in RFC 3339."
+          },
+          "text": {
+            "type": "string",
+            "description": "What it did, in a sentence."
+          },
+          "trade": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The trade it did it to (`jt_...`), or `null`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalDay": {
+        "type": "object",
+        "description": "One local date in the Journal.",
+        "required": [
+          "date",
+          "totals",
+          "trades",
+          "routine",
+          "notes",
+          "rules"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The date."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/JournalTotals"
+          },
+          "trades": {
+            "type": "array",
+            "description": "The trades that closed on it, in that order.",
+            "items": {
+              "$ref": "#/components/schemas/JournalTrade"
+            }
+          },
+          "routine": {
+            "type": "array",
+            "description": "The daily routine, in order.",
+            "items": {
+              "$ref": "#/components/schemas/JournalRoutineItem"
+            }
+          },
+          "notes": {
+            "$ref": "#/components/schemas/JournalDayNotes"
+          },
+          "rules": {
+            "type": "array",
+            "description": "What rules did, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/JournalDayRule"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "JournalDayShown": {
+        "type": "object",
+        "description": "One date.",
+        "required": [
+          "day"
+        ],
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/JournalDay"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateJournalDay": {
+        "type": "object",
+        "description": "A change to a date's notes and routine. A field left out keeps its value.",
+        "required": [],
+        "properties": {
+          "premarket": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The plan before trading, at most 10,000 characters. `null` clears it."
+          },
+          "debrief": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "End-of-day debrief, at most 10,000 characters. `null` clears it."
+          },
+          "routine": {
+            "type": "object",
+            "description": "Routine items by id (`dr_...`): `true` for done.",
+            "additionalProperties": {
+              "type": "boolean"
+            }
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -28931,6 +33647,10 @@
     {
       "name": "Rules",
       "description": "Trading rules that manage positions and guard the whole account on each connected account's host, their status and locks, presets and execution log."
+    },
+    {
+      "name": "Journal",
+      "description": "Every trade your accounts made, kept for good, with the trader's review: notes, tags, playbooks, risk and statistics. These calls never place or change trades at the broker."
     }
   ],
   "x-brokersocket": {

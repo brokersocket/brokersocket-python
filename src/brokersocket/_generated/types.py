@@ -1732,6 +1732,333 @@ class RuleLifted(TypedDict):
     kill_switch: RuleKillSwitch
 
 
+class JournalRefusal(TypedDict):
+    error: Literal["not_found", "invalid"] | str
+    message: str
+    errors: NotRequired[dict[str, list[str]]]
+
+
+class JournalAccount(TypedDict):
+    id: str
+    account_id: str
+    name: str
+    server: str
+    login: int
+    platform: Literal["mt5", "mt4", "ctrader"] | str
+    currency: str
+    environment: Literal["live", "demo", "prop"] | str
+    removed: bool
+
+
+class JournalTag(TypedDict):
+    id: str
+    kind: Literal["mistake", "condition", "custom"] | str
+    name: str
+
+
+class JournalTagList(TypedDict):
+    tags: list[JournalTag]
+
+
+class JournalSource(TypedDict):
+    kind: (
+        Literal[
+            "manual",
+            "tradingview",
+            "copier",
+            "hosted_ea",
+            "ea",
+            "api",
+            "ai",
+            "dashboard",
+            "before_connection",
+        ]
+        | str
+    )
+    id: str | None
+    text: str
+
+
+class JournalCopy(TypedDict):
+    role: Literal["master", "follower"] | str
+    group: str
+
+
+class JournalTradePlaybook(TypedDict):
+    id: str
+    name: str
+
+
+class JournalCheckCount(TypedDict):
+    done: int
+    total: int
+
+
+class JournalTrade(TypedDict):
+    id: str
+    account: JournalAccount
+    symbol: str
+    side: Literal["long", "short"] | str
+    status: Literal["open", "closed"] | str
+    volume: float
+    volume_open: float
+    opened_at: str
+    closed_at: str | None
+    hold_ms: int | None
+    session: Literal["Asia", "London", "NY Open", "NY Afternoon"] | str
+    entry_price: float | None
+    exit_price: float | None
+    net: float
+    fees: float
+    currency: str
+    return_fraction: float | None
+    risk: float | None
+    risk_source: Literal["auto", "edited"] | str | None
+    r: float | None
+    verified: bool
+    capture: Literal["live", "partial", "estimated", "none"] | str
+    source: JournalSource
+    copy: JournalCopy | None
+    playbook: JournalTradePlaybook | None
+    checks: JournalCheckCount | None
+    grade: Literal["A", "B", "C", "D"] | str | None
+    tags: list[JournalTag]
+    no_mistakes: bool
+    reviewed: bool
+
+
+class JournalTotals(TypedDict):
+    trades: int
+    wins: int
+    losses: int
+    breakeven: int
+    currency: str | None
+    currencies: list[str]
+    net: float | None
+    gross_win: float | None
+    gross_loss: float | None
+    fees: float | None
+    return_fraction: float | None
+    win_rate: float | None
+    profit_factor: float | None
+    total_r: float | None
+    avg_r: float | None
+    sized: int
+    adherence: float | None
+    graded: int
+    with_playbook: int
+    unreviewed: int
+
+
+class JournalTradePage(TypedDict):
+    trades: list[JournalTrade]
+    total: int
+    page: int
+    per_page: int
+    totals: JournalTotals
+
+
+class JournalExcursion(TypedDict):
+    price: float
+    money: float
+    r: float | None
+
+
+class JournalFill(TypedDict):
+    ticket: int
+    at: str
+    side: Literal["buy", "sell"] | str
+    kind: Literal["entry", "partial", "exit", "reversal"] | str
+    volume: float
+    price: float
+    profit: float
+    fees: float
+
+
+class JournalTradeEvent(TypedDict):
+    at: str
+    kind: Literal["initial_sl", "rule", "closed"] | str
+    text: str
+
+
+class JournalCheckedItem(TypedDict):
+    id: str
+    label: str
+    checked: bool
+
+
+class JournalNotes(TypedDict):
+    thesis: str
+    management: str
+    takeaway: str
+    saved_at: str | None
+
+
+class JournalTradeDetail(TypedDict):
+    id: str
+    account: JournalAccount
+    symbol: str
+    side: Literal["long", "short"] | str
+    status: Literal["open", "closed"] | str
+    volume: float
+    volume_open: float
+    opened_at: str
+    closed_at: str | None
+    hold_ms: int | None
+    session: Literal["Asia", "London", "NY Open", "NY Afternoon"] | str
+    entry_price: float | None
+    exit_price: float | None
+    net: float
+    fees: float
+    currency: str
+    return_fraction: float | None
+    risk: float | None
+    risk_source: Literal["auto", "edited"] | str | None
+    r: float | None
+    verified: bool
+    capture: Literal["live", "partial", "estimated", "none"] | str
+    source: JournalSource
+    copy: JournalCopy | None
+    playbook: JournalTradePlaybook | None
+    checks: JournalCheckCount | None
+    grade: Literal["A", "B", "C", "D"] | str | None
+    tags: list[JournalTag]
+    no_mistakes: bool
+    reviewed: bool
+    position: int
+    auto_risk: float | None
+    initial_sl: float | None
+    initial_tp: float | None
+    planned_rr: float | None
+    breakeven_price: float | None
+    mae: JournalExcursion | None
+    mfe: JournalExcursion | None
+    estimated_from: str | None
+    capture_efficiency: float | None
+    fills: list[JournalFill]
+    events: list[JournalTradeEvent]
+    checklist: list[JournalCheckedItem]
+    notes: JournalNotes
+    copies: list[JournalTrade]
+
+
+class JournalTradeShown(TypedDict):
+    trade: JournalTradeDetail
+
+
+class JournalBreakdown(TypedDict):
+    key: str
+    label: str
+    trades: int
+    win_rate: float | None
+    profit_factor: float | None
+    small_sample: bool
+    net: float | None
+    r: float | None
+
+
+class JournalSessionNet(TypedDict):
+    name: Literal["Asia", "London", "NY Open", "NY Afternoon"] | str
+    net: float | None
+
+
+class JournalMistake(TypedDict):
+    id: str
+    name: str
+    trades: int
+    net: float | None
+
+
+class JournalHold(TypedDict):
+    label: Literal["<15m", "15m to 1h", "1h to 4h", "4h+"] | str
+    net: float | None
+    trades: int
+
+
+class JournalRatios(TypedDict):
+    sharpe: float | None
+    sortino: float | None
+    recovery: float | None
+
+
+JournalStats = TypedDict(
+    "JournalStats",
+    {
+        "from": 'str',
+        "to": 'str',
+        "totals": 'JournalTotals',
+        "sources": 'list[JournalBreakdown]',
+        "sessions": 'list[JournalSessionNet]',
+        "symbols": 'list[JournalBreakdown]',
+        "mistakes": 'list[JournalMistake]',
+        "holds": 'list[JournalHold]',
+        "ratios": 'JournalRatios',
+    },
+)
+
+
+class JournalPlaybookCheck(TypedDict):
+    id: str
+    label: str
+
+
+class JournalPlaybook(TypedDict):
+    id: str
+    name: str
+    description: str
+    context: str
+    entry: str
+    invalidation: str
+    management: str
+    archived: bool
+    checks: list[JournalPlaybookCheck]
+    totals: JournalTotals
+    followed: JournalTotals
+    broken: JournalTotals
+
+
+class JournalPlaybookList(TypedDict):
+    playbooks: list[JournalPlaybook]
+
+
+class JournalRoutineItem(TypedDict):
+    id: str
+    label: str
+    done: bool
+    archived: bool
+
+
+class JournalDayNotes(TypedDict):
+    premarket: str
+    debrief: str
+    saved_at: str | None
+
+
+class JournalDayRule(TypedDict):
+    at: str
+    text: str
+    trade: str | None
+
+
+class JournalDay(TypedDict):
+    date: str
+    totals: JournalTotals
+    trades: list[JournalTrade]
+    routine: list[JournalRoutineItem]
+    notes: JournalDayNotes
+    rules: list[JournalDayRule]
+
+
+class JournalDayShown(TypedDict):
+    day: JournalDay
+
+
+class UpdateJournalDay(TypedDict):
+    premarket: NotRequired[str | None]
+    debrief: NotRequired[str | None]
+    routine: NotRequired[dict[str, bool]]
+
+
 class SentRequest(TypedDict):
     action: Action
     symbol: str
@@ -1770,6 +2097,12 @@ WebhookDeliveryRequestHeaders = TypedDict(
         "Webhook-Signature": 'NotRequired[str]',
     },
 )
+
+
+class UpdateJournalTradeNotes(TypedDict):
+    thesis: NotRequired[str | None]
+    management: NotRequired[str | None]
+    takeaway: NotRequired[str | None]
 
 
 class CopierPriceDistanceParam(TypedDict):
@@ -2209,6 +2542,17 @@ class WebhookDeliveryRequest(TypedDict):
     method: Literal["POST"]
     path: str
     headers: WebhookDeliveryRequestHeaders
+
+
+class UpdateJournalTrade(TypedDict):
+    playbook: NotRequired[str | None]
+    checks: NotRequired[dict[str, bool]]
+    grade: NotRequired[Literal["A", "B", "C", "D"] | None]
+    tags: NotRequired[list[str]]
+    no_mistakes: NotRequired[bool]
+    notes: NotRequired[UpdateJournalTradeNotes]
+    risk: NotRequired[float | None]
+    reviewed: NotRequired[bool]
 
 
 class WebhookAttemptResponse(TypedDict):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import re
@@ -56,6 +57,9 @@ def documented_answer(request: httpx.Request, api: FakeAPI) -> httpx.Response:
         if operation.method == request.method and re.fullmatch(pattern, path):
             if operation.id in api.answers:
                 return httpx.Response(200, json=api.answers[operation.id])
+            if operation.id == "read_hosted_ea_data_file":
+                # The one answer that isn't JSON: a file's bytes.
+                return httpx.Response(200, content=b"symbol,level\nEURUSD,1.0850\n")
             examples = documented(operation.id)
             status = "200" if "200" in examples else "202"
             body = next(iter(examples[status].values()))
@@ -65,6 +69,60 @@ def documented_answer(request: httpx.Request, api: FakeAPI) -> httpx.Response:
                 body = {**body, "filling_modes": FILLING_MODES[platform]}
             return httpx.Response(int(status), json=body)
     return httpx.Response(404, json={"error": "no_such_account", "message": "Not found."})
+
+
+PROGRAM = b"MZ\x90\x00 a compiled program \xff\xfe"
+DOWNLOAD_URL = "https://compile.brokersocket.com/d/0c6f1b9e5a7d4238"
+SOURCE = b"void OnTick() { int lots = 0.5; }\n"
+COMPILED = {
+    "status": "compiled",
+    "file": "TrendBot.ex5",
+    "entry_file": "TrendBot.mq5",
+    "errors": 0,
+    "warnings": 1,
+    "diagnostics": [
+        {
+            "file": "TrendBot.mq5",
+            "line": 1,
+            "column": 28,
+            "severity": "warning",
+            "code": 43,
+            "message": "possible loss of data due to type conversion from 'double' to 'int'",
+        }
+    ],
+    "compile_ms": 1240,
+    "dll_import": False,
+    "size": len(PROGRAM),
+    "sha256": hashlib.sha256(PROGRAM).hexdigest(),
+    "download_url": DOWNLOAD_URL,
+    "expires_at": "2026-12-26T14:05:00Z",
+}
+
+
+def service_answer(request: httpx.Request) -> httpx.Response:
+    """The compile and upload services, which the document doesn't have. Each takes the grant the
+    document's example gives for it and the download takes no credential; none gets the API key."""
+    content = b"".join(request.stream)  # type: ignore[arg-type]
+    assert API_KEY not in str(request.url)
+    assert API_KEY not in str(request.headers.multi_items())
+    assert API_KEY.encode() not in content
+    sent = (request.method, str(request.url))
+    credential = request.headers.get("Authorization")
+
+    compile_grant = documented("create_ea_compile_url")["200"]["mt5"]
+    if sent == ("POST", compile_grant["compile_url"]):
+        assert credential == f"Bearer {compile_grant['grant']}"
+        assert SOURCE in content
+        return httpx.Response(200, json=COMPILED)
+    if sent == ("GET", DOWNLOAD_URL):
+        assert credential is None
+        return httpx.Response(200, content=PROGRAM)
+    upload = documented("create_ea_upload_url")["200"]["grants"]
+    assert sent == ("PUT", f"{upload['url']}/v1/files")
+    assert credential == f"Bearer {upload['files'][0]['grant']}"
+    return httpx.Response(
+        200, json={"status": "clean", "sha256": hashlib.sha256(content).hexdigest()}
+    )
 
 
 FILLING_MODES = {"mt4": [], "ctrader": ["ioc"]}
@@ -89,6 +147,8 @@ def fake_api(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeAPI:
     api = FakeAPI()
 
     def handle(_: object, request: httpx.Request) -> httpx.Response:
+        if request.url.host in ("compile.brokersocket.com", "uploads.brokersocket.com"):
+            return service_answer(request)
         assert request.url.host == "api.brokersocket.com"
         assert request.headers["Authorization"] == f"Bearer {API_KEY}"
         api.sent.append(request)
@@ -101,6 +161,7 @@ def fake_api(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeAPI:
     async def handle_async(_: object, request: httpx.Request) -> httpx.Response:
         return handle(_, request)
 
+    (tmp_path / "TrendBot.mq5").write_bytes(SOURCE)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("BROKERSOCKET_API_KEY", API_KEY)
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
@@ -244,6 +305,33 @@ README_METHODS = {
     "clone_rules": "client.rules.clone(",
     "list_rule_executions": "client.rules.executions(",
     "rule_execution": "client.rules.execution(",
+    "list_journal_trades": "client.journal.trades(",
+    "journal_trade": "client.journal.trade(",
+    "update_journal_trade": "client.journal.update_trade(",
+    "journal_stats": "client.journal.stats(",
+    "list_journal_playbooks": "client.journal.playbooks(",
+    "list_journal_tags": "client.journal.tags(",
+    "journal_day": "client.journal.day(",
+    "update_journal_day": "client.journal.update_day(",
+    "list_hosted_eas": "client.hosted_eas.list(",
+    "get_hosted_ea": "client.hosted_eas.get(",
+    "get_hosted_ea_logs": "client.hosted_eas.logs(",
+    "create_ea_compile_url": "client.hosted_eas.create_compile_url(",
+    "create_ea_upload_url": "client.hosted_eas.create_upload_url(",
+    "attach_hosted_ea": "client.hosted_eas.attach(",
+    "replace_hosted_ea": "client.hosted_eas.replace(",
+    "rollback_hosted_ea": "client.hosted_eas.rollback(",
+    "update_hosted_ea_urls": "client.hosted_eas.update_urls(",
+    "delete_hosted_ea": "client.hosted_eas.delete(",
+    "attach_hosted_ea_chart": "client.hosted_eas.attach_chart(",
+    "update_hosted_ea_chart": "client.hosted_eas.update_chart(",
+    "delete_hosted_ea_chart": "client.hosted_eas.delete_chart(",
+    "update_hosted_ea_auto_trading": "client.hosted_eas.update_auto_trading(",
+    "control_hosted_ea": "client.hosted_eas.control(",
+    "list_hosted_ea_data_files": "client.hosted_eas.data_files(",
+    "commit_hosted_ea_data_file": "client.hosted_eas.commit_data_file(",
+    "read_hosted_ea_data_file": "client.hosted_eas.read_data_file(",
+    "delete_hosted_ea_data_file": "client.hosted_eas.delete_data_file(",
 }
 
 

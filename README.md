@@ -3,15 +3,15 @@
 [Website](https://brokersocket.com) · [Try the API](https://brokersocket.com/metatrader-rest-api) · [Documentation](https://docs.brokersocket.com/sdks) · [Free sandbox](https://app.brokersocket.com/register)
 
 Python client for the Brokersocket API: trade MetaTrader 5, MetaTrader 4 and cTrader accounts
-hosted by Brokersocket from Linux, macOS or Windows, and run the Trade copier, webhooks and Rules
-on them.
+hosted by Brokersocket from Linux, macOS or Windows, and use the Trade copier, webhooks, Rules,
+the Trade journal and Hosted EAs.
 
 ## Why
 
 The terminal (or cTrader connection) runs at Brokersocket, so your code runs anywhere Python does:
 one `pip install`, no terminal on your machine, and typed answers. It covers every call in the API
-document (21 account calls, 18 Trade copier calls, 13 webhook calls and 13 rules calls) and the
-price stream.
+document (21 account calls, 18 Trade copier calls, 13 webhook calls, 13 rules calls, 8 Trade
+journal calls and 19 Hosted EA calls) and the price stream.
 
 | | The MetaTrader5 package | brokersocket |
 | --- | --- | --- |
@@ -251,10 +251,11 @@ See [MT4 accounts](https://docs.brokersocket.com/mt4) and
 
 ## Every call
 
-The client covers all 65 operations of the
+The client covers all 92 operations of the
 [API document](https://docs.brokersocket.com/openapi.json): the account calls on a handle from
-`client.account(id)`, and the workspace's Trade copier, webhooks and Rules on `client.copiers`,
-`client.webhooks` and `client.rules`. `AsyncBrokersocket` has the same calls, awaited.
+`client.account(id)`, and the workspace's Trade copier, webhooks, Rules, Trade journal and Hosted
+EAs on `client.copiers`, `client.webhooks`, `client.rules`, `client.journal` and
+`client.hosted_eas`. `AsyncBrokersocket` has the same calls, awaited.
 
 ### Accounts
 
@@ -304,14 +305,44 @@ A rule's id is `rl_...` and an execution's `ev_...`. Bodies are dicts with the A
 | Preset packs and cloning | `client.rules.presets()`, `client.rules.apply_preset(pack, body)`, `client.rules.clone(body)` |
 | Execution log | `client.rules.executions(account=..., rule=..., outcome=..., since=..., cursor=..., limit=...)`, `client.rules.execution(execution)` |
 
-Query arguments are keywords, and any left out are not sent. Answers are the API's JSON as it is,
-envelopes included: `copiers.list()` answers a `CopierList` (`{"copiers": [...]}`),
-`webhooks.list()` a `WebhookList` (`{"webhooks": [...]}`), `rules.list()` a `RuleList`
-(`{"rules": [...]}`), and a page answers `next`, `None` on the last page: pass it as `cursor=` to
+### Trade journal
+
+A trade's id is `jt_...`, a playbook's `pb_...`, a tag's `tg_...`, and a date is `YYYY-MM-DD`.
+
+| Call | Method |
+| --- | --- |
+| Trades | `client.journal.trades(account=..., currency=..., symbol=..., side=..., outcome=..., playbook=..., tag=..., source=..., review=..., from_=..., to=..., tz=..., q=..., page=..., per_page=...)`, `client.journal.trade(trade_id)`, `client.journal.update_trade(trade_id, body)` |
+| Statistics | `client.journal.stats(account=..., currency=..., symbol=..., side=..., outcome=..., playbook=..., tag=..., source=..., review=..., from_=..., to=..., tz=..., q=...)` |
+| Playbooks and tags | `client.journal.playbooks()`, `client.journal.tags()` |
+| Days | `client.journal.day(date, account=..., tz=...)`, `client.journal.update_day(date, body, account=..., tz=...)` |
+
+### Hosted EAs
+
+MT5 and MT4 accounts only. An account id is `acc_...`, and EA file and chart ids come from
+`client.hosted_eas.get(account)`.
+
+| Call | Method |
+| --- | --- |
+| Accounts and logs | `client.hosted_eas.list()`, `client.hosted_eas.get(account)`, `client.hosted_eas.logs(account, kind, since_ms=..., current_run=..., chart=..., problems_only=..., limit=...)` |
+| Grants | `client.hosted_eas.create_compile_url(body)`, `client.hosted_eas.create_upload_url(account, body)` |
+| EA files | `client.hosted_eas.attach(account, body)`, `client.hosted_eas.replace(account, file, body)`, `client.hosted_eas.rollback(account, file, body)`, `client.hosted_eas.update_urls(account, file, body)`, `client.hosted_eas.delete(account, file)` |
+| Charts | `client.hosted_eas.attach_chart(account, file, body)`, `client.hosted_eas.update_chart(account, chart, body)`, `client.hosted_eas.delete_chart(account, chart)` |
+| Trading and control | `client.hosted_eas.update_auto_trading(account, body)`, `client.hosted_eas.control(account, body)` |
+| Data files | `client.hosted_eas.data_files(account)`, `client.hosted_eas.commit_data_file(account, body)`, `client.hosted_eas.read_data_file(account, path)` (returns `bytes`), `client.hosted_eas.delete_data_file(account, path)` |
+| Helpers | `client.hosted_eas.compile(sources, platform=..., grant=..., entry_file=...)`, `client.hosted_eas.download_compiled(download_url)` (returns `bytes`), `client.hosted_eas.upload_files(account, files)` |
+
+Query arguments are keywords, and any left out are not sent. Answers are the API's JSON as it is
+(except `read_data_file` and `download_compiled`, which return raw `bytes`), envelopes included:
+`copiers.list()` answers a `CopierList` (`{"copiers": [...]}`), `webhooks.list()` a `WebhookList`
+(`{"webhooks": [...]}`), `rules.list()` a `RuleList` (`{"rules": [...]}`), `journal.trades()` a
+`JournalTradePage` (`{"trades": [...], "totals": {...}}`), `hosted_eas.list()` an `EaAccountList`,
+and a cursor page answers `next`, `None` on the last page: pass it as `cursor=` to
 `copiers.traces` or `rules.executions`, or as `before=` to `webhooks.deliveries`, for the page
 after. Each call's fields, answers and refusals are in the API references for
-[copiers](https://docs.brokersocket.com/api/copiers) and
-[Rules](https://docs.brokersocket.com/api/rules-api).
+[copiers](https://docs.brokersocket.com/api/copiers),
+[Rules](https://docs.brokersocket.com/api/rules-api),
+[Journal](https://docs.brokersocket.com/journal) and
+[Hosted EAs](https://docs.brokersocket.com/hosted-eas).
 
 ## Closing everything
 
@@ -398,15 +429,18 @@ answers `HistorySyncing`: the SDK retries while `Retry-After` is present, and ra
 An exception means there is no recorded request in hand. Every exception derives from
 `BrokersocketError`. A refusal from the API is an `APIError` with `status`, `code` (the API's
 `error`), `message`, `body` and `raw`, and a subclass for each kind: `AuthenticationError`,
-`NotFound`, `InvalidRequest`, `Conflict`, `SymbolBusy`, `RateLimited`, `KillSwitchEngaged`,
-`RuleBlocked`, `BillingHold`, `AccountUnavailable`, `EngineBusy`, `Unavailable`,
-`TerminalTimeout`, `TerminalError`, `NoPrice` and the rest. `RateLimited` is a `429 rate_limited`,
-over the gateway's request rate or with too many reads in progress on one account; nothing was
-sent, and its `retry_after` is the wait in seconds. Every account call (reads, order checks, the
-kill switch and trade calls), `rules.preview`, and the copier, webhook and rules reads wait that
-long and try again on their own; a copier, webhook or rules change never does. A network failure
-is an `APIConnectionError` (or `APITimeoutError`). None of these, raised from a trade call, means
-anything was sent, with one exception:
+`PaymentRequired`, `NotFound`, `InvalidRequest`, `Conflict`, `SymbolBusy`, `RateLimited`,
+`KillSwitchEngaged`, `RuleBlocked`, `BillingHold`, `AccountUnavailable`, `EngineBusy`,
+`Unavailable`, `TerminalTimeout`, `TerminalError`, `NoPrice` and the rest. `PaymentRequired` is a
+`402 payment_required` on a Hosted EA change for an account whose Hosted EAs are not paid for
+(distinct from `BillingHold`, 423); nothing was changed. `RateLimited` is a `429 rate_limited`,
+over the gateway's request rate or with too many reads in progress on one account (or `busy` from
+the compile or upload service); nothing was sent, and its `retry_after` is the wait in seconds.
+Every account call (reads, order checks, the kill switch and trade calls), `rules.preview`,
+`hosted_eas.download_compiled`, and the copier, webhook, rules, journal and hosted EA reads wait
+that long and try again on their own; copier, webhook, rules, journal and hosted EA changes,
+compiles and uploads never do. A network failure is an `APIConnectionError` (or `APITimeoutError`).
+None of these, raised from a trade call, means anything was sent, with one exception:
 
 **`OutcomeUnknown`** means the trade may have reached the account's host and no answer came
 back. It may have executed. It carries the `idempotency_key` the call sent and the last error as
@@ -467,8 +501,9 @@ else:
 ```
 
 Timeouts and retries can be set on the client, or per call. An attempt may take 40 seconds by
-default, and a copier or rules call's 95 (the gateway gives them up to 90, as they may wait on
-several hosts); a `timeout` you set replaces both:
+default (including webhook and Journal calls), and a copier, rules or Hosted EA call's 95 (the
+gateway gives them up to 90, as they may wait on several hosts); a `timeout` you set replaces both
+and applies per request:
 
 ```python
 from brokersocket import Brokersocket
@@ -516,11 +551,12 @@ automate it:
 - **The copier's kill switch closes positions.** `engage_kill_switch(copier)` closes every copied
   position on every Follower and skips new copies until `lift_kill_switch(copier)`; the Master is
   not touched, and lifting reopens nothing. An account's own kill switch is `acct.kill_switch`.
-- **A change is sent once.** The copier, webhook and rules changes (every call but their reads
-  and `rules.preview`) take `timeout` and no `max_retries`, and are never repeated: they carry no
-  idempotency key, so if one raises `APIConnectionError` or `Unavailable` 503 `control_unavailable`,
-  the change may have been made. Read it back before you send it again. Their reads retry like the
-  account reads.
+- **A change is sent once.** Copier, webhook, rules, journal and hosted EA changes (every call but
+  their reads, `rules.preview` and `hosted_eas.download_compiled`), along with compiles and
+  uploads, take `timeout` and no `max_retries`, and are never repeated: they carry no idempotency
+  key, so if one raises `APIConnectionError` or `Unavailable` (`control_unavailable` or
+  `host_unavailable`), the change may have been made. Read it back before you send it again. Their
+  reads retry like the account reads.
 
 The workspace's sandbox account can't be part of a copier, as Master or Follower: its prices are
 simulated. To try one, use broker demo accounts, which can be either. This reads what your copiers
@@ -619,6 +655,185 @@ webhook's own `code`: `too_many_webhooks`, `endpoint_paused`, `not_retrying` or
 `not_replayable`. Verify each delivery's signature on your server with a
 [Standard Webhooks](https://www.standardwebhooks.com) library: see
 [Verify the signature](https://docs.brokersocket.com/webhooks#verify-the-signature).
+
+## Trade journal
+
+The Trade journal rolls up deals from connected MT5, MT4 and cTrader accounts into round-trip
+trades and keeps them permanently. Sandbox accounts are left out. The calls act for the key's
+workspace, with a 40 s default attempt timeout.
+
+- **Changes write only your review and notes.** `update_trade` and `update_day` never touch
+  positions or orders at the broker. They are sent once and never retried: if one raises
+  `APIConnectionError` or `Unavailable` (`control_unavailable`), read the trade or day back before
+  sending it again. A field left out keeps its value, and a note is replaced whole.
+- **Reads retry like account reads.** `trades`, `trade`, `stats`, `playbooks`, `tags` and `day`
+  retry on transient failures and `429 rate_limited`. In `stats`, money totals are `None` when the
+  matching trades use more than one currency: filter by `account` or `currency`.
+
+```python
+from brokersocket import Brokersocket
+
+client = Brokersocket()
+
+page = client.journal.trades(symbol="XAUUSD", per_page=10)
+print(page["total"], "XAUUSD trades")
+
+stats = client.journal.stats(symbol="XAUUSD")
+print("net:", stats["totals"]["net"], stats["totals"]["currency"])
+
+if page["trades"]:
+    trade_id = page["trades"][0]["id"]
+    reviewed = client.journal.update_trade(
+        trade_id,
+        {"grade": "A", "reviewed": True, "notes": {"takeaway": "Waited for the close."}},
+    )
+    print("reviewed:", reviewed["trade"]["id"], reviewed["trade"]["grade"])
+
+day = client.journal.update_day(
+    "2026-12-17",
+    {"debrief": "Followed the London sweep plan."},
+)
+print("day:", day["day"]["date"])
+```
+
+Refusals raise `NotFound` (`not_found`), `InvalidRequest` (`invalid`, with each field's messages in
+`body["errors"]` by path, or `payload_too_large`), `RateLimited` (`rate_limited`) or `Unavailable`
+(`not_ready`, `control_unavailable`). See the
+[Trade journal guide](https://docs.brokersocket.com/journal) for risk, R, MAE/MFE, playbooks and
+sharing.
+
+## Hosted EAs
+
+Hosted EAs runs your own Expert Advisors on connected MT5 and MT4 accounts (not cTrader or the
+sandbox), with a 95 s default attempt timeout like copiers and rules.
+
+- **Changes, compiles and uploads are sent once and never retried.** Reads (`list`, `get`, `logs`,
+  `data_files`, `read_data_file`) and `download_compiled` retry like account reads. After a
+  `503 host_unavailable` or a lost answer (`APIConnectionError` or `503 control_unavailable`) on a
+  change, read the account back first with `client.hosted_eas.get(account)` before trying again.
+  `timeout` is per request (including each request inside `compile` and `upload_files`).
+- **A chart only observes unless `allow_trading` is true.** New charts attached over the API start
+  with trading off unless you pass `"allow_trading": True`, and terminal-wide AutoTrading must also
+  be on for the EA to place orders.
+- **Grants and download links are secrets.** Your API key is never sent to the compile, upload or
+  download service: each service gets only its own grant, `download_compiled` sends no credential,
+  and redirects are never followed. The SDK keeps grants and download links out of its errors and
+  reprs, but httpx itself logs every request's URL (download links included) at `INFO` if you turn
+  its logging on.
+
+This compiles an MT5 EA from source, downloads the build, uploads and scans it, attaches it to a
+chart in observe mode, and reads the current run's Experts log:
+
+```python
+from pathlib import Path
+
+from brokersocket import Brokersocket
+
+client = Brokersocket()
+account_id = "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+
+source = Path("TrendBot.mq5").read_bytes()
+compiled = client.hosted_eas.compile(
+    [{"name": "TrendBot.mq5", "content": source}],
+    platform="mt5",
+)
+for diag in compiled["diagnostics"]:
+    print(f"{diag['file']}:{diag['line']}:{diag['column']} {diag['severity']}: {diag['message']}")
+
+if compiled["status"] != "compiled":
+    raise SystemExit(f"Compile failed with {compiled['errors']} errors")
+
+program = client.hosted_eas.download_compiled(compiled["download_url"])
+uploaded = client.hosted_eas.upload_files(
+    account_id,
+    [{"name": compiled["file"], "kind": "expert", "content": program}],
+)
+attached = client.hosted_eas.attach(
+    account_id,
+    {
+        "upload": uploaded["upload"],
+        "file": uploaded["files"][0],
+        # A chart only observes unless allow_trading is True.
+        "charts": [{"symbol": "EURUSD", "timeframe": "H1", "allow_trading": False}],
+    },
+)
+print("attached:", attached["file_id"])
+
+tail = client.hosted_eas.logs(account_id, "experts", current_run=True)
+for line in tail["lines"]:
+    print(line["raw"])
+```
+
+To fix compiler errors in a loop without requesting a new grant each time, ask for one 15-minute
+grant with `create_compile_url` and pass it to `compile`, then deploy the new build with `replace`
+(keeping the EA's charts, inputs and trading switches):
+
+```python
+from pathlib import Path
+
+from brokersocket import Brokersocket
+
+client = Brokersocket()
+account_id = "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+file_id = "3f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f"
+
+grant = client.hosted_eas.create_compile_url({"platform": "mt5"})
+result = client.hosted_eas.compile(
+    [{"name": "TrendBot.mq5", "content": Path("TrendBot.mq5").read_bytes()}],
+    grant=grant,
+)
+if result["status"] == "compiled":
+    program = client.hosted_eas.download_compiled(result["download_url"])
+    uploaded = client.hosted_eas.upload_files(
+        account_id,
+        [{"name": result["file"], "kind": "expert", "content": program}],
+    )
+    replaced = client.hosted_eas.replace(
+        account_id,
+        file_id,
+        {"upload": uploaded["upload"], "file": uploaded["files"][0]},
+    )
+    print("replaced:", replaced["ok"])
+```
+
+To write and read a plain-text file in the terminal's `MQL5/Files` (or `MQL4/Files`) folder, upload
+it with `kind: "data_file"`, commit it with `path` added to the returned file reference, and read
+its raw `bytes` back with `read_data_file`:
+
+```python
+from brokersocket import Brokersocket
+
+client = Brokersocket()
+account_id = "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+
+uploaded = client.hosted_eas.upload_files(
+    account_id,
+    [{"name": "levels.csv", "kind": "data_file", "content": b"symbol,level\nEURUSD,1.0850\n"}],
+)
+client.hosted_eas.commit_data_file(
+    account_id,
+    {"upload": uploaded["upload"], "file": {**uploaded["files"][0], "path": "state/levels.csv"}},
+)
+raw = client.hosted_eas.read_data_file(account_id, "state/levels.csv")
+print("data file bytes:", len(raw))
+```
+
+A `failed` compile is an answer (`status == "failed"`), not an error. Refusals raise:
+
+- `PaymentRequired` (402 `payment_required`): Hosted EAs on the account are not paid for; nothing
+  changed.
+- `AuthenticationError` (`invalid_grant`, `expired_grant`): request a new grant.
+- `RateLimited` (`rate_limited`, or `busy` on 429 or 503 from the compile or upload service).
+- `InvalidRequest`: `invalid` (with `body["errors"]`), `payload_too_large`, and from the compile or
+  upload service `entry_required` or `entry_not_found` (with candidate paths in `body["entries"]`),
+  `malware`, `dll_import`, `bad_source`, `too_large`, `compile_timeout`, `file_mismatch`,
+  `bad_name`, `not_a_program`, `not_text` or `bad_request`.
+- `Conflict` (`conflict`), `NotFound` (`not_found`, including an expired download link), and
+  `Unavailable` (`host_unavailable`, `control_unavailable`, `not_ready`, `compiler_unavailable`,
+  `scanner_unavailable`).
+
+See the [Hosted EAs guide](https://docs.brokersocket.com/hosted-eas) for billing, limits, charts,
+WebRequest URLs and data files.
 
 ## Price streaming
 
@@ -737,6 +952,8 @@ in an error message by this SDK.
   [Rules](https://docs.brokersocket.com/rules),
   [Execution log](https://docs.brokersocket.com/api/rule-executions),
   [Preset packs](https://docs.brokersocket.com/api/rule-presets),
+  [Trade journal](https://docs.brokersocket.com/journal),
+  [Hosted EAs](https://docs.brokersocket.com/hosted-eas),
   [Price streaming](https://docs.brokersocket.com/price-streaming)
 - [MCP server](https://docs.brokersocket.com/mcp) for AI apps
 - [Changelog](CHANGELOG.md)

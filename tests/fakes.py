@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import json
 from collections.abc import AsyncIterator, Callable, Iterator
@@ -177,3 +178,20 @@ class Clients:
 def scripted(*replies: Reply, elapsed: list[float] | None = None) -> Clients:
     clock = FakeClock()
     return Clients(Transport(list(replies), clock, elapsed or []), clock)
+
+
+Call = Callable[[Any], Any]
+
+
+def run(call: Call, clients: Clients, flavour: str, **options: Any) -> Any:
+    """Make the call with the sync or the async client, and return what it came to."""
+    if flavour == "sync":
+        with clients.sync(**options) as client:
+            return call(client)
+
+    async def go() -> Any:
+        async with clients.asyncio(**options) as client:
+            outcome = call(client)
+            return await outcome if inspect.isawaitable(outcome) else outcome
+
+    return asyncio.run(go())

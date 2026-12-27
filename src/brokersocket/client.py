@@ -9,7 +9,7 @@ import threading
 import time
 from collections.abc import Callable, Generator, Iterable
 from types import TracebackType
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import httpx
 from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidStatus
@@ -18,9 +18,16 @@ from websockets.sync.client import ClientConnection, connect
 from ._control import (
     CONTROL_TIMEOUT,
     COPIERS,
+    EA_COMPILE_URL,
+    HOSTED_EAS,
+    JOURNAL,
     RULES,
     WEBHOOKS,
     DeliveryStatus,
+    EaLogKind,
+    JournalOutcome,
+    JournalReview,
+    JournalSide,
     RuleOutcome,
     RuleQueryStatus,
     RuleScope,
@@ -28,9 +35,17 @@ from ._control import (
     TraceCode,
     TraceResult,
     copier_path,
+    data_file_query,
     delivery_path,
+    ea_chart_path,
+    ea_file_path,
+    ea_logs_path,
+    ea_logs_query,
     follower_path,
+    hosted_ea_path,
     id_segment,
+    journal_day_path,
+    journal_trade_path,
     query,
     rule_path,
     webhook_path,
@@ -58,6 +73,7 @@ from ._core import (
     ticket_segment,
     trade,
 )
+from ._hosted_eas import Upload, check_grant_source, compile_form, compile_spec, download_spec
 from ._http import (
     DEFAULT_MAX_RETRIES,
     DEFAULT_RETRY_DEADLINE,
@@ -70,6 +86,7 @@ from ._http import (
     check_wait,
     no_answer,
     options,
+    request_auth,
     watch_response,
 )
 from ._stream import (
@@ -93,6 +110,7 @@ from .prices import PriceEvent
 from .types import (
     AccountView,
     ApplyRulePreset,
+    AttachHostedEa,
     BarView,
     ChangeFollower,
     ChangeWebhook,
@@ -111,10 +129,38 @@ from .types import (
     CopyTracePage,
     CreateCopier,
     CreateCopierFollower,
+    CreateEaCompileUrl,
+    CreateEaUploads,
     CreateRule,
     DealView,
+    EaAccountList,
+    EaAction,
+    EaAutoTrading,
+    EaChange,
+    EaChartEdit,
+    EaChartInput,
+    EaCompileResult,
+    EaCompileUrl,
+    EaDataFileCommit,
+    EaDataFiles,
+    EaDetail,
+    EaFileScan,
+    EaFileToUpload,
+    EaLogTail,
+    EaReplace,
+    EaRollback,
+    EaSourceFile,
+    EaUploaded,
+    EaUploadGrants,
+    EaUrls,
     FillingParam,
     HistoryOrderView,
+    JournalDayShown,
+    JournalPlaybookList,
+    JournalStats,
+    JournalTagList,
+    JournalTradePage,
+    JournalTradeShown,
     KillSwitchOutcome,
     KillSwitchView,
     LiftRule,
@@ -142,6 +188,8 @@ from .types import (
     Timeframe,
     TypeTimeParam,
     UpdateCopier,
+    UpdateJournalDay,
+    UpdateJournalTrade,
     UpdateRule,
     Webhook,
     WebhookDeleted,
@@ -152,19 +200,29 @@ from .types import (
     WebhookTestRequest,
 )
 
-__all__ = ["Account", "Brokersocket", "Copiers", "PriceStream", "Rules", "Webhooks"]
+__all__ = [
+    "Account",
+    "Brokersocket",
+    "Copiers",
+    "HostedEas",
+    "Journal",
+    "PriceStream",
+    "Rules",
+    "Webhooks",
+]
 
 
 class Brokersocket:
     """A client for the Brokersocket API: `account(id)` for an account's calls, `copiers` for
-    the Trade copier, `webhooks` for webhook endpoints and `rules` for automation rules.
+    the Trade copier, `webhooks` for webhook endpoints, `rules` for automation rules, `journal`
+    for the trading Journal and `hosted_eas` for Hosted EAs.
 
     `api_key` defaults to the BROKERSOCKET_API_KEY environment variable. `timeout` is per
     attempt, in seconds. A call that fails in a way worth repeating is tried again up to
     `max_retries` times, with the same idempotency key, and no new attempt starts
-    `retry_deadline` seconds after the first one began. Copier, webhook and rules changes carry
-    no key, so they are sent once and never repeated. Pass your own `http_client` for proxies or
-    custom transports.
+    `retry_deadline` seconds after the first one began. Copier, webhook, rules, journal and
+    hosted EA changes carry no key, so they are sent once and never repeated. Pass your own
+    `http_client` for proxies or custom transports.
     """
 
     def __init__(
@@ -186,6 +244,8 @@ class Brokersocket:
         self.copiers = Copiers(self._requester)
         self.webhooks = Webhooks(self._requester)
         self.rules = Rules(self._requester)
+        self.journal = Journal(self._requester)
+        self.hosted_eas = HostedEas(self._requester)
 
     def account(self, account_id: str) -> Account:
         """The handle for one account: every call is for one account."""
@@ -301,7 +361,9 @@ class _Requester:
             return Failed(error, maybe_sent=False)
         try:
             # Redirects would be sends the retry policy can't see: the API doesn't redirect.
-            response = self.http.send(request, stream=True, follow_redirects=False)
+            response = self.http.send(
+                request, stream=True, follow_redirects=False, auth=request_auth(spec)
+            )
         except httpx.TransportError as error:
             return no_answer(error, body)
         except Exception as error:
@@ -1460,6 +1522,402 @@ class Webhooks:
         path = delivery_path(webhook_id, delivery_id, "/retry")
         spec = control_change("retry_webhook_delivery", "POST", path)
         return cast(WebhookDeliveryDetail, self._requester.call(spec, timeout, None))
+
+
+class Journal:
+    """The trading Journal: `client.journal`. Every call is for the key's workspace.
+
+    Reads are tried again like any read. A change is sent once and never repeated: if it raises
+    APIConnectionError, or Unavailable with code control_unavailable, it may have been made, so
+    read the trade or day before sending it again. Sending the same values again changes nothing.
+    Updates write the trader's review and notes, never the trade at the broker.
+    """
+
+    def __init__(self, requester: _Requester) -> None:
+        self._requester = requester
+
+    def trades(
+        self,
+        *,
+        account: str | None = None,
+        currency: str | None = None,
+        symbol: str | None = None,
+        side: JournalSide | None = None,
+        outcome: JournalOutcome | None = None,
+        playbook: str | None = None,
+        tag: str | None = None,
+        source: str | None = None,
+        review: JournalReview | None = None,
+        from_: str | None = None,
+        to: str | None = None,
+        tz: str | None = None,
+        q: str | None = None,
+        page: int | None = None,
+        per_page: int | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> JournalTradePage:
+        """A page of the trades that pass the filters, newest first, with the totals of all of
+        them. `from_` and `to` are local dates (YYYY-MM-DD) in the time zone `tz`, UTC by default.
+        `page` starts at 1 and `per_page` is 25 by default, 100 at most."""
+        params = query(
+            account=account,
+            currency=currency,
+            symbol=symbol,
+            side=side,
+            outcome=outcome,
+            playbook=playbook,
+            tag=tag,
+            source=source,
+            review=review,
+            **{"from": from_},
+            to=to,
+            tz=tz,
+            q=q,
+            page=page,
+            per_page=per_page,
+        )
+        spec = control_read("list_journal_trades", f"{JOURNAL}/trades", params)
+        return cast(JournalTradePage, self._requester.call(spec, timeout, max_retries))
+
+    def trade(
+        self, trade_id: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> JournalTradeShown:
+        """One trade in full: its fills, events, checklist, notes and copies."""
+        spec = control_read("journal_trade", journal_trade_path(trade_id))
+        return cast(JournalTradeShown, self._requester.call(spec, timeout, max_retries))
+
+    def update_trade(
+        self, trade_id: str, body: UpdateJournalTrade, *, timeout: float | None = None
+    ) -> JournalTradeShown:
+        """Change a trade's review: its playbook, checklist, grade, tags, notes, risk and whether
+        it is reviewed. A field left out keeps its value, and a note is replaced whole."""
+        path = journal_trade_path(trade_id)
+        spec = control_change("update_journal_trade", "PATCH", path, body)
+        return cast(JournalTradeShown, self._requester.call(spec, timeout, None))
+
+    def stats(
+        self,
+        *,
+        account: str | None = None,
+        currency: str | None = None,
+        symbol: str | None = None,
+        side: JournalSide | None = None,
+        outcome: JournalOutcome | None = None,
+        playbook: str | None = None,
+        tag: str | None = None,
+        source: str | None = None,
+        review: JournalReview | None = None,
+        from_: str | None = None,
+        to: str | None = None,
+        tz: str | None = None,
+        q: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> JournalStats:
+        """The statistics of the closed trades that pass the filters. Money is None when they use
+        more than one currency: filter by `account` or `currency`."""
+        params = query(
+            account=account,
+            currency=currency,
+            symbol=symbol,
+            side=side,
+            outcome=outcome,
+            playbook=playbook,
+            tag=tag,
+            source=source,
+            review=review,
+            **{"from": from_},
+            to=to,
+            tz=tz,
+            q=q,
+        )
+        spec = control_read("journal_stats", f"{JOURNAL}/stats", params)
+        return cast(JournalStats, self._requester.call(spec, timeout, max_retries))
+
+    def playbooks(
+        self, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> JournalPlaybookList:
+        """Every playbook with its checklist and the figures of the trades that used it."""
+        spec = control_read("list_journal_playbooks", f"{JOURNAL}/playbooks")
+        return cast(JournalPlaybookList, self._requester.call(spec, timeout, max_retries))
+
+    def tags(
+        self, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> JournalTagList:
+        """Every tag. Use their ids to tag and filter trades."""
+        spec = control_read("list_journal_tags", f"{JOURNAL}/tags")
+        return cast(JournalTagList, self._requester.call(spec, timeout, max_retries))
+
+    def day(
+        self,
+        date: str,
+        *,
+        account: str | None = None,
+        tz: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> JournalDayShown:
+        """One local date (YYYY-MM-DD): the trades that closed on it, what rules did, the routine
+        and the notes. `account` filters the trades; the notes and routine are the workspace's."""
+        params = query(account=account, tz=tz)
+        spec = control_read("journal_day", journal_day_path(date), params)
+        return cast(JournalDayShown, self._requester.call(spec, timeout, max_retries))
+
+    def update_day(
+        self,
+        date: str,
+        body: UpdateJournalDay,
+        *,
+        account: str | None = None,
+        tz: str | None = None,
+        timeout: float | None = None,
+    ) -> JournalDayShown:
+        """Write a date's premarket and debrief notes and tick its routine. A field left out keeps
+        its value, and a note is replaced whole. `account` and `tz` shape the day it answers."""
+        params = query(account=account, tz=tz)
+        spec = control_change("update_journal_day", "PATCH", journal_day_path(date), body, params)
+        return cast(JournalDayShown, self._requester.call(spec, timeout, None))
+
+
+class HostedEas:
+    """Expert Advisors hosted on the workspace's MT5 and MT4 accounts: `client.hosted_eas`.
+
+    To run an EA: `upload_files()`, then `attach()` (or `replace()` for a new build) with what it
+    returned. From source, `compile()` and `download_compiled()` make the program first. A chart
+    can't trade unless `allow_trading` is true on it.
+
+    Reads are tried again like any read. A change is sent once and never repeated: if it raises
+    APIConnectionError, or Unavailable with code host_unavailable or control_unavailable, it may
+    have been made, so read the account with `get()` before sending it again. An account whose
+    Hosted EAs aren't paid for raises PaymentRequired.
+    """
+
+    def __init__(self, requester: _Requester) -> None:
+        self._requester = requester
+
+    def _call(self, spec: Spec, timeout: float | None, max_retries: int | None) -> Any:
+        return self._requester.call(spec, timeout, max_retries, CONTROL_TIMEOUT)
+
+    def list(
+        self, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> EaAccountList:
+        """The accounts that host EAs, and the eligible ones that could."""
+        spec = control_read("list_hosted_eas", HOSTED_EAS)
+        return cast(EaAccountList, self._call(spec, timeout, max_retries))
+
+    def get(
+        self, account: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> EaDetail:
+        """One account's hosted EAs in full: status, files with their builds and charts, and
+        indicators. The ids the other calls take are here."""
+        spec = control_read("get_hosted_ea", hosted_ea_path(account))
+        return cast(EaDetail, self._call(spec, timeout, max_retries))
+
+    def logs(
+        self,
+        account: str,
+        kind: EaLogKind,
+        *,
+        since_ms: int | None = None,
+        current_run: bool | None = None,
+        chart: str | None = None,
+        problems_only: bool | None = None,
+        limit: int | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> EaLogTail:
+        """The newest lines of the terminal's Experts or Journal log, oldest first: 100 of them,
+        or `limit` up to 300. `current_run=True` leaves out lines from before its last start."""
+        params = ea_logs_query(since_ms, current_run, chart, problems_only, limit)
+        spec = control_read("get_hosted_ea_logs", ea_logs_path(account, kind), params)
+        return cast(EaLogTail, self._call(spec, timeout, max_retries))
+
+    def create_compile_url(
+        self, body: CreateEaCompileUrl, *, timeout: float | None = None
+    ) -> EaCompileUrl:
+        """A grant to compile source with for 15 minutes, as often as needed: pass the whole answer
+        to `compile()`. The grant is a secret."""
+        spec = control_change("create_ea_compile_url", "POST", EA_COMPILE_URL, body)
+        return cast(EaCompileUrl, self._call(spec, timeout, None))
+
+    def create_upload_url(
+        self, account: str, body: CreateEaUploads, *, timeout: float | None = None
+    ) -> EaUploadGrants:
+        """A 30-minute upload grant for each file named by size and SHA-256. `upload_files()` calls
+        this and sends the files too. The grants are secrets."""
+        path = hosted_ea_path(account, "/uploads")
+        spec = control_change("create_ea_upload_url", "POST", path, body)
+        return cast(EaUploadGrants, self._call(spec, timeout, None))
+
+    def attach(
+        self, account: str, body: AttachHostedEa, *, timeout: float | None = None
+    ) -> EaChange:
+        """Attach an uploaded EA, with optional indicators, WebRequest URLs and charts. The answer's
+        `file_id` is the new EA. A chart that doesn't name `allow_trading` can't trade."""
+        path = hosted_ea_path(account, "/files")
+        spec = control_change("attach_hosted_ea", "POST", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def replace(
+        self, account: str, file: str, body: EaReplace, *, timeout: float | None = None
+    ) -> EaChange:
+        """Replace an EA's build, keeping its charts, inputs and trading switches. Leave `urls` out
+        to keep its WebRequest URLs; an empty list clears them."""
+        path = ea_file_path(account, file, "/replace")
+        spec = control_change("replace_hosted_ea", "POST", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def rollback(
+        self, account: str, file: str, body: EaRollback, *, timeout: float | None = None
+    ) -> EaChange:
+        """Put back a build from the EA's history, by `sha256`, or with `{}` the newest one."""
+        path = ea_file_path(account, file, "/rollback")
+        spec = control_change("rollback_hosted_ea", "POST", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def update_urls(
+        self, account: str, file: str, body: EaUrls, *, timeout: float | None = None
+    ) -> EaChange:
+        """Set every HTTPS origin the EA may call with WebRequest. The terminal restarts."""
+        path = ea_file_path(account, file, "/urls")
+        spec = control_change("update_hosted_ea_urls", "PUT", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def delete(self, account: str, file: str, *, timeout: float | None = None) -> EaChange:
+        """Delete an EA with its charts and any indicator no other EA uses. Open positions stay
+        open."""
+        spec = control_change("delete_hosted_ea", "DELETE", ea_file_path(account, file))
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def attach_chart(
+        self, account: str, file: str, body: EaChartInput, *, timeout: float | None = None
+    ) -> EaChange:
+        """Attach an EA already on the account to another symbol and timeframe. The chart can't
+        trade unless `allow_trading` is true."""
+        path = ea_file_path(account, file, "/charts")
+        spec = control_change("attach_hosted_ea_chart", "POST", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def update_chart(
+        self, account: str, chart: str, body: EaChartEdit, *, timeout: float | None = None
+    ) -> EaChange:
+        """Edit a chart. A field left out stays as it is, `"preset": None` takes the preset off, and
+        `inputs` merges into the chart's inputs unless `replace_inputs` is true."""
+        path = ea_chart_path(account, chart)
+        spec = control_change("update_hosted_ea_chart", "PUT", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def delete_chart(self, account: str, chart: str, *, timeout: float | None = None) -> EaChange:
+        """Take an EA off one chart. The EA and open positions stay."""
+        path = ea_chart_path(account, chart)
+        spec = control_change("delete_hosted_ea_chart", "DELETE", path)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def update_auto_trading(
+        self, account: str, body: EaAutoTrading, *, timeout: float | None = None
+    ) -> EaChange:
+        """Turn the whole terminal's AutoTrading on or off."""
+        path = hosted_ea_path(account, "/autotrading")
+        spec = control_change("update_hosted_ea_auto_trading", "PUT", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def control(self, account: str, body: EaAction, *, timeout: float | None = None) -> EaChange:
+        """Pause, resume or restart the account's EAs. A pause lasts until `resume`."""
+        path = hosted_ea_path(account, "/actions")
+        spec = control_change("control_hosted_ea", "POST", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def data_files(
+        self, account: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> EaDataFiles:
+        """The files in the terminal's `MQL5/Files` or `MQL4/Files` folder, up to 200."""
+        spec = control_read("list_hosted_ea_data_files", hosted_ea_path(account, "/data-files"))
+        return cast(EaDataFiles, self._call(spec, timeout, max_retries))
+
+    def commit_data_file(
+        self, account: str, body: EaDataFileCommit, *, timeout: float | None = None
+    ) -> EaChange:
+        """Put an uploaded data file in the terminal's `Files` folder, replacing one already there.
+        `file` is the entry `upload_files()` returned with a `path` added."""
+        path = hosted_ea_path(account, "/data-files")
+        spec = control_change("commit_hosted_ea_data_file", "POST", path, body)
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def read_data_file(
+        self,
+        account: str,
+        path: str,
+        *,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> bytes:
+        """One file's bytes, exactly as they are, 1 MiB at most. `path` is inside `Files`, such as
+        `state/levels.csv`."""
+        spec = control_read(
+            "read_hosted_ea_data_file",
+            hosted_ea_path(account, "/data-files/content"),
+            data_file_query(path),
+            returns_bytes=True,
+        )
+        return cast(bytes, self._call(spec, timeout, max_retries))
+
+    def delete_data_file(
+        self, account: str, path: str, *, timeout: float | None = None
+    ) -> EaChange:
+        """Delete one file from the terminal's `Files` folder."""
+        spec = control_change(
+            "delete_hosted_ea_data_file",
+            "DELETE",
+            hosted_ea_path(account, "/data-files/content"),
+            query=data_file_query(path),
+        )
+        return cast(EaChange, self._call(spec, timeout, None))
+
+    def upload_files(
+        self, account: str, files: Iterable[EaFileToUpload], *, timeout: float | None = None
+    ) -> EaUploaded:
+        """Upload programs, or one data file on its own, and have each scanned. Nothing is attached
+        yet: pass `upload` and the entries of `files` to `attach()`, `replace()` or
+        `commit_data_file()`.
+
+        Asks for the grants, then sends the files one at a time, each once and with its own grant,
+        never the API key. A refused file raises (InvalidRequest with code `malware`, say) and the
+        rest aren't sent. `timeout` is for each request."""
+        upload = Upload(files)
+        grants = self.create_upload_url(account, {"files": upload.requested}, timeout=timeout)
+        scans = [cast(EaFileScan, self._call(spec, timeout, None)) for spec in upload.specs(grants)]
+        return upload.result(grants, scans)
+
+    def compile(
+        self,
+        sources: Iterable[EaSourceFile],
+        *,
+        platform: Literal["mt5", "mt4"] | None = None,
+        grant: EaCompileUrl | None = None,
+        entry_file: str | None = None,
+        timeout: float | None = None,
+    ) -> EaCompileResult:
+        """Compile MQL5 or MQL4 source. Name the `platform` to have a grant made, or pass the answer
+        of `create_compile_url()` as `grant` to use one for many compiles. `entry_file` names the
+        program when the source has several.
+
+        Source with errors is an answer, not an exception: `status` is "failed" and `diagnostics`
+        says where. The source is sent once, with the grant and never the API key. An expired grant
+        raises AuthenticationError with code `expired_grant`. `timeout` is for each request."""
+        check_grant_source(platform, grant)
+        form = compile_form(sources, entry_file)
+        if platform is not None:
+            grant = self.create_compile_url({"platform": platform}, timeout=timeout)
+        return cast(EaCompileResult, self._call(compile_spec(form, grant), timeout, None))
+
+    def download_compiled(
+        self, download_url: str, *, timeout: float | None = None, max_retries: int | None = None
+    ) -> bytes:
+        """The compiled program's bytes, from the `download_url` that `compile()` answered. It works
+        for 15 minutes and then raises NotFound. No credential is sent: the URL itself is the
+        secret. The SDK keeps it out of its errors, but httpx logs every request's URL at INFO."""
+        return cast(bytes, self._call(download_spec(download_url), timeout, max_retries))
 
 
 ORDER_FIELDS = (

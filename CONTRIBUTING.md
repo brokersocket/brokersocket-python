@@ -36,9 +36,11 @@ uv run pytest
 ## Rules that matter here
 
 - A retry never changes the `Idempotency-Key`, the method, the URL or the body.
-- A Trade copier, webhook or rules change (any of their calls but a read; `rules.preview` is a
-  POST read) is sent once and never repeated: it carries no idempotency key, so a repeat could
-  make the change twice.
+- A Trade copier, webhook, rules, journal or hosted EA change (any of their calls but a read;
+  `rules.preview` is a POST read) is sent once and never repeated: it carries no idempotency key,
+  so a repeat could make the change twice. The same goes for a compile and an upload.
+- The API key goes to the API only. The compile and upload services get the grant made for them,
+  and a compiled program's download gets no credential.
 - Field names stay exactly as the API sends them (`type_filling`, `position_by`).
 
 ## Tests

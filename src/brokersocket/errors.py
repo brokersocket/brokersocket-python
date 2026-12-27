@@ -30,6 +30,7 @@ __all__ = [
     "NoPrice",
     "NotFound",
     "OutcomeUnknown",
+    "PaymentRequired",
     "RangeTooLarge",
     "RateLimited",
     "RuleBlocked",
@@ -91,13 +92,22 @@ class APIError(BrokersocketError):
 
 
 class AuthenticationError(APIError):
-    """401: no API key, or one that isn't the workspace's current key."""
+    """401: no API key, or one that isn't the workspace's current key. From the compile or upload
+    service, a grant that isn't valid (`invalid_grant`) or is past its time (`expired_grant`):
+    ask for a new one."""
+
+
+class PaymentRequired(APIError):
+    """402 payment_required: a hosted EA change on an account whose Hosted EAs aren't paid for (a
+    payment is overdue, or a trial ended). Nothing was changed. Not `BillingHold`, which is about
+    trading on the account."""
 
 
 class NotFound(APIError):
     """404: no such account, order, position, request or symbol, or no such copier, Follower,
-    trace, webhook, delivery, rule, rule execution or preset pack in the key's workspace
-    (`not_found`)."""
+    trace, webhook, delivery, rule, rule execution, preset pack, Journal trade, playbook, tag,
+    hosted EA, chart or data file in the key's workspace (`not_found`). On a compiled program's
+    download, its URL has expired: compile again."""
 
 
 class InvalidRequest(APIError):
@@ -114,9 +124,15 @@ class InvalidRequest(APIError):
     neither "fok" nor "ioc". Name `type_filling` to send it. A symbol the broker doesn't have raises
     NotFound (`no_such_symbol`) instead.
 
-    A copier or rules call refused with `invalid` lists each wrong field in `body["errors"]`, by
-    its path in the request (such as "followers.0.settings.sizing.value" or
-    "stages.0.when.value"). A body over the size limit is 413 `payload_too_large`.
+    A copier, rules, journal or hosted EA call refused with `invalid` lists each wrong field in
+    `body["errors"]`, by its path in the request (such as "followers.0.settings.sizing.value" or
+    "stages.0.when.value"). A body over the size limit, or a data file too large to read, is 413
+    `payload_too_large`.
+
+    The compile service refuses source it can't take: `bad_source`, `too_large`,
+    `compile_timeout`, and `entry_required` or `entry_not_found`, whose `body["entries"]` lists the
+    programs to choose from. The upload service refuses a file it won't host, such as `malware`,
+    `dll_import`, `not_a_program` or `not_text`.
     """
 
 
@@ -151,13 +167,14 @@ class SymbolBusy(APIError):
 
 
 class RateLimited(APIError):
-    """429 rate_limited: too many calls, for the key or the client's IP address, or more reads
-    at once than the account takes. Nothing reached the account or the copier, webhook or rules
-    service.
+    """429 rate_limited: too many calls, for the key, the workspace or the client's IP address, or
+    more reads at once than the account takes. Nothing reached the account or the copier, webhook,
+    rules, journal or hosted EA service. Also `busy` (429 or 503) from the compile or upload
+    service, which took nothing in.
 
     `retry_after` is the answer's Retry-After in seconds. Reads and keyed trade calls are tried
-    again after it, within `max_retries` and the retry deadline; copier, webhook and rules
-    changes are never repeated by the SDK.
+    again after it, within `max_retries` and the retry deadline; copier, webhook, rules, journal
+    and hosted EA changes, compiles and uploads are never repeated by the SDK.
     """
 
     retry_after: int | None
@@ -177,10 +194,11 @@ class RateLimited(APIError):
 
 
 class Conflict(APIError):
-    """409 from a copier, webhook or rules call: the change doesn't fit what is there now
-    (`conflict`, `too_many_webhooks`, `endpoint_paused`, `not_retrying` or `not_replayable`).
+    """409 from a copier, webhook, rules or hosted EA call: the change doesn't fit what is there
+    now (`conflict`, `too_many_webhooks`, `endpoint_paused`, `not_retrying` or `not_replayable`).
     On a rule, deleting a rule that holds a lock, lifting one that holds none, or the engine
-    refusing the lift. Nothing was changed: `message` says why."""
+    refusing the lift. On hosted EAs, another change is in progress, the account's status doesn't
+    allow it or its kill switch is on. Nothing was changed: `message` says why."""
 
 
 class KillSwitchEngaged(APIError):
@@ -237,12 +255,17 @@ class Unavailable(APIError):
     On engaging an account's kill switch, 503 hosted_ea_not_stopped: its Hosted EAs couldn't be
     stopped, so the switch is not engaged and nothing was closed.
 
-    On a copier, webhook or rules call: 503 not_ready (the gateway hasn't loaded its routing
-    table, so nothing was forwarded), host_unavailable (a copier or rule account's host didn't
-    answer) or control_unavailable (the gateway didn't get the copier service's or control
-    plane's answer). Reads are tried again. A change never is, and after control_unavailable it
-    may have been made: read it back before sending it again. On a rule's lift_lock,
-    host_unavailable leaves the lock's state unknown: read the rule before trying again.
+    On a copier, webhook, rules, journal or hosted EA call: 503 not_ready (the gateway hasn't
+    loaded its routing table, so nothing was forwarded), host_unavailable (a copier, rule or
+    hosted EA account's host didn't answer) or control_unavailable (the gateway didn't get the
+    copier service's or control plane's answer). Reads are tried again. A change never is, and
+    after control_unavailable it may have been made: read it back before sending it again. On a
+    rule's lift_lock, host_unavailable leaves the lock's state unknown: read the rule before
+    trying again. On a hosted EA change it leaves the outcome unknown too: read the account with
+    `hosted_eas.get()` before trying again.
+
+    When compiling or uploading: 503 compiler_unavailable (nothing can be compiled right now) or
+    scanner_unavailable (files can't be scanned, so this one wasn't uploaded).
     """
 
 
@@ -348,7 +371,8 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "trade_rejected": APIError,
     "not_executed": APIError,
     "not_sent": APIError,
-    # The copier, webhook and rules calls' own codes, and the gateway's in front of them.
+    # The copier, webhook, rules, journal and hosted EA calls' own codes, and the gateway's in
+    # front of them.
     "not_found": NotFound,
     "invalid": InvalidRequest,
     "payload_too_large": InvalidRequest,
@@ -363,4 +387,27 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     # 403: a copier refusal the dashboard gets (an unconfirmed email); an API key acts as the
     # workspace, so it isn't expected here.
     "forbidden": APIError,
+    "payment_required": PaymentRequired,
+    "compiler_unavailable": Unavailable,
+}
+
+# The compile and upload services' own codes, which the OpenAPI document doesn't list. They apply
+# only to those services' answers; a code not here raises what it does from the API.
+SERVICE_ERROR_CLASSES: dict[str, type[APIError]] = {
+    "invalid_grant": AuthenticationError,
+    "expired_grant": AuthenticationError,
+    "busy": RateLimited,
+    "scanner_unavailable": Unavailable,
+    "bad_request": InvalidRequest,
+    "too_large": InvalidRequest,
+    "bad_source": InvalidRequest,
+    "entry_required": InvalidRequest,
+    "entry_not_found": InvalidRequest,
+    "compile_timeout": InvalidRequest,
+    "file_mismatch": InvalidRequest,
+    "bad_name": InvalidRequest,
+    "not_a_program": InvalidRequest,
+    "dll_import": InvalidRequest,
+    "not_text": InvalidRequest,
+    "malware": InvalidRequest,
 }

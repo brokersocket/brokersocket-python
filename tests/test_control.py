@@ -1,10 +1,8 @@
-"""The Trade copier, webhook and rules calls: what each sends, what it returns, how its refusals
-raise, and that a change is sent once however many retries the client allows."""
+"""The Trade copier, webhook, rules, journal and hosted EA calls: what each sends, what it returns,
+how its refusals raise, and that a change is sent once however many retries the client allows."""
 
 from __future__ import annotations
 
-import asyncio
-import inspect
 import json
 from collections.abc import Callable
 from pathlib import Path
@@ -21,6 +19,7 @@ from brokersocket import (
     Conflict,
     InvalidRequest,
     NotFound,
+    PaymentRequired,
     RateLimited,
     RuleBlocked,
     Unavailable,
@@ -28,21 +27,25 @@ from brokersocket import (
 from brokersocket._generated.operations import OPERATIONS
 from brokersocket.types import (
     ApplyRulePreset,
+    AttachHostedEa,
     CloneRules,
     CreateCopier,
     CreateRule,
     NewWebhook,
     PreviewRule,
     RuleDefinitionPositionParam,
+    UpdateJournalTrade,
 )
 
 from .fakes import (
     ACCOUNT,
     BASE_URL,
+    Call,
     CutShort,
     answer_lost,
     connect_failed,
     respond,
+    run,
     scripted,
 )
 
@@ -57,6 +60,11 @@ RA = "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
 RL = "rl_01kc3m9qf2v8s5t6x4b0c1d2e7"
 EV = "ev_01kc3m9qf2v8s5t6x4b0c1d2e7"
 PACK = "two_step_challenge"
+JT = "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"
+EA = "3f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f"
+CHART = "7d8e9f0a-1b2c-4d3e-9f4a-5b6c7d8e9f0a"
+UPLOAD = "0195f1e2-a3b4-7c8d-9e0f-1a2b3c4d5e6f"
+SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 NEW_COPIER: CreateCopier = {
     "name": "Prop 100k to 200k",
@@ -101,11 +109,36 @@ CLONE_RULES: CloneRules = {
     "accounts": [RA],
     "monitor_only": True,
 }
+REVIEW: UpdateJournalTrade = {"grade": "A", "playbook": None, "notes": {"takeaway": "Waited."}}
+PROGRAM = {"name": "Grid.ex5", "size": 4096, "sha256": SHA256}
+ATTACH_EA: AttachHostedEa = {
+    "upload": UPLOAD,
+    "file": {"name": "Grid.ex5", "size": 4096, "sha256": SHA256},
+    "charts": [{"symbol": "EURUSD", "timeframe": "H1", "allow_trading": False}],
+}
+JOURNAL_FILTERS = {
+    "account": RA,
+    "currency": "USD",
+    "symbol": "EURUSD",
+    "side": "long",
+    "outcome": "win",
+    "playbook": "none",
+    "tag": "tg_1",
+    "source": "copier:unnamed",
+    "review": "unreviewed",
+    "from_": "2026-12-01",
+    "to": "2026-12-24",
+    "tz": "Europe/London",
+    "q": "late entry",
+}
+JOURNAL_QUERY = (
+    f"account={RA}&currency=USD&symbol=EURUSD&side=long&outcome=win&playbook=none&tag=tg_1"
+    "&source=copier%3Aunnamed&review=unreviewed&from=2026-12-01&to=2026-12-24"
+    "&tz=Europe%2FLondon&q=late+entry"
+)
 
-Call = Callable[[Any], Any]
-
-# Each copier, webhook and rules operation: the call, the path and query it must send, and the
-# exact body (None: no body at all). A new operation in the document fails
+# Each copier, webhook, rules, journal and hosted EA operation: the call, the path and query it
+# must send, and the exact body (None: no body at all). A new operation in the document fails
 # test_every_control_operation_is_covered until it's added here.
 CONTROL_CALLS: dict[str, tuple[Call, str, Any]] = {
     "list_copiers": (lambda c: c.copiers.list(), "/v1/copiers", None),
@@ -270,6 +303,132 @@ CONTROL_CALLS: dict[str, tuple[Call, str, Any]] = {
         f"/v1/rules/executions/{EV}",
         None,
     ),
+    "list_journal_trades": (
+        lambda c: c.journal.trades(**JOURNAL_FILTERS, page=2, per_page=50),
+        f"/v1/journal/trades?{JOURNAL_QUERY}&page=2&per_page=50",
+        None,
+    ),
+    "journal_trade": (lambda c: c.journal.trade(JT), f"/v1/journal/trades/{JT}", None),
+    "update_journal_trade": (
+        lambda c: c.journal.update_trade(JT, REVIEW),
+        f"/v1/journal/trades/{JT}",
+        REVIEW,
+    ),
+    "journal_stats": (
+        lambda c: c.journal.stats(**JOURNAL_FILTERS),
+        f"/v1/journal/stats?{JOURNAL_QUERY}",
+        None,
+    ),
+    "list_journal_playbooks": (lambda c: c.journal.playbooks(), "/v1/journal/playbooks", None),
+    "list_journal_tags": (lambda c: c.journal.tags(), "/v1/journal/tags", None),
+    "journal_day": (
+        lambda c: c.journal.day("2026-12-24", account=RA, tz="UTC"),
+        f"/v1/journal/days/2026-12-24?account={RA}&tz=UTC",
+        None,
+    ),
+    "update_journal_day": (
+        lambda c: c.journal.update_day("2026-12-24", {"debrief": "Quiet."}, account=RA, tz="UTC"),
+        f"/v1/journal/days/2026-12-24?account={RA}&tz=UTC",
+        {"debrief": "Quiet."},
+    ),
+    "list_hosted_eas": (lambda c: c.hosted_eas.list(), "/v1/ea/accounts", None),
+    "get_hosted_ea": (lambda c: c.hosted_eas.get(RA), f"/v1/ea/accounts/{RA}", None),
+    "get_hosted_ea_logs": (
+        lambda c: c.hosted_eas.logs(
+            RA,
+            "experts",
+            since_ms=1790000000000,
+            current_run=True,
+            chart=CHART,
+            problems_only=False,
+            limit=300,
+        ),
+        f"/v1/ea/accounts/{RA}/logs/experts?since_ms=1790000000000&current_run=true"
+        f"&chart={CHART}&problems_only=false&limit=300",
+        None,
+    ),
+    "create_ea_compile_url": (
+        lambda c: c.hosted_eas.create_compile_url({"platform": "mt5", "entry_file": None}),
+        "/v1/ea/compile-url",
+        {"platform": "mt5", "entry_file": None},
+    ),
+    "create_ea_upload_url": (
+        lambda c: c.hosted_eas.create_upload_url(RA, {"files": [{**PROGRAM, "kind": "expert"}]}),
+        f"/v1/ea/accounts/{RA}/uploads",
+        {"files": [{**PROGRAM, "kind": "expert"}]},
+    ),
+    "attach_hosted_ea": (
+        lambda c: c.hosted_eas.attach(RA, ATTACH_EA),
+        f"/v1/ea/accounts/{RA}/files",
+        ATTACH_EA,
+    ),
+    "replace_hosted_ea": (
+        lambda c: c.hosted_eas.replace(RA, EA, {"upload": UPLOAD, "file": PROGRAM, "urls": []}),
+        f"/v1/ea/accounts/{RA}/files/{EA}/replace",
+        {"upload": UPLOAD, "file": PROGRAM, "urls": []},
+    ),
+    "rollback_hosted_ea": (
+        lambda c: c.hosted_eas.rollback(RA, EA, {}),
+        f"/v1/ea/accounts/{RA}/files/{EA}/rollback",
+        {},
+    ),
+    "update_hosted_ea_urls": (
+        lambda c: c.hosted_eas.update_urls(RA, EA, {"urls": ["https://example.com"]}),
+        f"/v1/ea/accounts/{RA}/files/{EA}/urls",
+        {"urls": ["https://example.com"]},
+    ),
+    "delete_hosted_ea": (
+        lambda c: c.hosted_eas.delete(RA, EA),
+        f"/v1/ea/accounts/{RA}/files/{EA}",
+        None,
+    ),
+    "attach_hosted_ea_chart": (
+        lambda c: c.hosted_eas.attach_chart(RA, EA, {"symbol": "XAUUSD", "timeframe": "M15"}),
+        f"/v1/ea/accounts/{RA}/files/{EA}/charts",
+        {"symbol": "XAUUSD", "timeframe": "M15"},
+    ),
+    "update_hosted_ea_chart": (
+        lambda c: c.hosted_eas.update_chart(RA, CHART, {"preset": None, "paused": True}),
+        f"/v1/ea/accounts/{RA}/charts/{CHART}",
+        {"preset": None, "paused": True},
+    ),
+    "delete_hosted_ea_chart": (
+        lambda c: c.hosted_eas.delete_chart(RA, CHART),
+        f"/v1/ea/accounts/{RA}/charts/{CHART}",
+        None,
+    ),
+    "update_hosted_ea_auto_trading": (
+        lambda c: c.hosted_eas.update_auto_trading(RA, {"enabled": False}),
+        f"/v1/ea/accounts/{RA}/autotrading",
+        {"enabled": False},
+    ),
+    "control_hosted_ea": (
+        lambda c: c.hosted_eas.control(RA, {"action": "restart"}),
+        f"/v1/ea/accounts/{RA}/actions",
+        {"action": "restart"},
+    ),
+    "list_hosted_ea_data_files": (
+        lambda c: c.hosted_eas.data_files(RA),
+        f"/v1/ea/accounts/{RA}/data-files",
+        None,
+    ),
+    "commit_hosted_ea_data_file": (
+        lambda c: c.hosted_eas.commit_data_file(
+            RA, {"upload": UPLOAD, "file": {**PROGRAM, "path": "state/levels.csv"}}
+        ),
+        f"/v1/ea/accounts/{RA}/data-files",
+        {"upload": UPLOAD, "file": {**PROGRAM, "path": "state/levels.csv"}},
+    ),
+    "read_hosted_ea_data_file": (
+        lambda c: c.hosted_eas.read_data_file(RA, "state/my levels&1.csv"),
+        f"/v1/ea/accounts/{RA}/data-files/content?path=state%2Fmy+levels%261.csv",
+        None,
+    ),
+    "delete_hosted_ea_data_file": (
+        lambda c: c.hosted_eas.delete_data_file(RA, "state/levels.csv"),
+        f"/v1/ea/accounts/{RA}/data-files/content?path=state%2Flevels.csv",
+        None,
+    ),
 }
 
 CONTROL_OPERATIONS = {op.id: op for op in OPERATIONS if not op.template.startswith("/v1/accounts")}
@@ -285,21 +444,11 @@ READS = sorted(
 )
 
 
-def run(call: Call, clients: Any, flavour: str, **options: Any) -> Any:
-    if flavour == "sync":
-        with clients.sync(**options) as client:
-            return call(client)
-
-    async def go() -> Any:
-        async with clients.asyncio(**options) as client:
-            outcome = call(client)
-            return await outcome if inspect.isawaitable(outcome) else outcome
-
-    return asyncio.run(go())
-
-
 def documented_answers(operation: str) -> list[tuple[int, Any]]:
     """The operation's documented successful answers, as the API sends them."""
+    if operation == "read_hosted_ea_data_file":
+        # The one answer that isn't JSON: a file's bytes.
+        return [(200, b"symbol,price\nEURUSD,1.10\n")]
     examples = json.loads((FIXTURES / f"{operation}.json").read_text())
     return [
         (int(status), body)
@@ -312,6 +461,12 @@ def documented_answers(operation: str) -> list[tuple[int, Any]]:
 def documented_answer(operation: str) -> Any:
     """The operation's first documented successful answer, as the API sends it."""
     return documented_answers(operation)[0][1]
+
+
+def reply(status: int, answer: Any) -> httpx.Response:
+    if isinstance(answer, bytes):
+        return httpx.Response(status, content=answer)
+    return respond(status, answer)
 
 
 def answer_cases() -> list[Any]:
@@ -332,7 +487,7 @@ def test_each_call_sends_its_operation_and_returns_the_answer(
     operation: str, status: int, answer: Any, flavour: str
 ) -> None:
     call, path, body = CONTROL_CALLS[operation]
-    clients = scripted(respond(status, answer))
+    clients = scripted(reply(status, answer))
 
     outcome = run(call, clients, flavour)
 
@@ -390,6 +545,8 @@ REFUSALS = [
     (409, "not_retrying", Conflict, Conflict),
     (409, "not_replayable", Conflict, Conflict),
     (403, "forbidden", APIError, APIError),
+    (402, "payment_required", PaymentRequired, PaymentRequired),
+    (503, "compiler_unavailable", Unavailable, Unavailable),
 ]
 
 
@@ -404,6 +561,8 @@ def test_refusals_raise_their_exception(
         (lambda c: c.copiers.update(CP, {"name": "x"}), on_change),
         (lambda c: c.rules.get(RL), on_read),
         (lambda c: c.rules.update(RL, {"name": "x"}), on_change),
+        (lambda c: c.hosted_eas.read_data_file(RA, "levels.csv"), on_read),
+        (lambda c: c.hosted_eas.attach(RA, ATTACH_EA), on_change),
     ):
         clients = scripted(respond(status, body))
 
@@ -475,11 +634,14 @@ def test_a_change_is_sent_once_whatever_max_retries_says(
     assert clients.clock.sleeps == []
 
 
-def test_a_change_is_sent_once_async() -> None:
+@pytest.mark.parametrize(
+    "operation", ["replay_webhook_delivery", "update_journal_day", "control_hosted_ea"]
+)
+def test_a_change_is_sent_once_async(operation: str) -> None:
     clients = scripted(answer_lost())
 
     with pytest.raises(APITimeoutError):
-        run(lambda c: c.webhooks.replay_delivery(WH, DL), clients, "async", max_retries=5)
+        run(CONTROL_CALLS[operation][0], clients, "async", max_retries=5)
 
     assert len(clients.transport.requests) == 1
 
@@ -499,7 +661,7 @@ def test_a_change_is_sent_once_async() -> None:
 def test_a_read_is_tried_again(operation: str, first: Callable[[], Any], flavour: str) -> None:
     call = CONTROL_CALLS[operation][0]
     answer = documented_answer(operation)
-    clients = scripted(first(), respond(200, answer))
+    clients = scripted(first(), reply(200, answer))
 
     assert run(call, clients, flavour) == answer
     first_request, second_request = clients.transport.requests
@@ -564,6 +726,16 @@ def test_a_rate_limited_change_carries_retry_after_and_is_not_repeated() -> None
         lambda c: c.rules.list(max_retries=-1),
         lambda c: c.rules.status(account=RA, timeout=0),
         lambda c: c.rules.lift_lock(RL, {"confirm": True}, timeout=0),
+        lambda c: c.journal.trade(".."),
+        lambda c: c.journal.update_day("", {}),
+        lambda c: c.journal.trades(page=True),
+        lambda c: c.hosted_eas.get(""),
+        lambda c: c.hosted_eas.delete(RA, ".."),
+        lambda c: c.hosted_eas.delete_chart("..", CHART),
+        lambda c: c.hosted_eas.logs(RA, ""),
+        lambda c: c.hosted_eas.logs(RA, "experts", current_run="yes"),
+        lambda c: c.hosted_eas.read_data_file(RA, ""),
+        lambda c: c.hosted_eas.delete_data_file(RA, None),
     ],
 )
 def test_bad_arguments_are_refused_before_sending(call: Call) -> None:
@@ -578,13 +750,18 @@ def test_bad_arguments_are_refused_before_sending(call: Call) -> None:
 @pytest.mark.parametrize(
     ("options", "call", "seconds"),
     [
-        # The gateway waits up to 90 s for the copier and rules services: their calls outlast it.
+        # The gateway waits up to 90 s for the copier, rules and hosted EA services: their calls
+        # outlast it.
         ({}, lambda c: c.copiers.engage_kill_switch(CP), 95.0),
         ({}, lambda c: c.copiers.status(CP), 95.0),
         ({}, lambda c: c.rules.list(), 95.0),
         ({}, lambda c: c.rules.preview(RULE_PREVIEW), 95.0),
         ({}, lambda c: c.rules.lift_lock(RL, {"confirm": True}), 95.0),
+        ({}, lambda c: c.hosted_eas.list(), 95.0),
+        ({}, lambda c: c.hosted_eas.control(RA, {"action": "restart"}), 95.0),
         ({}, lambda c: c.webhooks.list(), 40.0),
+        ({}, lambda c: c.journal.trades(), 40.0),
+        ({}, lambda c: c.journal.update_trade(JT, REVIEW), 40.0),
         ({"timeout": 10}, lambda c: c.copiers.engage_kill_switch(CP), 10.0),
         ({"timeout": 10}, lambda c: c.copiers.status(CP, timeout=3), 3.0),
         ({"timeout": 10}, lambda c: c.rules.status(account=RA), 10.0),
@@ -593,7 +770,7 @@ def test_bad_arguments_are_refused_before_sending(call: Call) -> None:
     ],
 )
 @pytest.mark.parametrize("flavour", ["sync", "async"])
-def test_a_copier_or_rules_call_waits_95_seconds_unless_told_otherwise(
+def test_each_group_has_its_default_timeout_unless_told_otherwise(
     options: dict[str, Any], call: Call, seconds: float, flavour: str
 ) -> None:
     clients = scripted(respond(200, {}))

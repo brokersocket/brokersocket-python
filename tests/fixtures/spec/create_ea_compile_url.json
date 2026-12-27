@@ -1,0 +1,75 @@
+{
+  "200": {
+    "mt5": {
+      "compile_url": "https://compile.brokersocket.com/v1/compile",
+      "grant": "eyJhdWQiOiJjb21waWxlIn0.kZ3vR8pQ1xT5wY7bN2mC4dF6gH9jL0sA",
+      "platform": "mt5",
+      "entry_file": null,
+      "expires_at": "2026-12-26T14:05:00Z"
+    },
+    "entry_file": {
+      "compile_url": "https://compile.brokersocket.com/v1/compile",
+      "grant": "eyJhdWQiOiJjb21waWxlIn0.kZ3vR8pQ1xT5wY7bN2mC4dF6gH9jL0sA",
+      "platform": "mt4",
+      "entry_file": "Experts/TrendBot.mq4",
+      "expires_at": "2026-12-26T14:05:00Z"
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "entry_file must end in .mq5.",
+      "errors": {
+        "entry_file": [
+          "entry_file must end in .mq5."
+        ]
+      }
+    },
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests; retry after the seconds in Retry-After."
+    }
+  },
+  "503": {
+    "compiler_unavailable": {
+      "error": "compiler_unavailable",
+      "message": "Source files can't be compiled right now. Try again later."
+    },
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

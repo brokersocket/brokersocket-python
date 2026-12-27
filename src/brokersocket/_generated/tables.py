@@ -132,3 +132,21 @@ RULE_ERRORS: Final[tuple[str, ...]] = (
     "forbidden",
     "host_unavailable",
 )
+
+# The codes a journal call refuses with (`JournalRefusal`).
+JOURNAL_ERRORS: Final[tuple[str, ...]] = (
+    "not_found",
+    "invalid",
+)
+
+# The codes a hosted EA call refuses with (`HostedEaRefusal`).
+HOSTED_EA_ERRORS: Final[tuple[str, ...]] = (
+    "invalid",
+    "compiler_unavailable",
+    "payment_required",
+    "not_found",
+    "conflict",
+    "payload_too_large",
+    "rate_limited",
+    "host_unavailable",
+)

@@ -30,6 +30,8 @@ from brokersocket._generated.operations import OPERATIONS
 from brokersocket._generated.tables import (
     COPIER_ERRORS,
     ERROR_STATUS,
+    HOSTED_EA_ERRORS,
+    JOURNAL_ERRORS,
     REQUEST_STATES,
     RULE_ERRORS,
     WEBHOOK_ERRORS,
@@ -48,7 +50,8 @@ REQUEST = "req_5f0c2a9e41d7b3a8c6e2f190"
 
 # Each account operation in the document: the SDK call that makes it, and the path it must send
 # under the account. A new one fails test_every_account_operation_has_a_method until it's added.
-# The Trade copier, webhook and rules operations are covered with their clients' tests.
+# The Trade copier, webhook, rules, journal and hosted EA operations are covered with their
+# clients' tests.
 Call = Callable[[Any], Any]
 CALLS: dict[str, tuple[Call, str]] = {
     "account": (lambda a: a.get(), ""),
@@ -269,9 +272,18 @@ MAYBE_SENT_BY = {
 }
 
 
+REFUSAL_CODES = {
+    *COPIER_ERRORS,
+    *WEBHOOK_ERRORS,
+    *RULE_ERRORS,
+    *JOURNAL_ERRORS,
+    *HOSTED_EA_ERRORS,
+}
+
+
 def documented_codes() -> set[str]:
     """Every error code the document names: its table, its refusal enums and its examples."""
-    codes = set(ERROR_STATUS) | set(COPIER_ERRORS) | set(WEBHOOK_ERRORS) | set(RULE_ERRORS)
+    codes = set(ERROR_STATUS) | REFUSAL_CODES
     for fixture in FIXTURES.glob("*.json"):
         for named in json.loads(fixture.read_text()).values():
             codes.update(body["error"] for body in named.values() if "error" in body)
@@ -281,7 +293,7 @@ def documented_codes() -> set[str]:
 def test_every_error_code_has_an_exception_and_a_policy() -> None:
     codes = set(ERROR_STATUS)
     documented = documented_codes()
-    assert codes | set(COPIER_ERRORS) | set(WEBHOOK_ERRORS) | set(RULE_ERRORS) <= set(ERROR_CLASSES)
+    assert codes | REFUSAL_CODES <= set(ERROR_CLASSES)
     assert set(ERROR_CLASSES) <= documented, "errors.ERROR_CLASSES has a code no longer used"
     assert codes == set(TRADE_POLICY), "_core.TRADE_POLICY"
     assert codes <= set(SAFE_POLICY) <= documented, "_core.SAFE_POLICY"

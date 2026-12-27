@@ -197,6 +197,23 @@ def test_answers_are_open_and_requests_closed_in_the_snapshot() -> None:
         assert list(open_enums(schemas[name])) == [], name
 
 
+# The types of the hosted EA helpers, which the document doesn't have.
+HELPER_TYPES = {
+    "EaSourceAnalysis",
+    "EaCompileFailed",
+    "EaCompileResult",
+    "EaCompiled",
+    "EaDiagnostic",
+    "EaFileToUpload",
+    "EaSourceInput",
+    "EaSourceInputOption",
+    "EaPreflightWarning",
+    "EaFileScan",
+    "EaSourceFile",
+    "EaUploaded",
+}
+
+
 def test_every_schema_is_public_under_its_own_name() -> None:
     schemas = set(generate.prepare(SNAPSHOT)["components"]["schemas"])
     tree = ast.parse((ROOT / "src" / "brokersocket" / "_generated" / "types.py").read_text())
@@ -211,7 +228,7 @@ def test_every_schema_is_public_under_its_own_name() -> None:
     public = {name for name in vars(brokersocket.types) if not name.startswith("_")}
 
     assert generated == schemas, "the type generator named a type the document doesn't"
-    assert public == generated
+    assert public == generated | HELPER_TYPES
     assert "TradeRequest" not in public, "the SDK's TradeRequest is the recorded request"
 
 

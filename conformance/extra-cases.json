@@ -13,7 +13,15 @@
     "preview_rule": {"method": "POST", "path": "/v1/rules/preview", "keyed": false, "body": {"account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f", "template": "breakeven", "definition": {"version": 1, "scope": {"type": "position", "symbols": ["EURUSD"], "side": "all", "magics": [4201], "comment": null, "exclude_copier_trades": true, "exclude_hosted_ea_trades": false, "positions": "new"}, "stages": [{"when": {"type": "profit", "unit": "money", "value": 500}, "then": [{"type": "breakeven", "offset": {"unit": "pips", "value": 1}}, {"type": "trail", "distance": {"unit": "pips", "value": 15}, "step_pips": 5, "cooldown_s": 5}]}], "max_spread_pips": 3}}},
     "list_rules": {"method": "GET", "path": "/v1/rules", "keyed": false},
     "lift_rule_lock": {"method": "POST", "path": "/v1/rules/rl_01kc3m9qf2v8s5t6x4b0c1d2e7/lift", "keyed": false, "body": {"confirm": true}},
-    "delete_rule": {"method": "DELETE", "path": "/v1/rules/rl_01kc3m9qf2v8s5t6x4b0c1d2e7", "keyed": false}
+    "delete_rule": {"method": "DELETE", "path": "/v1/rules/rl_01kc3m9qf2v8s5t6x4b0c1d2e7", "keyed": false},
+    "list_journal_trades": {"method": "GET", "path": "/v1/journal/trades?outcome=win&per_page=50", "keyed": false},
+    "update_journal_trade": {"method": "PATCH", "path": "/v1/journal/trades/jt_01kc3m9qp1a2b3c4d5e6f7a8b9", "keyed": false, "body": {"grade": "A", "no_mistakes": true}},
+    "list_hosted_eas": {"method": "GET", "path": "/v1/ea/accounts", "keyed": false},
+    "create_ea_compile_url": {"method": "POST", "path": "/v1/ea/compile-url", "keyed": false, "body": {"platform": "mt5"}},
+    "attach_hosted_ea": {"method": "POST", "path": "/v1/ea/accounts/acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f/files", "keyed": false, "body": {"upload": "0195f1e2-a3b4-7c8d-9e0f-1a2b3c4d5e6f", "file": {"name": "Grid.ex5", "size": 4096, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "charts": [{"symbol": "EURUSD", "timeframe": "H1", "inputs": {"Lots": "0.10"}, "allow_trading": false}]}},
+    "control_hosted_ea": {"method": "POST", "path": "/v1/ea/accounts/acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f/actions", "keyed": false, "body": {"action": "restart"}},
+    "delete_hosted_ea": {"method": "DELETE", "path": "/v1/ea/accounts/acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f/files/3f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f", "keyed": false},
+    "read_hosted_ea_data_file": {"method": "GET", "path": "/v1/ea/accounts/acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f/data-files/content?path=levels.csv", "keyed": false}
   },
   "bodies": {
     "request_completed_mt4": {
@@ -530,6 +538,217 @@
         {"respond": {"status": 409, "body": {"error": "conflict", "message": "..."}}}
       ],
       "expect": {"raise": {"error": "Conflict", "code": "conflict", "status": 409}, "attempts": 1}
+    },
+    {
+      "id": "j-list-trades-ok",
+      "title": "listing journal trades returns the body as it is",
+      "call": "list_journal_trades",
+      "attempts": [
+        {"respond": {"status": 200, "body": {"trades": []}}}
+      ],
+      "expect": {"return": {"json": {"trades": []}}, "attempts": 1}
+    },
+    {
+      "id": "j-list-trades-unavailable-then-ok",
+      "title": "503 control_unavailable on listing journal trades is retried",
+      "call": "list_journal_trades",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "control_unavailable", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"trades": []}}}
+      ],
+      "expect": {"return": {"json": {"trades": []}}, "attempts": 2}
+    },
+    {
+      "id": "j-list-trades-invalid",
+      "title": "422 invalid on listing journal trades raises InvalidRequest, not retried",
+      "call": "list_journal_trades",
+      "attempts": [
+        {"respond": {"status": 422, "body": {"error": "invalid", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "InvalidRequest", "code": "invalid", "status": 422}, "attempts": 1}
+    },
+    {
+      "id": "j-list-trades-not-found",
+      "title": "404 not_found on listing journal trades raises NotFound, not retried",
+      "call": "list_journal_trades",
+      "attempts": [
+        {"respond": {"status": 404, "body": {"error": "not_found", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "NotFound", "code": "not_found", "status": 404}, "attempts": 1}
+    },
+    {
+      "id": "j-update-trade-ok",
+      "title": "updating a journal trade returns the trade",
+      "call": "update_journal_trade",
+      "attempts": [
+        {"respond": {"status": 200, "body": {"trade": {"id": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"}}}}
+      ],
+      "expect": {"return": {"json": {"trade": {"id": "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"}}}, "attempts": 1}
+    },
+    {
+      "id": "j-update-trade-unavailable",
+      "title": "503 control_unavailable on a journal trade change raises Unavailable, not retried",
+      "call": "update_journal_trade",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "control_unavailable", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Unavailable", "code": "control_unavailable", "status": 503}, "attempts": 1}
+    },
+    {
+      "id": "j-update-trade-lost",
+      "title": "a lost answer on a journal trade change raises APIConnectionError: a change is never sent again",
+      "call": "update_journal_trade",
+      "attempts": [
+        {"fail": "after_write"}
+      ],
+      "expect": {"raise": {"error": "APIConnectionError"}, "attempts": 1}
+    },
+    {
+      "id": "h-list-eas-rate-limited-then-ok",
+      "title": "429 rate_limited with Retry-After on listing hosted EAs waits, then reads again",
+      "call": "list_hosted_eas",
+      "attempts": [
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}},
+        {"respond": {"status": 200, "body": {"accounts": [], "eligible": []}}}
+      ],
+      "expect": {"return": {"json": {"accounts": [], "eligible": []}}, "sleeps": [{"min": 1.0, "max": 1.0}], "attempts": 2}
+    },
+    {
+      "id": "h-attach-ok",
+      "title": "attaching a hosted EA returns the change",
+      "call": "attach_hosted_ea",
+      "attempts": [
+        {"respond": {"status": 200, "body": {"ok": true, "file_id": "3f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f", "launch_started_ms": 1790000000000}}}
+      ],
+      "expect": {"return": {"json": {"ok": true, "file_id": "3f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f", "launch_started_ms": 1790000000000}}, "attempts": 1}
+    },
+    {
+      "id": "h-attach-payment-required",
+      "title": "402 payment_required on attaching a hosted EA raises PaymentRequired, not retried",
+      "call": "attach_hosted_ea",
+      "attempts": [
+        {"respond": {"status": 402, "body": {"error": "payment_required", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "PaymentRequired", "code": "payment_required", "status": 402}, "attempts": 1}
+    },
+    {
+      "id": "h-attach-conflict",
+      "title": "409 conflict on attaching a hosted EA raises Conflict, not retried",
+      "call": "attach_hosted_ea",
+      "attempts": [
+        {"respond": {"status": 409, "body": {"error": "conflict", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Conflict", "code": "conflict", "status": 409}, "attempts": 1}
+    },
+    {
+      "id": "h-attach-invalid",
+      "title": "422 invalid with errors on attaching a hosted EA raises InvalidRequest, not retried",
+      "call": "attach_hosted_ea",
+      "attempts": [
+        {"respond": {"status": 422, "body": {"error": "invalid", "message": "...", "errors": {"file": ["is required"]}}}}
+      ],
+      "expect": {"raise": {"error": "InvalidRequest", "code": "invalid", "status": 422}, "attempts": 1}
+    },
+    {
+      "id": "h-control-unavailable",
+      "title": "503 host_unavailable on controlling a hosted EA raises Unavailable: the outcome is unknown, not retried",
+      "call": "control_hosted_ea",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "host_unavailable", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Unavailable", "code": "host_unavailable", "status": 503}, "attempts": 1}
+    },
+    {
+      "id": "h-control-rate-limited",
+      "title": "429 rate_limited with Retry-After on controlling a hosted EA raises RateLimited, not retried",
+      "call": "control_hosted_ea",
+      "attempts": [
+        {"respond": {"status": 429, "headers": {"Retry-After": "1"}, "body": {"error": "rate_limited", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "RateLimited", "code": "rate_limited", "status": 429, "retry_after": 1}, "attempts": 1}
+    },
+    {
+      "id": "h-delete-lost",
+      "title": "a lost answer on deleting a hosted EA raises APIConnectionError: a change is never sent again",
+      "call": "delete_hosted_ea",
+      "attempts": [
+        {"fail": "after_write"}
+      ],
+      "expect": {"raise": {"error": "APIConnectionError"}, "attempts": 1}
+    },
+    {
+      "id": "h-compile-url-unavailable",
+      "title": "503 compiler_unavailable on creating a compile URL raises Unavailable, not retried",
+      "call": "create_ea_compile_url",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "compiler_unavailable", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "Unavailable", "code": "compiler_unavailable", "status": 503}, "attempts": 1}
+    },
+    {
+      "id": "h-data-file-bytes",
+      "title": "reading a data file returns its non-UTF-8 bytes exactly",
+      "call": "read_hosted_ea_data_file",
+      "attempts": [
+        {"respond": {"status": 200, "base64": "//4AQQo="}}
+      ],
+      "expect": {"return": {"bytes": "//4AQQo="}, "attempts": 1}
+    },
+    {
+      "id": "h-data-file-json-bytes",
+      "title": "a data file whose bytes are valid JSON text is returned as bytes, not parsed",
+      "call": "read_hosted_ea_data_file",
+      "attempts": [
+        {"respond": {"status": 200, "base64": "eyJsZXZlbHMiOlsxXX0="}}
+      ],
+      "expect": {"return": {"bytes": "eyJsZXZlbHMiOlsxXX0="}, "attempts": 1}
+    },
+    {
+      "id": "h-data-file-empty",
+      "title": "a data file with an empty body is a valid empty file",
+      "call": "read_hosted_ea_data_file",
+      "attempts": [
+        {"respond": {"status": 200, "base64": ""}}
+      ],
+      "expect": {"return": {"bytes": ""}, "attempts": 1}
+    },
+    {
+      "id": "h-data-file-not-found",
+      "title": "404 not_found JSON on reading a data file raises NotFound, not retried",
+      "call": "read_hosted_ea_data_file",
+      "attempts": [
+        {"respond": {"status": 404, "body": {"error": "not_found", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "NotFound", "code": "not_found", "status": 404}, "attempts": 1}
+    },
+    {
+      "id": "h-data-file-too-large",
+      "title": "413 payload_too_large on reading a data file raises InvalidRequest, not retried",
+      "call": "read_hosted_ea_data_file",
+      "attempts": [
+        {"respond": {"status": 413, "body": {"error": "payload_too_large", "message": "..."}}}
+      ],
+      "expect": {"raise": {"error": "InvalidRequest", "code": "payload_too_large", "status": 413}, "attempts": 1}
+    },
+    {
+      "id": "h-data-file-unavailable-then-ok",
+      "title": "503 host_unavailable on reading a data file is retried, then returns the bytes",
+      "call": "read_hosted_ea_data_file",
+      "attempts": [
+        {"respond": {"status": 503, "body": {"error": "host_unavailable", "message": "..."}}},
+        {"respond": {"status": 200, "base64": "//4AQQo="}}
+      ],
+      "expect": {"return": {"bytes": "//4AQQo="}, "attempts": 2}
+    },
+    {
+      "id": "h-data-file-cut-short-then-ok",
+      "title": "a 200 whose body is cut short on reading a data file is retried, then returns the bytes",
+      "call": "read_hosted_ea_data_file",
+      "attempts": [
+        {"respond": {"status": 200, "body_error": true}},
+        {"respond": {"status": 200, "base64": "//4AQQo="}}
+      ],
+      "expect": {"return": {"bytes": "//4AQQo="}, "attempts": 2}
     }
   ]
 }

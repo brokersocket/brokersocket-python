@@ -1,0 +1,79 @@
+{
+  "200": {
+    "changed": {
+      "ok": true,
+      "launch_started_ms": 1790000000000
+    }
+  },
+  "400": {
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body could not be read."
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "402": {
+    "payment_required": {
+      "error": "payment_required",
+      "message": "EA hosting for this account is stopped until its payment is made. Update the card on the billing page."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "This account doesn't host EAs."
+    }
+  },
+  "409": {
+    "conflict": {
+      "error": "conflict",
+      "message": "Another change to these EAs is in progress. Try again in a moment."
+    }
+  },
+  "413": {
+    "payload_too_large": {
+      "error": "payload_too_large",
+      "message": "The request body must not be larger than 65536 bytes."
+    }
+  },
+  "422": {
+    "invalid": {
+      "error": "invalid",
+      "message": "Invalid request: missing field `urls`.",
+      "errors": {}
+    },
+    "invalid_request": {
+      "error": "invalid_request",
+      "message": "The request body is not valid JSON."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests. Wait a moment and try again."
+    }
+  },
+  "503": {
+    "host_unavailable": {
+      "error": "host_unavailable",
+      "message": "EA hosting isn't available for this account's location right now. Try again later."
+    },
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

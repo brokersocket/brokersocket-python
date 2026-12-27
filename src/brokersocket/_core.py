@@ -13,8 +13,9 @@ The rules, in short (the README has them for users):
   with a recorded request or with OutcomeUnknown carrying the key. Never with an error that says
   nothing was sent.
 - No new attempt starts after the retry deadline, counted from the start of the first attempt.
-- A copier, webhook or rules change is sent once: it carries no key, so a repeat can't be
-  recognised.
+- A copier, webhook, rules, journal or hosted EA change is sent once: it carries no key, so a
+  repeat can't be recognised.
+- The compile, upload and download services get their own grant or nothing, never the API key.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from urllib.parse import quote
 
 from .errors import (
     ERROR_CLASSES,
+    SERVICE_ERROR_CLASSES,
     AccountUnavailable,
     APIConnectionError,
     APIError,
@@ -64,9 +66,18 @@ class Kind(Enum):
     LOOKUP = "lookup"
     # The trade calls: keyed, and their failures follow the trade rules.
     TRADE = "trade"
-    # A copier, webhook or rules change: no key reaches the service, so it is sent once and
-    # never repeated, whatever max_retries says. Its answer is JSON returned as it is.
+    # A copier, webhook, rules, journal or hosted EA change: no key reaches the service, so it is
+    # sent once and never repeated, whatever max_retries says. Its answer is JSON returned as it is.
     CHANGE = "change"
+
+
+@dataclass(frozen=True)
+class Service:
+    """Where a request to the compile or upload service goes, and the grant it carries, if any.
+    Both are secrets, so neither is in the repr."""
+
+    url: str = field(repr=False)
+    grant: str | None = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -83,6 +94,12 @@ class Spec:
     # An order or close left without type_filling: the terminal reads the symbol to pick the mode
     # before anything is recorded, so a terminal_error or terminal_timeout means nothing was sent.
     reads_symbol_first: bool = False
+    # The answer is a file: a 2xx's bytes are returned as they came, never parsed.
+    returns_bytes: bool = False
+    content_type: str = "application/json"
+    # Set when the request goes to one of the API's services, not to the API: `path` is then
+    # empty, and the API key isn't sent.
+    service: Service | None = None
 
 
 # What one attempt came to. The client builds one of these and sends it into drive().
@@ -197,19 +214,32 @@ def control_read(
     *,
     method: str = "GET",
     body: Mapping[str, Any] | None = None,
+    returns_bytes: bool = False,
 ) -> Spec:
-    """A copier, webhook or rules read: safe to repeat. `path` is the whole path. Preview is a
-    POST that stores nothing, so it takes its body through here too."""
-    return Spec(operation, method, path, Kind.SAFE, query=query, body=control_body(body))
+    """A copier, webhook, rules, journal or hosted EA read: safe to repeat. `path` is the whole
+    path. Preview is a POST that stores nothing, so it takes its body through here too."""
+    return Spec(
+        operation,
+        method,
+        path,
+        Kind.SAFE,
+        query=query,
+        body=control_body(body),
+        returns_bytes=returns_bytes,
+    )
 
 
 def control_change(
-    operation: str, method: str, path: str, body: Mapping[str, Any] | None = None
+    operation: str,
+    method: str,
+    path: str,
+    body: Mapping[str, Any] | None = None,
+    query: tuple[tuple[str, str], ...] = (),
 ) -> Spec:
-    """A copier, webhook or rules change. The body is sent exactly as given: a field set to
-    None is sent as null, which some fields need (null `accounts` opens a webhook to every
-    account)."""
-    return Spec(operation, method, path, Kind.CHANGE, body=control_body(body))
+    """A copier, webhook, rules, journal or hosted EA change. The body is sent exactly as given:
+    a field set to None is sent as null, which some fields need (null `accounts` opens a webhook
+    to every account)."""
+    return Spec(operation, method, path, Kind.CHANGE, query=query, body=control_body(body))
 
 
 def control_body(body: Mapping[str, Any] | None) -> bytes | None:
@@ -477,7 +507,8 @@ def read_attempt(spec: Spec, attempt: Attempt) -> Verdict:
         return Verdict(error=error, maybe_sent=attempt.maybe_sent, original=attempt.error)
     if isinstance(attempt, NoAnswer):
         kind = APITimeoutError if attempt.timed_out else APIConnectionError
-        error = kind(f"No answer from the API: {describe(attempt.error)}")
+        whom = "the API" if spec.service is None else "the service"
+        error = kind(f"No answer from {whom}: {describe(attempt.error)}")
         error.__cause__ = attempt.error
         return Verdict(error=error, retry="yes", maybe_sent=attempt.written)
     if isinstance(attempt, BodyLost):
@@ -497,6 +528,8 @@ def read_attempt(spec: Spec, attempt: Attempt) -> Verdict:
 
 def read_answer(spec: Spec, answer: Answer) -> Verdict:
     status, raw = answer.status, answer.content
+    if spec.returns_bytes and 200 <= status < 300:
+        return Verdict(value=raw)
     parsed, body = parse_json(raw)
 
     if 200 <= status < 300 and spec.returns_json and parsed:
@@ -582,6 +615,8 @@ def refusal(
     message = body.get("message")
     text = message if isinstance(message, str) else code
     kind = ERROR_CLASSES.get(code, APIError)
+    if spec.service is not None:
+        kind = SERVICE_ERROR_CLASSES.get(code, kind)
     if spec.kind is Kind.TRADE and code in _MAYBE_SENT_CODES:
         kind = APIError
     if kind is RateLimited:

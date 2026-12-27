@@ -7,10 +7,11 @@ Exit 2 means there was nothing to compare: a file is missing or isn't JSON, or a
 the API document (no operations, an operation without an id, no error table). The daily job fails
 on that instead of reporting it as a change.
 
-The report covers every operation (account, Trade copier, webhook and rules calls alike), the
-schemas, and what a general OpenAPI diff doesn't understand: the `x-brokersocket` extension's
-error codes and retcodes. The published document is minified and writes whole numbers without a
-decimal point, so comparing bytes would report changes that aren't there.
+The report covers every operation (account, Trade copier, webhook, rules, journal and hosted EA
+calls alike), the schemas, and what a general OpenAPI diff doesn't understand: the
+`x-brokersocket` extension's error codes and retcodes. The published document is minified and
+writes whole numbers without a decimal point, so comparing bytes would report changes that aren't
+there.
 """
 
 from __future__ import annotations

@@ -7,6 +7,7 @@ nothing waits and nothing leaves the process. See conformance/README.md.
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import random
 import uuid
@@ -62,6 +63,12 @@ def reply_for(attempt: Json) -> httpx.Response | Exception:
         return httpx.Response(status, headers=headers, stream=CutShort())
     if "text" in answer:
         return httpx.Response(status, headers=headers, content=answer["text"].encode())
+    if "base64" in answer:
+        return httpx.Response(
+            status,
+            headers={"Content-Type": "application/octet-stream", **headers},
+            content=base64.b64decode(answer["base64"]),
+        )
     content = json.dumps(resolve(answer["body"])).encode()
     return httpx.Response(
         status, headers={"Content-Type": "application/json", **headers}, content=content
@@ -76,6 +83,9 @@ FOLLOWER_ID = "cf_01kc3m9qf3a1b2c3d4e5f6g7h8"
 WEBHOOK_ID = "wh_01j7k3m9qf2v8s5t6x4b0c1d2e"
 DELIVERY_ID = "wdl_01j7k3m9qf2v8s5t6x4b0c1d2e"
 RULE_ID = "rl_01kc3m9qf2v8s5t6x4b0c1d2e7"
+JOURNAL_TRADE_ID = "jt_01kc3m9qp1a2b3c4d5e6f7a8b9"
+EA_ACCOUNT = "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f"
+EA_FILE_ID = "3f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f"
 
 
 def sync_call(client: Brokersocket, case: Json) -> Any:
@@ -127,6 +137,22 @@ def sync_call(client: Brokersocket, case: Json) -> Any:
         return client.rules.lift_lock(RULE_ID, body)
     if call == "delete_rule":
         return client.rules.delete(RULE_ID)
+    if call == "list_journal_trades":
+        return client.journal.trades(outcome="win", per_page=50)
+    if call == "update_journal_trade":
+        return client.journal.update_trade(JOURNAL_TRADE_ID, body)
+    if call == "list_hosted_eas":
+        return client.hosted_eas.list()
+    if call == "create_ea_compile_url":
+        return client.hosted_eas.create_compile_url(body)
+    if call == "attach_hosted_ea":
+        return client.hosted_eas.attach(EA_ACCOUNT, body)
+    if call == "control_hosted_ea":
+        return client.hosted_eas.control(EA_ACCOUNT, body)
+    if call == "delete_hosted_ea":
+        return client.hosted_eas.delete(EA_ACCOUNT, EA_FILE_ID)
+    if call == "read_hosted_ea_data_file":
+        return client.hosted_eas.read_data_file(EA_ACCOUNT, "levels.csv")
     raise NotImplementedError(call)
 
 
@@ -179,6 +205,22 @@ async def async_call(client: AsyncBrokersocket, case: Json) -> Any:
         return await client.rules.lift_lock(RULE_ID, body)
     if call == "delete_rule":
         return await client.rules.delete(RULE_ID)
+    if call == "list_journal_trades":
+        return await client.journal.trades(outcome="win", per_page=50)
+    if call == "update_journal_trade":
+        return await client.journal.update_trade(JOURNAL_TRADE_ID, body)
+    if call == "list_hosted_eas":
+        return await client.hosted_eas.list()
+    if call == "create_ea_compile_url":
+        return await client.hosted_eas.create_compile_url(body)
+    if call == "attach_hosted_ea":
+        return await client.hosted_eas.attach(EA_ACCOUNT, body)
+    if call == "control_hosted_ea":
+        return await client.hosted_eas.control(EA_ACCOUNT, body)
+    if call == "delete_hosted_ea":
+        return await client.hosted_eas.delete(EA_ACCOUNT, EA_FILE_ID)
+    if call == "read_hosted_ea_data_file":
+        return await client.hosted_eas.read_data_file(EA_ACCOUNT, "levels.csv")
     raise NotImplementedError(call)
 
 
@@ -301,6 +343,8 @@ def check_return(case: Json, expected: Json, outcome: Any, transport: Transport)
             assert getattr(outcome, name) == value, name
         keyed = SUITE["calls"][case["call"]]["keyed"]
         assert outcome.idempotency_key == (sent_key(transport) if keyed else None)
+    elif "bytes" in expected:
+        assert outcome == base64.b64decode(expected["bytes"])
     elif "json" in expected:
         assert outcome == resolve(expected["json"])
     else:

@@ -1,5 +1,5 @@
 """Python client for the Brokersocket API: hosted MetaTrader 4 and 5 (MT4/MT5) and cTrader
-accounts, the Trade copier, webhooks and rules.
+accounts, the Trade copier, webhooks, rules, the Journal and Hosted EAs.
 
     from brokersocket import Brokersocket
 
@@ -31,6 +31,7 @@ from .errors import (
     NoPrice,
     NotFound,
     OutcomeUnknown,
+    PaymentRequired,
     RangeTooLarge,
     RateLimited,
     RuleBlocked,
@@ -60,6 +61,7 @@ __all__ = [
     "NoPrice",
     "NotFound",
     "OutcomeUnknown",
+    "PaymentRequired",
     "RangeTooLarge",
     "RateLimited",
     "RuleBlocked",

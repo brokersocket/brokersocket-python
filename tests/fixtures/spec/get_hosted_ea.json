@@ -1,0 +1,101 @@
+{
+  "200": {
+    "enabled": {
+      "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+      "login": 5019284,
+      "server": "Broker-Live",
+      "platform": "mt5",
+      "status": "enabled",
+      "ea_trial": null,
+      "payment_due": null,
+      "resumable": false,
+      "startup": null,
+      "launch_started_ms": 1790000000000,
+      "auto_trading": true,
+      "uptime_seconds": 3600,
+      "reconnecting": false,
+      "runner_unavailable": false,
+      "files": [
+        {
+          "id": "3f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          "name": "Grid.ex5",
+          "sha256": "a3f1c2d4e5b60718293a4b5c6d7e8f90112233445566778899aabbccddeeff00",
+          "charts": [
+            {
+              "id": "7a8b9c0d-1e2f-4a3b-8c9d-0e1f2a3b4c5d",
+              "symbol": "EURUSD",
+              "timeframe": "H1",
+              "preset": null,
+              "inputs": {
+                "Lots": "0.10"
+              },
+              "paused": false,
+              "allow_trading": false,
+              "input_count": 1,
+              "report": {
+                "state": "running",
+                "failure": null,
+                "last_event": null
+              }
+            }
+          ],
+          "urls": [
+            "https://api.example.com"
+          ],
+          "size": 4096,
+          "deployed_at": "2026-09-21T14:13:20Z",
+          "history": [
+            {
+              "name": "Grid.ex5",
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "size": 4096,
+              "deployed_at": "2026-09-21T11:26:40Z",
+              "replaced_at": "2026-09-21T14:13:20Z"
+            }
+          ]
+        }
+      ],
+      "indicators": [
+        {
+          "name": "Bands.ex5",
+          "sha256": "c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b",
+          "experts": [
+            "3f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f"
+          ]
+        }
+      ]
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "404": {
+    "not_found": {
+      "error": "not_found",
+      "message": "This account doesn't host EAs."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests. Wait a moment and try again."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

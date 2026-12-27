@@ -330,6 +330,8 @@ def render_tables(document: Json) -> str:
     copier_errors = schemas["CopierRefusal"]["properties"]["error"]["enum"]
     rule_errors = schemas["RuleRefusal"]["properties"]["error"]["enum"]
     webhook_errors = schemas["WebhookRefusal"]["properties"]["error"]["enum"]
+    journal_errors = schemas["JournalRefusal"]["properties"]["error"]["enum"]
+    hosted_ea_errors = schemas["HostedEaRefusal"]["properties"]["error"]["enum"]
     lines = [
         HEADER,
         '"""The document\'s `x-brokersocket` extension, its request states and refusals."""',
@@ -364,6 +366,16 @@ def render_tables(document: Json) -> str:
         "# The codes a rules call refuses with (`RuleRefusal`).",
         "RULE_ERRORS: Final[tuple[str, ...]] = (",
         *[f"    {json.dumps(code)}," for code in rule_errors],
+        ")",
+        "",
+        "# The codes a journal call refuses with (`JournalRefusal`).",
+        "JOURNAL_ERRORS: Final[tuple[str, ...]] = (",
+        *[f"    {json.dumps(code)}," for code in journal_errors],
+        ")",
+        "",
+        "# The codes a hosted EA call refuses with (`HostedEaRefusal`).",
+        "HOSTED_EA_ERRORS: Final[tuple[str, ...]] = (",
+        *[f"    {json.dumps(code)}," for code in hosted_ea_errors],
         ")",
         "",
     ]

@@ -22,7 +22,8 @@ DEFAULT_TIMEOUT = 40.0
 DEFAULT_MAX_RETRIES = 2
 DEFAULT_RETRY_DEADLINE = 60.0
 KEY_ENV = "BROKERSOCKET_API_KEY"
-_KEY_CHARACTERS = re.compile(r"[\x21-\x7e]+")
+# What a key or grant may hold.
+HEADER_CHARACTERS = re.compile(r"[\x21-\x7e]+")
 
 USER_AGENT = (
     f"brokersocket-python/{__version__} "
@@ -75,7 +76,7 @@ def options(
         raise BrokersocketError(
             f"No API key: pass api_key=, or set the {KEY_ENV} environment variable."
         )
-    if not _KEY_CHARACTERS.fullmatch(key):
+    if not HEADER_CHARACTERS.fullmatch(key):
         # Not echoed: an HTTP library refusing the header would put it in its error message.
         raise BrokersocketError("The API key has a space or a character a header can't carry.")
     return Options(
@@ -190,28 +191,48 @@ def build_request(
     client: httpx.Client | httpx.AsyncClient, spec: Spec, opts: Options, timeout: float
 ) -> tuple[httpx.Request, RequestBody]:
     """The same request for every attempt of a call: method, URL, body and key don't change."""
-    headers = {
-        "Authorization": f"Bearer {opts.api_key}",
-        "User-Agent": USER_AGENT,
-        "Accept": "application/json",
-    }
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+    if spec.service is None:
+        headers["Authorization"] = f"Bearer {opts.api_key}"
+    elif spec.service.grant is not None:
+        headers["Authorization"] = f"Bearer {spec.service.grant}"
+    if spec.returns_bytes:
+        # A file comes as it is: a compressed copy that was cut short could decode without an error.
+        headers |= {"Accept": "*/*", "Accept-Encoding": "identity"}
     if spec.body is not None:
-        headers["Content-Type"] = "application/json"
+        headers["Content-Type"] = spec.content_type
     if spec.idempotency_key is not None:
         headers["Idempotency-Key"] = spec.idempotency_key
     body = RequestBody(spec.body or b"")
     trace = body.atrace if isinstance(client, httpx.AsyncClient) else body.trace
-    request = client.build_request(
-        spec.method,
-        opts.base_url + spec.path,
-        params=list(spec.query) or None,
-        content=spec.body,
-        headers=headers,
-        timeout=httpx.Timeout(timeout),
-        extensions={"trace": trace},
-    )
+    if spec.service is None:
+        request = client.build_request(
+            spec.method,
+            opts.base_url + spec.path,
+            params=list(spec.query) or None,
+            content=spec.body,
+            headers=headers,
+            timeout=httpx.Timeout(timeout),
+            extensions={"trace": trace},
+        )
+    else:
+        # Not client.build_request(), which would add the client's own headers, parameters and
+        # cookies: another service must not get them.
+        request = httpx.Request(
+            spec.method,
+            spec.service.url,
+            content=spec.body,
+            headers=headers,
+            extensions={"timeout": httpx.Timeout(timeout).as_dict(), "trace": trace},
+        )
     request.stream = body
     return request, body
+
+
+def request_auth(spec: Spec) -> Any:
+    """The `auth` to send a request with: the client's own, or for a service none at all (the base
+    httpx.Auth does nothing, where None would still take a user and password from the URL)."""
+    return httpx.USE_CLIENT_DEFAULT if spec.service is None else httpx.Auth()
 
 
 def no_answer(error: httpx.TransportError, body: RequestBody) -> NoAnswer:

@@ -1,0 +1,44 @@
+{
+  "200": {
+    "accounts": {
+      "accounts": [],
+      "eligible": [
+        {
+          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f10",
+          "login": 5019285,
+          "server": "Broker-Live",
+          "platform": "mt4",
+          "region": "london",
+          "trial": false,
+          "can_attach_now": false
+        }
+      ]
+    }
+  },
+  "401": {
+    "missing_api_key": {
+      "error": "missing_api_key",
+      "message": "Send your API key as Authorization: Bearer <key>."
+    },
+    "invalid_api_key": {
+      "error": "invalid_api_key",
+      "message": "The API key is not valid."
+    }
+  },
+  "429": {
+    "rate_limited": {
+      "error": "rate_limited",
+      "message": "Too many requests. Wait a moment and try again."
+    }
+  },
+  "503": {
+    "not_ready": {
+      "error": "not_ready",
+      "message": "The gateway has not loaded its routing table yet."
+    },
+    "control_unavailable": {
+      "error": "control_unavailable",
+      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+    }
+  }
+}

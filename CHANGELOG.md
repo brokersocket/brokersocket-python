@@ -3,6 +3,54 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.8.0 (27 Dec 2026)
+
+Built from the API document snapshot, fingerprint `13c636ce307e`, which adds the Trade journal and
+Hosted EAs. Every 0.7.0 call works as before.
+
+### Added
+
+- `client.journal`, on `Brokersocket` and `AsyncBrokersocket`, covering all 8 operations under
+  `/v1/journal`: `trades`, `trade`, `update_trade`, `stats`, `playbooks`, `tags`, `day` and
+  `update_day`. Reads retry like account reads; `update_trade` and `update_day` are sent once and
+  never repeated. Calls use the normal 40 s default attempt timeout.
+- `client.hosted_eas`, on `Brokersocket` and `AsyncBrokersocket`, covering all 19 operations under
+  `/v1/ea`: `list`, `get`, `logs`, `create_compile_url`, `create_upload_url`, `attach`, `replace`,
+  `rollback`, `update_urls`, `delete`, `attach_chart`, `update_chart`, `delete_chart`,
+  `update_auto_trading`, `control`, `data_files`, `commit_data_file`, `read_data_file` and
+  `delete_data_file`. `read_data_file` returns raw `bytes`. Calls have the copier and rules calls'
+  95 s default attempt timeout.
+- Three helpers on `client.hosted_eas` (sync and async): `upload_files` (hashes files, requests
+  upload grants and uploads each file in order), `compile` (compiles MQL5 or MQL4 source with a
+  `platform` or a reusable `grant` from `create_compile_url`, returning an `EaCompileResult`
+  whether `status` is `"compiled"` or `"failed"`), and `download_compiled` (downloads the compiled
+  program's raw `bytes` with no credential). Your API key is never sent to the compile, upload or
+  download services; each service gets only its own grant, `download_compiled` sends none, and
+  redirects are never followed.
+- `PaymentRequired` for `402 payment_required`, raised on a Hosted EA change for an account whose
+  Hosted EAs are not paid for. Nothing was changed. Distinct from `BillingHold` (423).
+- Error mappings for the compile and upload services: `AuthenticationError` (`invalid_grant`,
+  `expired_grant`), `RateLimited` (`busy` on 429 or 503, with `retry_after`), `Unavailable`
+  (`compiler_unavailable`, `scanner_unavailable`), `NotFound` (`not_found` for an expired download
+  link), and `InvalidRequest` (`bad_request`, `too_large`, `bad_source`, `entry_required`,
+  `entry_not_found`, `compile_timeout`, `file_mismatch`, `bad_name`, `not_a_program`,
+  `dll_import`, `not_text`, `malware`). `entry_required` and `entry_not_found` carry `entries` on
+  `error.body`.
+- Types for the Journal and Hosted EA schemas in `brokersocket.types`, plus the hand-written helper
+  types: `EaFileToUpload`, `EaUploaded`, `EaFileScan`, `EaSourceFile`, `EaSourceAnalysis`,
+  `EaSourceInput`, `EaSourceInputOption`, `EaDiagnostic`, `EaPreflightWarning`, `EaCompiled`,
+  `EaCompileFailed` and `EaCompileResult`.
+
+### Changed
+
+- Retry policy: Journal and Hosted EA reads, and `download_compiled`, retry like account reads;
+  Journal and Hosted EA changes, grant requests, compiles and uploads are sent once and never
+  retried.
+
+### Spec
+
+- 92 operations, up from 65: 8 under `/v1/journal` and 19 under `/v1/ea`.
+
 ## 0.7.0 (23 Dec 2026)
 
 Built from the API document snapshot, fingerprint `8a182118e9b1`, which adds Rules and removes the

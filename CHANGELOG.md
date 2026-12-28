@@ -3,11 +3,12 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
-## 0.9.0 (unreleased)
+## 0.9.0 (28 Dec 2026)
 
+Built from the API document snapshot, fingerprint `13c636ce307e` (unchanged from 0.8.0). Adds the
 Partner API clients (`BrokersocketPartners` and `AsyncBrokersocketPartners`) for connecting and
 managing MT5 and MT4 accounts, looking up broker servers, reading capacity and managing partner
-webhooks.
+webhooks. Every 0.8.0 call works as before.
 
 ### Added
 
@@ -17,7 +18,7 @@ webhooks.
   `delete`), `brokers` (`servers`, `check_server` for `"mt5"` and `"mt4"`), `capacity()`, and
   `webhooks` (`list`, `create`, `get`, `update`, `delete`, `rotate`, `pause`, `resume`, `test`,
   `deliveries`, `delivery`, `replay`).
-- partner retry rules and error mappings to the existing exceptions. Reads and `check_server` retry
+- Partner retry rules and error mappings to the existing exceptions. Reads and `check_server` retry
   like other reads; `accounts.create` retries with the same `Idempotency-Key` (a generated UUID when
   omitted) and raises `OutcomeUnknown` if an attempt may have reached the server. Every other change
   is sent once, and `login_throttled`, `replay_limit` and `environment_full` are never retried.

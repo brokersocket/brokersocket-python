@@ -27,10 +27,10 @@ fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 - Partner types in `brokersocket.types`: `PartnerAccount`, `PartnerAccountStatus`,
   `PartnerAccountStatusReason`, `PartnerAccountCreate`, `PartnerAccountUpdate`,
   `PartnerCredentials`, `PartnerServer`, `PartnerServerList`, `PartnerServerCheck`,
-  `PartnerCapacity`, `PartnerEnvironmentUse`, `PartnerWebhook`, `PartnerWebhookWithSecret`,
+  `PartnerCapacity`, `PartnerCapacityEnvironment`, `PartnerWebhook`, `PartnerWebhookWithSecret`,
   `PartnerWebhookCreate`, `PartnerWebhookUpdate`, `PartnerDelivery`, `PartnerDeliveryPage`,
-  `PartnerDeliveryDetail`, `PartnerAttempt`, `PartnerEventType`, `PartnerEventAccount` and
-  `PartnerEvent`, among others.
+  `PartnerDeliveryDetail`, `PartnerDeliveryAttempt`, `PartnerEventType`, `PartnerEventAccount`
+  and `PartnerEvent`, among others.
 - Partner error codes mapped to the existing exceptions: `Conflict` for `account_exists`,
   `account_busy`, `endpoint_limit` and the other account and webhook conflicts; `InvalidRequest`
   for `unknown_field`, `unsupported_platform`, `server_not_found` and the other request refusals;

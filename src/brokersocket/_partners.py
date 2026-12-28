@@ -70,13 +70,17 @@ def deliveries_query(
     )
 
 
-_PRINTABLE = re.compile(r"[\x20-\x7e]{1,255}")
+_PRINTABLE = re.compile(r"[\x21-\x7e](?:[\x20-\x7e]{0,253}[\x21-\x7e])?")
 
 
 def check_account_key(key: str) -> str:
-    """A partner account create's Idempotency-Key: 1 to 255 printable ASCII characters."""
+    """A partner account create's Idempotency-Key: 1 to 255 printable ASCII characters, with no
+    space at either end (HTTP would strip one, so the key sent would not be the key kept)."""
     if not isinstance(key, str) or not _PRINTABLE.fullmatch(key):  # pyright: ignore[reportUnnecessaryIsInstance]
-        raise ValueError("An idempotency key is 1 to 255 printable ASCII characters.")
+        raise ValueError(
+            "An idempotency key is 1 to 255 printable ASCII characters, "
+            "with no space at either end."
+        )
     return key
 
 

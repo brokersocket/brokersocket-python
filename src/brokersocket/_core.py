@@ -422,11 +422,14 @@ TRADE_POLICY: dict[str, Policy] = {
     "not_executed": _STOP,
 }
 
-# On a Partner API account create: these two mean nothing was kept, so the same key tries again,
-# and these three are never tried again.
-PARTNER_TRADE_POLICY: dict[str, Policy] = {
+# On the Partner API's reads and keyed account create. `outcome_unknown` is a change refusal and
+# never reaches a retry decision, since changes are sent once.
+PARTNER_POLICY: dict[str, Policy] = {
+    # Nothing was kept: repeating is safe, and with a key it sends the same request.
     "environment_unavailable": Policy("yes"),
     "server_check_unavailable": Policy("yes"),
+    # Refusals that won't change by retrying: a refused login, this hour's replay/test cap, or a
+    # full account environment that needs capacity added first.
     "login_throttled": _STOP,
     "replay_limit": _STOP,
     "environment_full": _STOP,
@@ -478,15 +481,6 @@ SAFE_POLICY: dict[str, Policy] = {
     "not_executed": _STOP,
 }
 
-# On Partner API reads and changes: these are safe to repeat, and these three never are.
-PARTNER_SAFE_POLICY: dict[str, Policy] = {
-    "environment_unavailable": Policy("yes"),
-    "server_check_unavailable": Policy("yes"),
-    "login_throttled": _STOP,
-    "replay_limit": _STOP,
-    "environment_full": _STOP,
-}
-
 # The two codes that mean a trade may have reached the host; on a trade call their error is a
 # plain APIError (the cause of OutcomeUnknown), not Unavailable, which means "safe to repeat".
 _MAYBE_SENT_CODES = frozenset({"engine_unavailable", "engine_timeout"})
@@ -504,13 +498,13 @@ def _policy(spec: Spec, code: str, status: int) -> Policy:
             # With type_filling named nothing is read first, so nothing says this timeout
             # recorded nothing: it may have been sent.
             return Policy("yes", maybe_sent=True)
-        known = PARTNER_TRADE_POLICY.get(code) if spec.partner else None
+        known = PARTNER_POLICY.get(code) if spec.partner else None
         if known is None:
             known = TRADE_POLICY.get(code)
         if known is not None:
             return known
         return Policy("yes", maybe_sent=True) if status >= 500 else _STOP
-    known = PARTNER_SAFE_POLICY.get(code) if spec.partner else None
+    known = PARTNER_POLICY.get(code) if spec.partner else None
     if known is None:
         known = SAFE_POLICY.get(code)
     if known is not None:

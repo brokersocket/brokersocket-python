@@ -77,8 +77,8 @@ class PartnerAccountCreate(TypedDict):
     platform: PartnerPlatform
     external_user_id: str
     credentials: PartnerCredentials
-    external_account_id: NotRequired[str]
-    label: NotRequired[str]
+    external_account_id: NotRequired[str | None]
+    label: NotRequired[str | None]
 
 
 class PartnerAccountUpdate(TypedDict, total=False):
@@ -132,7 +132,7 @@ class PartnerServerCheck(TypedDict):
 PartnerEnvironmentStatus: TypeAlias = Literal["requested", "provisioning", "active"] | str
 
 
-class PartnerEnvironmentUse(TypedDict):
+class PartnerCapacityEnvironment(TypedDict):
     region: str
     status: PartnerEnvironmentStatus
     accounts: int
@@ -144,7 +144,7 @@ class PartnerCapacity(TypedDict):
     committed_slots: int
     slots_used: int
     slots_available: int
-    environments: list[PartnerEnvironmentUse]
+    environments: list[PartnerCapacityEnvironment]
 
 
 # The Partner API's webhook events, in the catalogue's order.
@@ -218,9 +218,9 @@ class PartnerWebhookCreate(TypedDict):
 class PartnerWebhookUpdate(TypedDict, total=False):
     """The body of `webhooks.update()` (PATCH). A field left out keeps its value."""
 
-    name: str | None
-    url: str | None
-    events: list[PartnerEventPatternParam] | None
+    name: str
+    url: str
+    events: list[PartnerEventPatternParam]
 
 
 class PartnerWebhookDeleted(TypedDict):
@@ -257,7 +257,7 @@ class PartnerDeliveryPage(TypedDict):
     next_cursor: str | None
 
 
-class PartnerAttempt(TypedDict):
+class PartnerDeliveryAttempt(TypedDict):
     """One attempt to deliver an event to an endpoint."""
 
     number: int
@@ -272,7 +272,7 @@ class PartnerDeliveryDetail(PartnerDelivery):
     """One delivery with the JSON body sent and every attempt's answer, newest first."""
 
     payload: dict[str, Any]
-    attempts: list[PartnerAttempt]
+    attempts: list[PartnerDeliveryAttempt]
 
 
 class PartnerEventAccount(TypedDict):

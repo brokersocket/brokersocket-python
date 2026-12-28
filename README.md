@@ -867,7 +867,7 @@ account = partners.accounts.create(
         },
     }
 )
-print("connected:", account["account_id"], account["status"])
+print("connecting:", account["account_id"], account["status"])
 for item in partners.accounts.list(external_user_id="usr_9481a")["accounts"]:
     print(item["account_id"], item["platform"], item["status"])
 ```

@@ -439,6 +439,9 @@ def test_path_segments_that_are_empty_or_dots_are_refused() -> None:
     "call",
     [
         lambda c: c.accounts.create(NEW_ACCOUNT, idempotency_key=""),
+        lambda c: c.accounts.create(NEW_ACCOUNT, idempotency_key=" key"),
+        lambda c: c.accounts.create(NEW_ACCOUNT, idempotency_key="key "),
+        lambda c: c.accounts.create(NEW_ACCOUNT, idempotency_key=" key "),
         lambda c: c.accounts.create(NEW_ACCOUNT, idempotency_key="a" * 256),
         lambda c: c.accounts.create(NEW_ACCOUNT, idempotency_key="key\n"),
         lambda c: c.accounts.create(NEW_ACCOUNT, idempotency_key="key\t"),
@@ -472,6 +475,16 @@ def test_printable_account_create_keys_up_to_255_are_accepted(key: str) -> None:
 
     (request,) = clients.transport.requests
     assert request.headers["Idempotency-Key"] == key
+
+
+@pytest.mark.parametrize("key", [" key", "key ", " key "])
+def test_account_create_key_with_a_space_at_either_end_is_refused(key: str) -> None:
+    clients = scripted()
+
+    with pytest.raises(ValueError, match="no space at either end"):
+        clients.partners().accounts.create(NEW_ACCOUNT, idempotency_key=key)
+
+    assert clients.transport.requests == []
 
 
 def test_accounts_create_makes_a_key_when_none_is_given() -> None:
@@ -817,7 +830,7 @@ def test_patch_sends_null_for_a_field_being_cleared_and_leaves_out_others() -> N
     )
     client.accounts.update(ACCOUNT_ID, {"label": "Calls"})
     client.accounts.update(ACCOUNT_ID, {})
-    client.webhooks.update(WEBHOOK_ID, {"name": None})
+    client.webhooks.update(WEBHOOK_ID, {"name": "Calls"})
 
     first, second, third, fourth, fifth = clients.transport.requests
     assert json.loads(first.content) == {"label": None}
@@ -828,7 +841,7 @@ def test_patch_sends_null_for_a_field_being_cleared_and_leaves_out_others() -> N
     assert "label" not in json.loads(second.content)
     assert json.loads(third.content) == {"label": "Calls"}
     assert json.loads(fourth.content) == {}
-    assert json.loads(fifth.content) == {"name": None}
+    assert json.loads(fifth.content) == {"name": "Calls"}
     for request in (first, second, third, fourth, fifth):
         assert request.headers["Content-Type"] == "application/json"
 

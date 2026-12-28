@@ -835,6 +835,42 @@ A `failed` compile is an answer (`status == "failed"`), not an error. Refusals r
 See the [Hosted EAs guide](https://docs.brokersocket.com/hosted-eas) for billing, limits, charts,
 WebRequest URLs and data files.
 
+## Partner API
+
+`BrokersocketPartners` and `AsyncBrokersocketPartners` call the Partner API at
+`https://partners.brokersocket.com` with a partner provisioning key (`bsp_...`), read from `api_key`
+or `BROKERSOCKET_PARTNER_KEY` (never `BROKERSOCKET_API_KEY`). Use `accounts` to connect and
+manage MT5 and MT4 accounts, `brokers` (`servers`, `check_server`) to look up broker servers,
+`webhooks` to manage partner endpoints and deliveries, and `capacity()` to read slot use.
+
+```python
+from brokersocket import BrokersocketPartners
+
+partners = BrokersocketPartners()  # reads BROKERSOCKET_PARTNER_KEY
+account = partners.accounts.create(
+    {
+        "platform": "mt5",
+        "external_user_id": "usr_9481a",
+        "external_account_id": "acct_4421",
+        "label": "Primary Live",
+        "credentials": {
+            "type": "mt_password",
+            "server": "Broker-Live",
+            "login": "510293",
+            "password": "the password your user gave you",
+        },
+    }
+)
+print("connecting:", account["account_id"], account["status"])
+for item in partners.accounts.list(external_user_id="usr_9481a")["accounts"]:
+    print(item["account_id"], item["platform"], item["status"])
+```
+
+Reads and `brokers.check_server` retry like other reads. `accounts.create` retries with the same
+`Idempotency-Key` (a generated UUID when omitted) and raises `OutcomeUnknown` if an attempt may have
+reached the server; every other change is sent once and never retried. See the
+[Partner API docs](https://docs.brokersocket.com/partners) for endpoints and webhook events.
+
 ## Price streaming
 
 `acct.prices.stream(symbols)` pushes an account's bid and ask for up to 50 symbols as the broker

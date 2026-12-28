@@ -19,7 +19,7 @@ from websockets.asyncio.server import ServerConnection
 import brokersocket._http
 from brokersocket._generated.operations import OPERATIONS
 
-from .fakes import API_KEY
+from .fakes import API_KEY, PARTNER_KEY
 from .stream_server import (
     Opened,
     StreamServer,
@@ -127,6 +127,35 @@ def service_answer(request: httpx.Request) -> httpx.Response:
 
 FILLING_MODES = {"mt4": [], "ctrader": ["ioc"]}
 
+PARTNER_ACCOUNT = {
+    "account_id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+    "platform": "mt5",
+    "region": "london",
+    "server": "Broker-Live",
+    "login": "510293",
+    "external_user_id": "usr_9481a",
+    "external_account_id": "acct_4421",
+    "label": "Primary Live",
+    "status": "starting",
+    "status_reason": None,
+    "status_detail": None,
+    "read_only": None,
+    "trade_allowed": None,
+    "trade_disabled_reason": None,
+    "last_heartbeat_at": None,
+    "created_at": "2026-12-27T21:50:02.114Z",
+    "updated_at": "2026-12-27T21:50:02.114Z",
+}
+
+
+def partner_answer(request: httpx.Request) -> httpx.Response:
+    """The Partner API's answers for the README's partner example."""
+    if request.method == "POST" and request.url.path == "/v1/accounts":
+        return httpx.Response(202, json=PARTNER_ACCOUNT)
+    if request.method == "GET" and request.url.path == "/v1/accounts":
+        return httpx.Response(200, json={"accounts": [PARTNER_ACCOUNT], "next_cursor": None})
+    return httpx.Response(404, json={"error": "not_found", "message": "Not found."})
+
 
 def documented(operation_id: str) -> dict[str, Any]:
     return json.loads((FIXTURES / f"{operation_id}.json").read_text())
@@ -149,6 +178,12 @@ def fake_api(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeAPI:
     def handle(_: object, request: httpx.Request) -> httpx.Response:
         if request.url.host in ("compile.brokersocket.com", "uploads.brokersocket.com"):
             return service_answer(request)
+        if request.url.host == "partners.brokersocket.com":
+            assert request.headers["Authorization"] == f"Bearer {PARTNER_KEY}"
+            api.sent.append(request)
+            for _ in request.stream:  # type: ignore[union-attr]
+                pass
+            return partner_answer(request)
         assert request.url.host == "api.brokersocket.com"
         assert request.headers["Authorization"] == f"Bearer {API_KEY}"
         api.sent.append(request)
@@ -164,6 +199,7 @@ def fake_api(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeAPI:
     (tmp_path / "TrendBot.mq5").write_bytes(SOURCE)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("BROKERSOCKET_API_KEY", API_KEY)
+    monkeypatch.setenv("BROKERSOCKET_PARTNER_KEY", PARTNER_KEY)
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", handle_async)
     monkeypatch.setattr(time, "sleep", lambda seconds: None)

@@ -3,6 +3,27 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
+## 0.9.0 (unreleased)
+
+Partner API clients (`BrokersocketPartners` and `AsyncBrokersocketPartners`) for connecting and
+managing MT5 and MT4 accounts, looking up broker servers, reading capacity and managing partner
+webhooks.
+
+### Added
+
+- `BrokersocketPartners` and `AsyncBrokersocketPartners` for `https://partners.brokersocket.com`,
+  reading `api_key` or `BROKERSOCKET_PARTNER_KEY` (never `BROKERSOCKET_API_KEY`).
+- `accounts` (`create`, `list`, `get`, `update`, `update_credentials`, `start`, `stop`, `restart`,
+  `delete`), `brokers` (`servers`, `check_server` for `"mt5"` and `"mt4"`), `capacity()`, and
+  `webhooks` (`list`, `create`, `get`, `update`, `delete`, `rotate`, `pause`, `resume`, `test`,
+  `deliveries`, `delivery`, `replay`).
+- partner retry rules and error mappings to the existing exceptions. Reads and `check_server` retry
+  like other reads; `accounts.create` retries with the same `Idempotency-Key` (a generated UUID when
+  omitted) and raises `OutcomeUnknown` if an attempt may have reached the server. Every other change
+  is sent once, and `login_throttled`, `replay_limit` and `environment_full` are never retried.
+- `Partner...` types for accounts, broker servers, capacity, webhooks, deliveries and the typed
+  `PartnerEvent` envelope, in `brokersocket.types`.
+
 ## 0.8.0 (27 Dec 2026)
 
 Built from the API document snapshot, fingerprint `13c636ce307e`, which adds the Trade journal and

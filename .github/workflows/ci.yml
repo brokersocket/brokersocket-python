@@ -52,7 +52,7 @@ jobs:
           # Runs from this repo use Blacksmith. Pull requests from forks use GitHub's runner.
           - os: blacksmith-6vcpu-macos-26
             python: "3.14"
-            runner: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'blacksmith-6vcpu-macos-26' || 'blacksmith-6vcpu-macos-26' }}
+            runner: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'blacksmith-6vcpu-macos-26' || 'macos-latest' }}
           - os: blacksmith-4vcpu-windows-2025
             python: "3.14"
     steps:

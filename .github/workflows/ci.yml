@@ -16,7 +16,7 @@ concurrency:
 jobs:
   checks:
     name: Lint, types, generated code
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,14 +46,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604]
         python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
         include:
           # Runs from this repo use Blacksmith. Pull requests from forks use GitHub's runner.
-          - os: macos-latest
+          - os: blacksmith-6vcpu-macos-26
             python: "3.14"
-            runner: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'blacksmith-6vcpu-macos-26' || 'macos-latest' }}
-          - os: windows-latest
+            runner: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'blacksmith-6vcpu-macos-26' || 'blacksmith-6vcpu-macos-26' }}
+          - os: blacksmith-4vcpu-windows-2025
             python: "3.14"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,7 +67,7 @@ jobs:
 
   package:
     name: Build and install
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

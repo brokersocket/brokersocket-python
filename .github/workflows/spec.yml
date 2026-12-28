@@ -31,7 +31,7 @@ env:
 
 jobs:
   update:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     permissions:
       contents: write
       pull-requests: write
@@ -190,7 +190,7 @@ jobs:
 
   watch-other-sdk:
     name: Check the TypeScript SDK's daily job is on
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     permissions:
       contents: read
       issues: write

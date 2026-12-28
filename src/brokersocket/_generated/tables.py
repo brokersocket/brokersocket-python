@@ -26,6 +26,7 @@ ERROR_STATUS: Final[dict[str, int]] = {
     "not_executed": 409,
     "symbol_busy": 409,
     "range_too_large": 422,
+    "read_only": 403,
     "kill_switch_engaged": 423,
     "rule_blocked": 423,
     "billing_hold": 423,
@@ -137,6 +138,7 @@ RULE_ERRORS: Final[tuple[str, ...]] = (
 JOURNAL_ERRORS: Final[tuple[str, ...]] = (
     "not_found",
     "invalid",
+    "conflict",
 )
 
 # The codes a hosted EA call refuses with (`HostedEaRefusal`).

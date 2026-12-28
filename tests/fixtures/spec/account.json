@@ -8,6 +8,7 @@
       "platform": "mt5",
       "connected": true,
       "trade_allowed": true,
+      "read_only": false,
       "company": "FBS Markets Inc.",
       "currency": "USD",
       "leverage": 500,

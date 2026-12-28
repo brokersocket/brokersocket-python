@@ -306,6 +306,7 @@ from ._generated.types import (
     TickView as TickView,
     Timeframe as Timeframe,
     TradeConflict as TradeConflict,
+    TradeReadOnly as TradeReadOnly,
     TradeRejected as TradeRejected,
     TradeResult as TradeResult,
     TradeUnavailable as TradeUnavailable,

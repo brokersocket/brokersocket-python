@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Brokersocket API",
-    "description": "Hosted MetaTrader (MT5 and MT4) and cTrader accounts behind an API. An account's trading calls are under `/v1/accounts/{account}`, the Trade copier is under `/v1/copiers`, webhook endpoints are under `/v1/webhooks`, trading rules are under `/v1/rules`, the Trade journal is under `/v1/journal`, and EA source compiling is under `/v1/ea`. Every call takes your workspace's API key in `Authorization: Bearer <key>`. On the account calls, one trade call is one trade request to the account's terminal, sent once: fields are MT5's `MqlTradeRequest` with readable values, on MT4 and cTrader accounts too, and each field's `x-platform-note` says where MT4 or cTrader differs.",
+    "description": "Hosted MetaTrader (MT5 and MT4) and cTrader accounts behind an API. An account's trading calls are under `/v1/accounts/{account}`, the Trade copier is under `/v1/copiers`, webhook endpoints are under `/v1/webhooks`, trading rules are under `/v1/rules`, the Trade journal is under `/v1/journal`, and Hosted EAs and EA source compiling are under `/v1/ea`. Every call takes your workspace's API key in `Authorization: Bearer <key>`. On the account calls, one trade call is one trade request to the account's terminal, sent once: fields are MT5's `MqlTradeRequest` with readable values, on MT4 and cTrader accounts too, and each field's `x-platform-note` says where MT4 or cTrader differs.",
     "license": {
       "name": ""
     },
@@ -55,6 +55,7 @@
                       "platform": "mt5",
                       "connected": true,
                       "trade_allowed": true,
+                      "read_only": false,
                       "company": "FBS Markets Inc.",
                       "currency": "USD",
                       "leverage": 500,
@@ -583,6 +584,25 @@
                     "value": {
                       "error": "missing_api_key",
                       "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "- `read_only`: The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeReadOnly"
+                },
+                "examples": {
+                  "read_only": {
+                    "summary": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+                    "value": {
+                      "error": "read_only",
+                      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
                     }
                   }
                 }
@@ -1449,6 +1469,25 @@
               }
             }
           },
+          "403": {
+            "description": "- `read_only`: The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeReadOnly"
+                },
+                "examples": {
+                  "read_only": {
+                    "summary": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+                    "value": {
+                      "error": "read_only",
+                      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "- `no_such_account`: No such account, or one the key's workspace doesn't have: the two look the same.\n- `no_such_order`: The account has no pending order with that ticket (read fresh from the terminal).",
             "content": {
@@ -1933,6 +1972,25 @@
                     "value": {
                       "error": "missing_api_key",
                       "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "- `read_only`: The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeReadOnly"
+                },
+                "examples": {
+                  "read_only": {
+                    "summary": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+                    "value": {
+                      "error": "read_only",
+                      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
                     }
                   }
                 }
@@ -2735,6 +2793,25 @@
               }
             }
           },
+          "403": {
+            "description": "- `read_only`: The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "read_only": {
+                    "summary": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+                    "value": {
+                      "error": "read_only",
+                      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "- `no_such_account`: No such account, or one the key's workspace doesn't have: the two look the same.",
             "content": {
@@ -3105,6 +3182,25 @@
                     "value": {
                       "error": "missing_api_key",
                       "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "- `read_only`: The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeReadOnly"
+                },
+                "examples": {
+                  "read_only": {
+                    "summary": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+                    "value": {
+                      "error": "read_only",
+                      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
                     }
                   }
                 }
@@ -3627,6 +3723,25 @@
                     "value": {
                       "error": "missing_api_key",
                       "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "- `read_only`: The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeReadOnly"
+                },
+                "examples": {
+                  "read_only": {
+                    "summary": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+                    "value": {
+                      "error": "read_only",
+                      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
                     }
                   }
                 }
@@ -4185,6 +4300,25 @@
                     "value": {
                       "error": "missing_api_key",
                       "message": "Send your API key as Authorization: Bearer <key>."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "- `read_only`: The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeReadOnly"
+                },
+                "examples": {
+                  "read_only": {
+                    "summary": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+                    "value": {
+                      "error": "read_only",
+                      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
                     }
                   }
                 }
@@ -6924,6 +7058,25 @@
               }
             }
           },
+          "403": {
+            "description": "- `read_only`: The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                },
+                "examples": {
+                  "read_only": {
+                    "summary": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
+                    "value": {
+                      "error": "read_only",
+                      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "404": {
             "description": "- `no_such_account`: No such account, or one the key's workspace doesn't have: the two look the same.",
             "content": {
@@ -7434,7 +7587,7 @@
           "Trade copier"
         ],
         "summary": "Create a copier",
-        "description": "Makes a copier from a Master account to 1 to 20 Followers, all accounts of the key's workspace, and it starts at once. An account is the Master of at most one copier and a Follower in at most one, never both; a TradingView hook target can't be a Follower. The workspace's sandbox account can't be part of a copier, as Master or Follower: its prices are simulated. Broker demo accounts can be either. Each Follower's symbols are scanned as it is made: exact matches are confirmed, and the rest wait for you to confirm them with `PUT .../symbols`. Nothing copies on a symbol until its mapping is confirmed. The copier records the workspace's owner as its maker.",
+        "description": "Makes a copier from a Master account to 1 to 20 Followers, all accounts of the key's workspace, and it starts at once. An account is the Master of at most one copier and a Follower in at most one, never both; a TradingView hook target can't be a Follower. The workspace's sandbox account can't be part of a copier, as Master or Follower: its prices are simulated. Broker demo accounts can be either. Each Follower's symbols are scanned as it is made: exact matches are confirmed, and the rest wait for you to confirm them with `PUT .../symbols`. A new exact match is confirmed automatically when the Master first trades it. Nothing copies on a symbol until its mapping is confirmed. The copier records the workspace's owner as its maker.",
         "operationId": "create_copier",
         "parameters": [],
         "requestBody": {
@@ -10391,7 +10544,7 @@
           "Trade copier"
         ],
         "summary": "Get a Follower's symbols",
-        "description": "Reads both accounts' symbols from their hosts and answers each mapping as a scan would leave it, storing nothing: a fresh match shows unconfirmed. When a host doesn't answer, the mappings are the stored ones and its `..._specs_read` is `false`.",
+        "description": "Reads both accounts' symbols from their hosts and answers each mapping as a scan would leave it, storing nothing. An exact match of a symbol with no stored mapping shows confirmed, because it is confirmed automatically when the Master first trades it; any other fresh match shows unconfirmed and waits for you. When `master_specs_read` or `follower_specs_read` is `false`, the answer is incomplete: only stored mappings are returned, new symbols may be missing and `counts` is partial. Read one Follower at a time, and read again.",
         "operationId": "follower_symbols",
         "parameters": [
           {
@@ -11100,7 +11253,7 @@
           "Trade copier"
         ],
         "summary": "Rescan a Follower's symbols",
-        "description": "Scans both accounts' symbols again and stores what changed: new Master symbols get a match, exact matches are confirmed, and the mappings you confirmed or chose stay as they are. Rescan after a broker renames or adds symbols, then confirm what it found. When a host doesn't answer, nothing changes. It takes no body.",
+        "description": "Scans both accounts' symbols again and stores what changed: new Master symbols get a match, exact matches are confirmed, and the mappings you confirmed, chose or unmapped stay as they are. Rescan after a broker renames or adds symbols, then confirm what it found. When a host doesn't answer, nothing changes. It takes no body.",
         "operationId": "rescan_follower_symbols",
         "parameters": [
           {
@@ -19984,7 +20137,7 @@
           "Journal"
         ],
         "summary": "List Journal trades",
-        "description": "The trades of the key's workspace that pass the filters, newest first, with the totals of all of them. Copies are listed on their own: `copy` says a trade's role and group. The sandbox account's trades are never kept, so filtering by it answers no trades.",
+        "description": "Trades from the accounts Journal is or was on for, newest first, with the totals of every trade that passes the filters. Copies are listed on their own: `copy` says a trade's role and group. Sandbox accounts, and accounts Journal was never on for, have no trades here.",
         "operationId": "list_journal_trades",
         "parameters": [
           {
@@ -21101,6 +21254,25 @@
                     "value": {
                       "error": "not_found",
                       "message": "There is no such trade."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "- `conflict`: Journal is off for the trade's account, so its trades are read-only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalRefusal"
+                },
+                "examples": {
+                  "conflict": {
+                    "summary": "Journal is off for the trade's account, so its trades are read-only.",
+                    "value": {
+                      "error": "conflict",
+                      "message": "Journal is off for this account, so its trades are read-only. Turn it back on to edit them."
                     }
                   }
                 }
@@ -27774,6 +27946,13 @@
             ],
             "description": "Whether the terminal allows trading: the terminal, the account and automated trading all allow\nit. False for an investor (read-only) login."
           },
+          "read_only": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the account is logged in with an investor (read-only) password: it can be read, and\nevery trade answers 403 `read_only`. Null until its login is known."
+          },
           "company": {
             "type": [
               "string",
@@ -30067,6 +30246,17 @@
           }
         ],
         "description": "A trade call answered 409: either `symbol_busy` (nothing was sent or recorded), or a stored request\nsettled as never executed (`not_executed`)."
+      },
+      "TradeReadOnly": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ErrorBody"
+          },
+          {
+            "$ref": "#/components/schemas/RequestView"
+          }
+        ],
+        "description": "A trade call answered 403 `read_only`: either a refusal (nothing was recorded), or a stored request\nthe terminal did not send, for one made just as the terminal logged in."
       },
       "TradeRejected": {
         "oneOf": [
@@ -32754,7 +32944,7 @@
                 "type": "null"
               }
             ],
-            "description": "`null` while unmapped."
+            "description": "The Master symbol's contract when it was mapped, or when you unmapped it. `null` when no match was found."
           },
           "follower_fingerprint": {
             "oneOf": [
@@ -32839,11 +33029,11 @@
           },
           "master_specs_read": {
             "type": "boolean",
-            "description": "`false` when the Master's host didn't answer: the mappings are then the stored ones."
+            "description": "`false` when the Master's symbols couldn't be read: only stored mappings are returned, new symbols may be missing and `counts` is partial. Read again."
           },
           "follower_specs_read": {
             "type": "boolean",
-            "description": "`false` when the Follower's host didn't answer."
+            "description": "`false` when the Follower's symbols couldn't be read: only stored mappings are returned, new symbols may be missing and `counts` is partial. Read again."
           }
         },
         "additionalProperties": false
@@ -32865,7 +33055,7 @@
               "string",
               "null"
             ],
-            "description": "The Follower's symbol, or `null` (or left out) to unmap it. One other than the suggested match is a manual mapping."
+            "description": "The Follower's symbol, or `null` (or left out) to unmap it, which stays until you map it again. One other than the suggested match is a manual mapping."
           },
           "confirmed": {
             "type": "boolean",
@@ -37882,7 +38072,8 @@
             "description": "Why the call was refused.",
             "enum": [
               "not_found",
-              "invalid"
+              "invalid",
+              "conflict"
             ]
           },
           "message": {
@@ -37904,7 +38095,7 @@
       },
       "JournalAccount": {
         "type": "object",
-        "description": "The broker login a trade was made on. The Journal keeps it after the account is removed.",
+        "description": "The broker login of an account Journal was turned on for. The Journal keeps it after the account is removed.",
         "required": [
           "id",
           "account_id",
@@ -38023,7 +38214,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "What opened it. `before_connection` is a trade from the broker's history, opened before the account was connected.",
+            "description": "What opened it. `before_connection` is a trade opened while Journal was off for the account.",
             "enum": [
               "manual",
               "tradingview",
@@ -38271,7 +38462,7 @@
           },
           "verified": {
             "type": "boolean",
-            "description": "Whether it was opened while the account was connected to Brokersocket."
+            "description": "Whether it was opened while Journal was on for the account."
           },
           "capture": {
             "type": "string",
@@ -38878,7 +39069,7 @@
           },
           "verified": {
             "type": "boolean",
-            "description": "Whether it was opened while the account was connected to Brokersocket."
+            "description": "Whether it was opened while Journal was on for the account."
           },
           "capture": {
             "type": "string",
@@ -40208,6 +40399,12 @@
         "code": "range_too_large",
         "status": 422,
         "meaning": "The history range holds more than one answer can carry: ask for a shorter range.",
+        "from": "engine"
+      },
+      {
+        "code": "read_only",
+        "status": 403,
+        "meaning": "The account is logged in with an investor (read-only) password, which can never trade. Nothing was sent, and sending it again changes nothing until the account's password is changed to its trading (master) password.",
         "from": "engine"
       },
       {

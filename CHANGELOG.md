@@ -5,10 +5,10 @@ fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
 ## 0.9.0 (28 Dec 2026)
 
-Built from the API document snapshot, fingerprint `13c636ce307e` (unchanged from 0.8.0). Adds the
-Partner API clients (`BrokersocketPartners` and `AsyncBrokersocketPartners`) for connecting and
-managing MT5 and MT4 accounts, looking up broker servers, reading capacity and managing partner
-webhooks. Every 0.8.0 call works as before.
+Built from the API document snapshot, fingerprint `b20feab1aae8`, which adds the `read_only`
+refusal. Adds the Partner API clients (`BrokersocketPartners` and `AsyncBrokersocketPartners`) for
+connecting and managing MT5 and MT4 accounts, looking up broker servers, reading capacity and
+managing partner webhooks. Every 0.8.0 call works as before.
 
 ### Added
 
@@ -24,6 +24,24 @@ webhooks. Every 0.8.0 call works as before.
   is sent once, and `login_throttled`, `replay_limit` and `environment_full` are never retried.
 - `Partner...` types for accounts, broker servers, capacity, webhooks, deliveries and the typed
   `PartnerEvent` envelope, in `brokersocket.types`.
+- `ReadOnlyAccount` for `403 read_only`, raised by trade calls, `close_all` and engaging the kill
+  switch when the account is logged in with its investor (read-only) password. Nothing was sent,
+  and it is never retried: change the account's password to its trading (master) password to trade.
+  If an earlier attempt may have been sent, the call ends as `OutcomeUnknown` with
+  `ReadOnlyAccount` as its cause. A request already recorded when the login turned out to be
+  read-only is returned as a `not_sent` request, as before.
+- `read_only` on `AccountView`: whether the account is logged in with an investor password, or
+  `None` until its login is known.
+
+### Changed
+
+- Editing a Journal trade while Journal is off for its account answers `409 conflict`, which
+  raises `Conflict`.
+
+### Spec
+
+- Synced `openapi.json` with the published document, which adds the `read_only` refusal and the
+  Journal `409 conflict`. Still 92 operations.
 
 ## 0.8.0 (27 Dec 2026)
 

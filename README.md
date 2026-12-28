@@ -700,10 +700,10 @@ print("day:", day["day"]["date"])
 ```
 
 Refusals raise `NotFound` (`not_found`), `InvalidRequest` (`invalid`, with each field's messages in
-`body["errors"]` by path, or `payload_too_large`), `RateLimited` (`rate_limited`) or `Unavailable`
-(`not_ready`, `control_unavailable`). See the
-[Trade journal guide](https://docs.brokersocket.com/journal) for risk, R, MAE/MFE, playbooks and
-sharing.
+`body["errors"]` by path, or `payload_too_large`), `Conflict` (`conflict`) when editing a trade
+whose account has Journal off, `RateLimited` (`rate_limited`) or `Unavailable` (`not_ready`,
+`control_unavailable`). See the [Trade journal guide](https://docs.brokersocket.com/journal) for
+risk, R, MAE/MFE, playbooks and sharing.
 
 ## Hosted EAs
 

@@ -212,8 +212,8 @@ class KillSwitchEngaged(APIError):
 class ReadOnlyAccount(APIError):
     """403 read_only: the account is logged in with its investor (read-only) password, so it
     can't trade. From trade calls, close-all and engaging the kill switch. Nothing was sent, and
-    sending it again changes nothing until the account's password is changed to its trading
-    (master) password. Reads still work."""
+    the call is never retried. Change the account's password to its trading (master) password to
+    trade. Reads still work."""
 
 
 class RuleBlocked(APIError):

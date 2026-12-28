@@ -119,6 +119,12 @@
       "message": "Send your API key as Authorization: Bearer <key>."
     }
   },
+  "403": {
+    "read_only": {
+      "error": "read_only",
+      "message": "The account is logged in with its investor (read-only) password, so it cannot trade. Nothing was sent. To trade, change the account's password to its trading (master) password."
+    }
+  },
   "404": {
     "no_such_account": {
       "error": "no_such_account",

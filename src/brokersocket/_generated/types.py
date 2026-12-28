@@ -2000,7 +2000,7 @@ class RuleLifted(TypedDict):
 
 
 class JournalRefusal(TypedDict):
-    error: Literal["not_found", "invalid"] | str
+    error: Literal["not_found", "invalid", "conflict"] | str
     message: str
     errors: NotRequired[dict[str, list[str]]]
 
@@ -2653,6 +2653,7 @@ class AccountView(TypedDict):
     status: str
     connected: bool
     trade_allowed: NotRequired[bool | None]
+    read_only: NotRequired[bool | None]
     company: NotRequired[str | None]
     currency: NotRequired[str | None]
     leverage: NotRequired[int | None]
@@ -2784,6 +2785,9 @@ class SweptPosition(TypedDict):
 
 
 TradeConflict: TypeAlias = SymbolBusy | RequestView
+
+
+TradeReadOnly: TypeAlias = ErrorBody | RequestView
 
 
 TradeRejected: TypeAlias = ErrorBody | RequestView

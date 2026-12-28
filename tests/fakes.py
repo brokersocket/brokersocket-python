@@ -11,11 +11,18 @@ from typing import Any
 
 import httpx
 
-from brokersocket import AsyncBrokersocket, Brokersocket
+from brokersocket import (
+    AsyncBrokersocket,
+    AsyncBrokersocketPartners,
+    Brokersocket,
+    BrokersocketPartners,
+)
 
 ACCOUNT = "acc_01m6tx3k9f2qw8r7bznd5yvh4c"
 API_KEY = "bsk_test_0000000000000000000000000000000000000"
 BASE_URL = "https://api.brokersocket.com"
+PARTNER_KEY = "bsp_test_00000000000000000000000000000000000000"
+PARTNER_BASE_URL = "https://partners.brokersocket.com"
 
 
 class FakeClock:
@@ -174,6 +181,28 @@ class Clients:
             **options,
         )
 
+    def partners(self, **options: Any) -> BrokersocketPartners:
+        http = httpx.Client(transport=FakeTransport(self.transport.handle))
+        return BrokersocketPartners(
+            PARTNER_KEY,
+            http_client=http,
+            _clock=self.clock,
+            _sleep=self.clock.sleep,
+            _random=self.random,
+            **options,
+        )
+
+    def partners_asyncio(self, **options: Any) -> AsyncBrokersocketPartners:
+        http = httpx.AsyncClient(transport=FakeTransport(self.transport.handle))
+        return AsyncBrokersocketPartners(
+            PARTNER_KEY,
+            http_client=http,
+            _clock=self.clock,
+            _sleep=self.clock.async_sleep,
+            _random=self.random,
+            **options,
+        )
+
 
 def scripted(*replies: Reply, elapsed: list[float] | None = None) -> Clients:
     clock = FakeClock()
@@ -191,6 +220,20 @@ def run(call: Call, clients: Clients, flavour: str, **options: Any) -> Any:
 
     async def go() -> Any:
         async with clients.asyncio(**options) as client:
+            outcome = call(client)
+            return await outcome if inspect.isawaitable(outcome) else outcome
+
+    return asyncio.run(go())
+
+
+def run_partners(call: Call, clients: Clients, flavour: str, **options: Any) -> Any:
+    """Make the call with the sync or async partner client, and return what it came to."""
+    if flavour == "sync":
+        with clients.partners(**options) as client:
+            return call(client)
+
+    async def go() -> Any:
+        async with clients.partners_asyncio(**options) as client:
             outcome = call(client)
             return await outcome if inspect.isawaitable(outcome) else outcome
 

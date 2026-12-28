@@ -197,7 +197,7 @@ def test_answers_are_open_and_requests_closed_in_the_snapshot() -> None:
         assert list(open_enums(schemas[name])) == [], name
 
 
-# The types of the hosted EA helpers, which the document doesn't have.
+# The types of the hosted EA helpers and the Partner API, which the document doesn't have.
 HELPER_TYPES = {
     "EaSourceAnalysis",
     "EaCompileFailed",
@@ -211,6 +211,39 @@ HELPER_TYPES = {
     "EaFileScan",
     "EaSourceFile",
     "EaUploaded",
+    "PartnerAccount",
+    "PartnerAccountCreate",
+    "PartnerAccountDeleted",
+    "PartnerAccountList",
+    "PartnerAccountStatus",
+    "PartnerAccountStatusReason",
+    "PartnerAccountUpdate",
+    "PartnerAttempt",
+    "PartnerCapacity",
+    "PartnerCredentials",
+    "PartnerCredentialsUpdate",
+    "PartnerDelivery",
+    "PartnerDeliveryDetail",
+    "PartnerDeliveryPage",
+    "PartnerDeliveryState",
+    "PartnerEnvironmentStatus",
+    "PartnerEnvironmentUse",
+    "PartnerEvent",
+    "PartnerEventAccount",
+    "PartnerEventPatternParam",
+    "PartnerEventType",
+    "PartnerPlatform",
+    "PartnerServer",
+    "PartnerServerCheck",
+    "PartnerServerList",
+    "PartnerTradeDisabledReason",
+    "PartnerWebhook",
+    "PartnerWebhookCreate",
+    "PartnerWebhookDeleted",
+    "PartnerWebhookList",
+    "PartnerWebhookStatus",
+    "PartnerWebhookUpdate",
+    "PartnerWebhookWithSecret",
 }
 
 

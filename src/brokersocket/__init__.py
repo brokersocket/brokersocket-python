@@ -42,6 +42,8 @@ from .errors import (
     Unavailable,
 )
 from .models import TradeRequest
+from .partners import BrokersocketPartners
+from .partners_aio import AsyncBrokersocketPartners
 
 __all__ = [
     "APIConnectionError",
@@ -49,10 +51,12 @@ __all__ = [
     "APITimeoutError",
     "AccountUnavailable",
     "AsyncBrokersocket",
+    "AsyncBrokersocketPartners",
     "AuthenticationError",
     "BillingHold",
     "Brokersocket",
     "BrokersocketError",
+    "BrokersocketPartners",
     "Conflict",
     "EngineBusy",
     "HistorySyncing",

@@ -70,18 +70,23 @@ def options(
     retry_deadline: float,
     clock: Callable[[], float] | None,
     rand: Callable[[], float] | None,
+    *,
+    key_env: str | None = None,
+    default_base_url: str | None = None,
 ) -> Options:
-    key = api_key if api_key is not None else os.environ.get(KEY_ENV)
+    env = KEY_ENV if key_env is None else key_env
+    key = api_key if api_key is not None else os.environ.get(env)
     if not key:
         raise BrokersocketError(
-            f"No API key: pass api_key=, or set the {KEY_ENV} environment variable."
+            f"No API key: pass api_key=, or set the {env} environment variable."
         )
     if not HEADER_CHARACTERS.fullmatch(key):
         # Not echoed: an HTTP library refusing the header would put it in its error message.
         raise BrokersocketError("The API key has a space or a character a header can't carry.")
+    default = DEFAULT_BASE_URL if default_base_url is None else default_base_url
     return Options(
         api_key=key,
-        base_url=check_url("base_url", base_url or DEFAULT_BASE_URL, ("http://", "https://")),
+        base_url=check_url("base_url", base_url or default, ("http://", "https://")),
         timeout=None if timeout is None else check_seconds("timeout", timeout),
         max_retries=check_retries(max_retries),
         retry_deadline=check_seconds("retry_deadline", retry_deadline),

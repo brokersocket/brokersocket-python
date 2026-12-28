@@ -8,7 +8,7 @@ that the trade server rejected, or that the terminal did not send, is returned a
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
     from .models import TradeRequest
@@ -282,11 +282,13 @@ class NoPrice(APIError):
 
 
 class OutcomeUnknown(BrokersocketError):
-    """A trade call may have reached the account's host, and no recorded request came back.
+    """A keyed call may have reached Brokersocket, and no answer settled its outcome.
 
-    The trade may or may not have been sent. Call again with the same `idempotency_key` to get
-    the recorded request (or send it, if it never arrived), or read positions and history first.
-    `cause` is the last error, `status` and `raw` the last answer's status and bytes, if any.
+    On a trade call the trade may or may not have been sent. Call again with the same
+    `idempotency_key` to get the recorded request (or send it, if it never arrived), or read
+    positions and history first. On a partner account create, call again with the same
+    `idempotency_key` to get the account, or list your accounts first. `cause` is the last error,
+    `status` and `raw` the last answer's status and bytes, if any.
     """
 
     idempotency_key: str  # pyright: ignore[reportIncompatibleVariableOverride]
@@ -301,12 +303,21 @@ class OutcomeUnknown(BrokersocketError):
         cause: BrokersocketError,
         status: int | None,
         raw: bytes | None,
+        outcome: Literal["trade", "account"] = "trade",
     ) -> None:
-        super().__init__(
-            "The trade may have reached the account's host, and its outcome is unknown. "
-            "Call again with the same idempotency_key to get it, or check positions and "
-            f"history. Last error: {cause}"
-        )
+        if outcome == "account":
+            message = (
+                "The account may have been connected, and its outcome is unknown. Call again "
+                "with the same idempotency_key to get the account, or list your accounts first. "
+                f"Last error: {cause}"
+            )
+        else:
+            message = (
+                "The trade may have reached the account's host, and its outcome is unknown. "
+                "Call again with the same idempotency_key to get it, or check positions and "
+                f"history. Last error: {cause}"
+            )
+        super().__init__(message)
         self.idempotency_key = idempotency_key  # pyright: ignore[reportIncompatibleVariableOverride]
         self.cause = cause
         self.status = status
@@ -389,6 +400,47 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "forbidden": APIError,
     "payment_required": PaymentRequired,
     "compiler_unavailable": Unavailable,
+}
+
+# The Partner API's error codes: its own API, so a separate table from the workspace document's.
+PARTNER_ERROR_CLASSES: dict[str, type[APIError]] = {
+    "invalid_api_key": AuthenticationError,
+    "organization_suspended": APIError,
+    "slots_exhausted": PaymentRequired,
+    "payment_required": PaymentRequired,
+    "account_not_found": NotFound,
+    "webhook_not_found": NotFound,
+    "delivery_not_found": NotFound,
+    "not_found": NotFound,
+    "idempotency_conflict": Conflict,
+    "account_exists": Conflict,
+    "account_conflict": Conflict,
+    "external_account_id_taken": Conflict,
+    "no_active_environment": Conflict,
+    "account_deleting": Conflict,
+    "account_not_running": Conflict,
+    "account_busy": Conflict,
+    "credentials_required": Conflict,
+    "endpoint_limit": Conflict,
+    "endpoint_paused": Conflict,
+    "not_replayable": Conflict,
+    "idempotency_key_required": InvalidRequest,
+    "payload_too_large": InvalidRequest,
+    "invalid_request": InvalidRequest,
+    "unknown_field": InvalidRequest,
+    "unsupported_platform": InvalidRequest,
+    "unsupported_credentials": InvalidRequest,
+    "server_not_found": InvalidRequest,
+    "account_rejected": InvalidRequest,
+    "rate_limited": RateLimited,
+    "login_throttled": RateLimited,
+    "replay_limit": RateLimited,
+    "environment_full": Unavailable,
+    "environment_unavailable": Unavailable,
+    "server_check_unavailable": Unavailable,
+    "outcome_unknown": Unavailable,
+    "internal_error": APIError,
+    "method_not_allowed": APIError,
 }
 
 # The compile and upload services' own codes, which the OpenAPI document doesn't list. They apply

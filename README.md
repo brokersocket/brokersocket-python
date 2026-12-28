@@ -835,6 +835,43 @@ A `failed` compile is an answer (`status == "failed"`), not an error. Refusals r
 See the [Hosted EAs guide](https://docs.brokersocket.com/hosted-eas) for billing, limits, charts,
 WebRequest URLs and data files.
 
+## Partner API
+
+`BrokersocketPartners` and `AsyncBrokersocketPartners` call the Partner API at
+`https://partners.brokersocket.com` with a partner provisioning key (`bsp_...`), read from
+`BROKERSOCKET_PARTNER_KEY` (never `BROKERSOCKET_API_KEY`). `client.accounts` connects and manages
+accounts, `client.brokers` searches and checks MT5 and MT4 broker servers, `client.webhooks`
+manages partner endpoints and deliveries, and `client.capacity()` reads the slot counts.
+
+`accounts.create` needs an `Idempotency-Key` of 1 to 255 printable ASCII characters, makes one
+when `idempotency_key` is left out, and retries with the same key. Every other change
+(`accounts.update`, `update_credentials`, `start`, `stop`, `restart`, `delete` and every webhook
+change) is sent once and never retried. `accounts.update(id, body)` sends a PATCH: a field left
+out keeps its value, and `None` clears `label` or `external_account_id`.
+
+```python
+from brokersocket import BrokersocketPartners
+
+partners = BrokersocketPartners()  # reads BROKERSOCKET_PARTNER_KEY
+account = partners.accounts.create(
+    {
+        "platform": "mt5",
+        "external_user_id": "usr_9481a",
+        "external_account_id": "acct_4421",
+        "label": "Primary Live",
+        "credentials": {
+            "type": "mt_password",
+            "server": "Broker-Live",
+            "login": "510293",
+            "password": "the password your user gave you",
+        },
+    }
+)
+print("connected:", account["account_id"], account["status"])
+for item in partners.accounts.list(external_user_id="usr_9481a")["accounts"]:
+    print(item["account_id"], item["platform"], item["status"])
+```
+
 ## Price streaming
 
 `acct.prices.stream(symbols)` pushes an account's bid and ask for up to 50 symbols as the broker

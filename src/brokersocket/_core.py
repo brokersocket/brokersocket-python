@@ -34,6 +34,7 @@ from urllib.parse import quote
 
 from .errors import (
     ERROR_CLASSES,
+    PARTNER_ERROR_CLASSES,
     SERVICE_ERROR_CLASSES,
     AccountUnavailable,
     APIConnectionError,
@@ -89,8 +90,12 @@ class Spec:
     query: tuple[tuple[str, str], ...] = ()
     body: bytes | None = None
     idempotency_key: str | None = None
-    # A trade call whose 200 is its own JSON answer, not a recorded request (close-all).
+    # A trade call whose 200 is its own JSON answer, not a recorded request (close-all), or a
+    # partner account create.
     returns_json: bool = False
+    # What OutcomeUnknown describes when a keyed call may have been received: a trade, or a
+    # partner account connect.
+    outcome: Literal["trade", "account"] = "trade"
     # An order or close left without type_filling: the terminal reads the symbol to pick the mode
     # before anything is recorded, so a terminal_error or terminal_timeout means nothing was sent.
     reads_symbol_first: bool = False
@@ -100,6 +105,8 @@ class Spec:
     # Set when the request goes to one of the API's services, not to the API: `path` is then
     # empty, and the API key isn't sent.
     service: Service | None = None
+    # Set when the call goes to the Partner API, which has its own error codes and policies.
+    partner: bool = False
 
 
 # What one attempt came to. The client builds one of these and sends it into drive().
@@ -215,9 +222,11 @@ def control_read(
     method: str = "GET",
     body: Mapping[str, Any] | None = None,
     returns_bytes: bool = False,
+    partner: bool = False,
 ) -> Spec:
-    """A copier, webhook, rules, journal or hosted EA read: safe to repeat. `path` is the whole
-    path. Preview is a POST that stores nothing, so it takes its body through here too."""
+    """A copier, webhook, rules, journal, hosted EA or partner API read: safe to repeat. `path`
+    is the whole path. Preview and check_server are POSTs that store nothing, so they take their
+    body through here too."""
     return Spec(
         operation,
         method,
@@ -226,6 +235,7 @@ def control_read(
         query=query,
         body=control_body(body),
         returns_bytes=returns_bytes,
+        partner=partner,
     )
 
 
@@ -235,11 +245,15 @@ def control_change(
     path: str,
     body: Mapping[str, Any] | None = None,
     query: tuple[tuple[str, str], ...] = (),
+    *,
+    partner: bool = False,
 ) -> Spec:
-    """A copier, webhook, rules, journal or hosted EA change. The body is sent exactly as given:
-    a field set to None is sent as null, which some fields need (null `accounts` opens a webhook
-    to every account)."""
-    return Spec(operation, method, path, Kind.CHANGE, query=query, body=control_body(body))
+    """A copier, webhook, rules, journal, hosted EA or partner API change. The body is sent
+    exactly as given: a field set to None is sent as null, which some fields need (null
+    `accounts` opens a webhook to every account, null `label` clears an account's label)."""
+    return Spec(
+        operation, method, path, Kind.CHANGE, query=query, body=control_body(body), partner=partner
+    )
 
 
 def control_body(body: Mapping[str, Any] | None) -> bytes | None:
@@ -408,6 +422,16 @@ TRADE_POLICY: dict[str, Policy] = {
     "not_executed": _STOP,
 }
 
+# On a Partner API account create: these two mean nothing was kept, so the same key tries again,
+# and these three are never tried again.
+PARTNER_TRADE_POLICY: dict[str, Policy] = {
+    "environment_unavailable": Policy("yes"),
+    "server_check_unavailable": Policy("yes"),
+    "login_throttled": _STOP,
+    "replay_limit": _STOP,
+    "environment_full": _STOP,
+}
+
 # On a read, check, lookup or the kill switch: these send nothing to the broker.
 SAFE_POLICY: dict[str, Policy] = {
     "missing_api_key": _STOP,
@@ -454,6 +478,15 @@ SAFE_POLICY: dict[str, Policy] = {
     "not_executed": _STOP,
 }
 
+# On Partner API reads and changes: these are safe to repeat, and these three never are.
+PARTNER_SAFE_POLICY: dict[str, Policy] = {
+    "environment_unavailable": Policy("yes"),
+    "server_check_unavailable": Policy("yes"),
+    "login_throttled": _STOP,
+    "replay_limit": _STOP,
+    "environment_full": _STOP,
+}
+
 # The two codes that mean a trade may have reached the host; on a trade call their error is a
 # plain APIError (the cause of OutcomeUnknown), not Unavailable, which means "safe to repeat".
 _MAYBE_SENT_CODES = frozenset({"engine_unavailable", "engine_timeout"})
@@ -471,11 +504,15 @@ def _policy(spec: Spec, code: str, status: int) -> Policy:
             # With type_filling named nothing is read first, so nothing says this timeout
             # recorded nothing: it may have been sent.
             return Policy("yes", maybe_sent=True)
-        known = TRADE_POLICY.get(code)
+        known = PARTNER_TRADE_POLICY.get(code) if spec.partner else None
+        if known is None:
+            known = TRADE_POLICY.get(code)
         if known is not None:
             return known
         return Policy("yes", maybe_sent=True) if status >= 500 else _STOP
-    known = SAFE_POLICY.get(code)
+    known = PARTNER_SAFE_POLICY.get(code) if spec.partner else None
+    if known is None:
+        known = SAFE_POLICY.get(code)
     if known is not None:
         return known
     return Policy("yes") if status >= 500 else _STOP
@@ -617,6 +654,8 @@ def refusal(
     kind = ERROR_CLASSES.get(code, APIError)
     if spec.service is not None:
         kind = SERVICE_ERROR_CLASSES.get(code, kind)
+    elif spec.partner:
+        kind = PARTNER_ERROR_CLASSES.get(code, kind)
     if spec.kind is Kind.TRADE and code in _MAYBE_SENT_CODES:
         kind = APIError
     if kind is RateLimited:
@@ -756,6 +795,7 @@ def final_error(spec: Spec, verdict: Verdict, maybe_sent: bool) -> Exception:
             cause=verdict.error,
             status=verdict.status,
             raw=verdict.raw,
+            outcome=spec.outcome,
         )
         unknown.__cause__ = verdict.error
         return unknown

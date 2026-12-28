@@ -42,15 +42,17 @@ jobs:
 
   test:
     name: Tests (Python ${{ matrix.python }}, ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
         python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
         include:
+          # Runs from this repo use Blacksmith. Pull requests from forks use GitHub's runner.
           - os: macos-latest
             python: "3.14"
+            runner: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'blacksmith-6vcpu-macos-26' || 'macos-latest' }}
           - os: windows-latest
             python: "3.14"
     steps:

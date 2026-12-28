@@ -838,16 +838,10 @@ WebRequest URLs and data files.
 ## Partner API
 
 `BrokersocketPartners` and `AsyncBrokersocketPartners` call the Partner API at
-`https://partners.brokersocket.com` with a partner provisioning key (`bsp_...`), read from
-`BROKERSOCKET_PARTNER_KEY` (never `BROKERSOCKET_API_KEY`). `client.accounts` connects and manages
-accounts, `client.brokers` searches and checks MT5 and MT4 broker servers, `client.webhooks`
-manages partner endpoints and deliveries, and `client.capacity()` reads the slot counts.
-
-`accounts.create` needs an `Idempotency-Key` of 1 to 255 printable ASCII characters, makes one
-when `idempotency_key` is left out, and retries with the same key. Every other change
-(`accounts.update`, `update_credentials`, `start`, `stop`, `restart`, `delete` and every webhook
-change) is sent once and never retried. `accounts.update(id, body)` sends a PATCH: a field left
-out keeps its value, and `None` clears `label` or `external_account_id`.
+`https://partners.brokersocket.com` with a partner provisioning key (`bsp_...`), read from `api_key`
+or `BROKERSOCKET_PARTNER_KEY` (never `BROKERSOCKET_API_KEY`). Use `accounts` to connect and
+manage MT5 and MT4 accounts, `brokers` (`servers`, `check_server`) to look up broker servers,
+`webhooks` to manage partner endpoints and deliveries, and `capacity()` to read slot use.
 
 ```python
 from brokersocket import BrokersocketPartners
@@ -871,6 +865,11 @@ print("connecting:", account["account_id"], account["status"])
 for item in partners.accounts.list(external_user_id="usr_9481a")["accounts"]:
     print(item["account_id"], item["platform"], item["status"])
 ```
+
+Reads and `brokers.check_server` retry like other reads. `accounts.create` retries with the same
+`Idempotency-Key` (a generated UUID when omitted) and raises `OutcomeUnknown` if an attempt may have
+reached the server; every other change is sent once and never retried. See the
+[Partner API docs](https://docs.brokersocket.com/partners) for endpoints and webhook events.
 
 ## Price streaming
 

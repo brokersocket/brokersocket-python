@@ -43,7 +43,7 @@ class PartnerAccount(TypedDict):
     """One account connected under the partner key, as the Partner API sends it."""
 
     account_id: str
-    platform: PartnerPlatform
+    platform: PartnerPlatform | str
     region: str
     server: str
     login: str
@@ -281,7 +281,7 @@ class PartnerEventAccount(TypedDict):
     account_id: str
     external_user_id: str
     external_account_id: str | None
-    platform: PartnerPlatform
+    platform: PartnerPlatform | str
     region: str
     server: str
     login: str

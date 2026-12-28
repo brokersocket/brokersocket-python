@@ -5,40 +5,24 @@ fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
 ## 0.9.0 (unreleased)
 
+Partner API clients (`BrokersocketPartners` and `AsyncBrokersocketPartners`) for connecting and
+managing MT5 and MT4 accounts, looking up broker servers, reading capacity and managing partner
+webhooks.
+
 ### Added
 
-- `BrokersocketPartners` and `AsyncBrokersocketPartners`, clients for the Partner API at
-  `https://partners.brokersocket.com`, reading the partner provisioning key from
-  `BROKERSOCKET_PARTNER_KEY` (never `BROKERSOCKET_API_KEY`).
-- `client.accounts`, covering all 9 operations under `/v1/accounts`: `create`, `list`, `get`,
-  `update`, `update_credentials`, `start`, `stop`, `restart` and `delete`. `create` needs an
-  `Idempotency-Key` of 1 to 255 printable ASCII characters (the SDK makes a UUID when none is
-  given), retries with the same key on a lost answer, an unknown 5xx, `environment_unavailable`
-  and `server_check_unavailable`, and raises `OutcomeUnknown` with the key when an attempt may
-  have been received and no answer settles it. `update` is a PATCH whose body leaves out fields
-  not given and sends `None` as null, clearing `label` or `external_account_id`. Every other
-  change is sent once and never retried.
-- `client.brokers.servers(platform, q=..., limit=...)` and
-  `client.brokers.check_server(platform, server)` for MT5 and MT4, and `client.capacity()`.
-- `client.webhooks`, covering all 12 partner webhook operations under `/v1/webhooks`: `list`,
-  `create`, `get`, `update`, `delete`, `rotate`, `pause`, `resume`, `test`, `deliveries`,
-  `delivery` and `replay`. Only `create` and `rotate` answer the endpoint's signing `secret`.
-  Reads retry like account reads; every change is sent once and never repeated.
-- Partner types in `brokersocket.types`: `PartnerAccount`, `PartnerAccountStatus`,
-  `PartnerAccountStatusReason`, `PartnerAccountCreate`, `PartnerAccountUpdate`,
-  `PartnerCredentials`, `PartnerServer`, `PartnerServerList`, `PartnerServerCheck`,
-  `PartnerCapacity`, `PartnerCapacityEnvironment`, `PartnerWebhook`, `PartnerWebhookWithSecret`,
-  `PartnerWebhookCreate`, `PartnerWebhookUpdate`, `PartnerDelivery`, `PartnerDeliveryPage`,
-  `PartnerDeliveryDetail`, `PartnerDeliveryAttempt`, `PartnerEventType`, `PartnerEventAccount`
-  and `PartnerEvent`, among others.
-- Partner error codes mapped to the existing exceptions: `Conflict` for `account_exists`,
-  `account_busy`, `endpoint_limit` and the other account and webhook conflicts; `InvalidRequest`
-  for `unknown_field`, `unsupported_platform`, `server_not_found` and the other request refusals;
-  `PaymentRequired` for `slots_exhausted` and `payment_required`; `RateLimited` for
-  `login_throttled` and `replay_limit`; `Unavailable` for `environment_full`, `outcome_unknown`
-  and the environment availability codes. `login_throttled`, `replay_limit` and
-  `environment_full` are never retried.
-- README section "Partner API" with an example.
+- `BrokersocketPartners` and `AsyncBrokersocketPartners` for `https://partners.brokersocket.com`,
+  reading `api_key` or `BROKERSOCKET_PARTNER_KEY` (never `BROKERSOCKET_API_KEY`).
+- `accounts` (`create`, `list`, `get`, `update`, `update_credentials`, `start`, `stop`, `restart`,
+  `delete`), `brokers` (`servers`, `check_server` for `"mt5"` and `"mt4"`), `capacity()`, and
+  `webhooks` (`list`, `create`, `get`, `update`, `delete`, `rotate`, `pause`, `resume`, `test`,
+  `deliveries`, `delivery`, `replay`).
+- partner retry rules and error mappings to the existing exceptions. Reads and `check_server` retry
+  like other reads; `accounts.create` retries with the same `Idempotency-Key` (a generated UUID when
+  omitted) and raises `OutcomeUnknown` if an attempt may have reached the server. Every other change
+  is sent once, and `login_throttled`, `replay_limit` and `environment_full` are never retried.
+- `Partner...` types for accounts, broker servers, capacity, webhooks, deliveries and the typed
+  `PartnerEvent` envelope, in `brokersocket.types`.
 
 ## 0.8.0 (27 Dec 2026)
 

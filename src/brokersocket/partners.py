@@ -272,9 +272,9 @@ class Webhooks:
     """Partner webhook endpoints and deliveries: `client.webhooks`.
 
     Reads are tried again like any read. A change is sent once and never repeated: if it raises
-    APIConnectionError, or Unavailable with code environment_unavailable or outcome_unknown, it
-    may have been made, so read the endpoint or delivery before sending it again. Only create
-    and rotate answer a signing `secret`.
+    APIConnectionError or a 5xx (APIError), its outcome is uncertain and it may have been made,
+    so read the endpoint or delivery before sending it again. A webhook change never fails with
+    environment_unavailable or outcome_unknown. Only create and rotate answer a signing `secret`.
     """
 
     def __init__(self, requester: _Requester) -> None:

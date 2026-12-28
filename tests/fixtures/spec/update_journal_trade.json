@@ -212,6 +212,12 @@
       "message": "There is no such trade."
     }
   },
+  "409": {
+    "conflict": {
+      "error": "conflict",
+      "message": "Journal is off for this account, so its trades are read-only. Turn it back on to edit them."
+    }
+  },
   "413": {
     "payload_too_large": {
       "error": "payload_too_large",

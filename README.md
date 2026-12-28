@@ -430,10 +430,13 @@ An exception means there is no recorded request in hand. Every exception derives
 `BrokersocketError`. A refusal from the API is an `APIError` with `status`, `code` (the API's
 `error`), `message`, `body` and `raw`, and a subclass for each kind: `AuthenticationError`,
 `PaymentRequired`, `NotFound`, `InvalidRequest`, `Conflict`, `SymbolBusy`, `RateLimited`,
-`KillSwitchEngaged`, `RuleBlocked`, `BillingHold`, `AccountUnavailable`, `EngineBusy`,
-`Unavailable`, `TerminalTimeout`, `TerminalError`, `NoPrice` and the rest. `PaymentRequired` is a
-`402 payment_required` on a Hosted EA change for an account whose Hosted EAs are not paid for
-(distinct from `BillingHold`, 423); nothing was changed. `RateLimited` is a `429 rate_limited`,
+`KillSwitchEngaged`, `RuleBlocked`, `ReadOnlyAccount`, `BillingHold`, `AccountUnavailable`,
+`EngineBusy`, `Unavailable`, `TerminalTimeout`, `TerminalError`, `NoPrice` and the rest.
+`PaymentRequired` is a `402 payment_required` on a Hosted EA change for an account whose Hosted EAs
+are not paid for (distinct from `BillingHold`, 423); nothing was changed. `ReadOnlyAccount` is a
+`403 read_only`: the account is logged in with its investor (read-only) password, so it can't trade
+or engage the kill switch; nothing was sent, and reads still work. Change the account's password to
+its trading (master) password to trade. `RateLimited` is a `429 rate_limited`,
 over the gateway's request rate or with too many reads in progress on one account (or `busy` from
 the compile or upload service); nothing was sent, and its `retry_after` is the wait in seconds.
 Every account call (reads, order checks, the kill switch and trade calls), `rules.preview`,
@@ -453,8 +456,8 @@ connection, an answer that isn't the API's JSON, `symbol_busy`, `rate_limited` o
 `history_syncing` with `Retry-After`) are tried
 again, twice by default, waiting 0.5 s and then 1 s (or what `Retry-After` says), and no new
 attempt starts 60 seconds after the first: a market order sent minutes late is not what you
-asked for. Refusals that won't change, such as a bad key, `kill_switch_engaged` or
-`rule_blocked`, are raised at once.
+asked for. Refusals that won't change, such as a bad key, `kill_switch_engaged`,
+`rule_blocked` or `read_only`, are raised at once.
 
 To survive a crash or a cancellation, make the key yourself and save it before sending. After a
 restart, the same call with the same key returns the recorded request instead of trading again.
@@ -697,10 +700,10 @@ print("day:", day["day"]["date"])
 ```
 
 Refusals raise `NotFound` (`not_found`), `InvalidRequest` (`invalid`, with each field's messages in
-`body["errors"]` by path, or `payload_too_large`), `RateLimited` (`rate_limited`) or `Unavailable`
-(`not_ready`, `control_unavailable`). See the
-[Trade journal guide](https://docs.brokersocket.com/journal) for risk, R, MAE/MFE, playbooks and
-sharing.
+`body["errors"]` by path, or `payload_too_large`), `Conflict` (`conflict`) when editing a trade
+whose account has Journal off, `RateLimited` (`rate_limited`) or `Unavailable` (`not_ready`,
+`control_unavailable`). See the [Trade journal guide](https://docs.brokersocket.com/journal) for
+risk, R, MAE/MFE, playbooks and sharing.
 
 ## Hosted EAs
 

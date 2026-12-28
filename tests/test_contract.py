@@ -133,6 +133,7 @@ SAFE_ERRORS = {
     "symbol_busy": "SymbolBusy",
     "kill_switch_engaged": "KillSwitchEngaged",
     "rule_blocked": "RuleBlocked",
+    "read_only": "ReadOnlyAccount",
     "billing_hold": "BillingHold",
     "account_not_connected": "AccountUnavailable",
     "bridge_outdated": "AccountUnavailable",

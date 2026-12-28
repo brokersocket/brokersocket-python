@@ -21,6 +21,7 @@ from brokersocket import (
     NotFound,
     PaymentRequired,
     RateLimited,
+    ReadOnlyAccount,
     RuleBlocked,
     Unavailable,
 )
@@ -792,12 +793,27 @@ def test_a_preview_cap_is_a_number_or_its_text() -> None:
     assert first.url.params["max_lots"] == second.url.params["max_lots"] == "6"
 
 
+@pytest.mark.parametrize(
+    ("status", "code", "message", "exception"),
+    [
+        (423, "rule_blocked", "The rule allows at most 3 open positions.", RuleBlocked),
+        (
+            403,
+            "read_only",
+            "The account is logged in with its investor (read-only) password, so it cannot trade.",
+            ReadOnlyAccount,
+        ),
+    ],
+    ids=["rule_blocked", "read_only"],
+)
 @pytest.mark.parametrize("flavour", ["sync", "async"])
-def test_rule_blocked_on_a_trade_call_is_not_retried(flavour: str) -> None:
-    body = {"error": "rule_blocked", "message": "The rule allows at most 3 open positions."}
-    clients = scripted(respond(423, body))
+def test_rule_blocked_and_read_only_on_a_trade_call_are_not_retried(
+    status: int, code: str, message: str, exception: type[APIError], flavour: str
+) -> None:
+    body = {"error": code, "message": message}
+    clients = scripted(respond(status, body))
 
-    with pytest.raises(RuleBlocked) as caught:
+    with pytest.raises(exception) as caught:
         run(
             lambda c: c.account(ACCOUNT).orders.place(
                 symbol="EURUSD", type="buy", volume=0.1, type_filling="ioc"
@@ -808,8 +824,8 @@ def test_rule_blocked_on_a_trade_call_is_not_retried(flavour: str) -> None:
         )
 
     assert (caught.value.status, caught.value.code, caught.value.body) == (
-        423,
-        "rule_blocked",
+        status,
+        code,
         body,
     )
     assert caught.value.idempotency_key is not None

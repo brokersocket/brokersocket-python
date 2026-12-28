@@ -33,6 +33,7 @@ __all__ = [
     "PaymentRequired",
     "RangeTooLarge",
     "RateLimited",
+    "ReadOnlyAccount",
     "RuleBlocked",
     "SymbolBusy",
     "TerminalError",
@@ -194,10 +195,11 @@ class RateLimited(APIError):
 
 
 class Conflict(APIError):
-    """409 from a copier, webhook, rules or hosted EA call: the change doesn't fit what is there
-    now (`conflict`, `too_many_webhooks`, `endpoint_paused`, `not_retrying` or `not_replayable`).
-    On a rule, deleting a rule that holds a lock, lifting one that holds none, or the engine
-    refusing the lift. On hosted EAs, another change is in progress, the account's status doesn't
+    """409 from a copier, webhook, rules, journal or hosted EA call: the change doesn't fit what
+    is there now (`conflict`, `too_many_webhooks`, `endpoint_paused`, `not_retrying` or
+    `not_replayable`). On a rule, deleting a rule that holds a lock, lifting one that holds none,
+    or the engine refusing the lift. On a Journal trade, Journal is off for its account, so it
+    can't be edited. On hosted EAs, another change is in progress, the account's status doesn't
     allow it or its kill switch is on. Nothing was changed: `message` says why."""
 
 
@@ -205,6 +207,13 @@ class KillSwitchEngaged(APIError):
     """423 kill_switch_engaged: new exposure is refused until every lock on the kill switch is
     lifted. A rule can hold it too: lifting the account's kill switch takes off only the manual
     lock, and the answer still has `engaged: true` with `message` naming the rule."""
+
+
+class ReadOnlyAccount(APIError):
+    """403 read_only: the account is logged in with its investor (read-only) password, so it
+    can't trade. From trade calls, close-all and engaging the kill switch. Nothing was sent, and
+    the call is never retried. Change the account's password to its trading (master) password to
+    trade. Reads still work."""
 
 
 class RuleBlocked(APIError):
@@ -361,6 +370,7 @@ ERROR_CLASSES: dict[str, type[APIError]] = {
     "rate_limited": RateLimited,
     "kill_switch_engaged": KillSwitchEngaged,
     "rule_blocked": RuleBlocked,
+    "read_only": ReadOnlyAccount,
     "billing_hold": BillingHold,
     "account_not_connected": AccountUnavailable,
     "bridge_outdated": AccountUnavailable,

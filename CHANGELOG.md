@@ -3,7 +3,7 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
-## 0.9.1 (unreleased)
+## 0.9.1 (Dec 29, 2026)
 
 Built from the API document snapshot, fingerprint `e6118b3fe690`. No call, type name or field
 changed. Every 0.9.0 call works as before.

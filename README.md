@@ -9,13 +9,13 @@ the Trade journal and Hosted EAs.
 ## Why
 
 The terminal (or cTrader connection) runs at Brokersocket, so your code runs anywhere Python does:
-one `pip install`, no terminal on your machine, and typed answers. It covers every call in the API
+one `pip install`, no terminal on your machine and typed answers. It covers every call in the API
 document (21 account calls, 18 Trade copier calls, 13 webhook calls, 13 rules calls, 8 Trade
 journal calls and 19 Hosted EA calls) and the price stream.
 
 | | The MetaTrader5 package | brokersocket |
 | --- | --- | --- |
-| Runs on | Windows only (its wheels on PyPI are all `win_amd64`, checked 9 Nov 2026) | Linux, macOS, Windows |
+| Runs on | Windows only (its wheels on PyPI are all `win_amd64`, checked Nov 9, 2026) | Linux, macOS, Windows |
 | Needs | An MT5 terminal running on the same machine | A Brokersocket account; the terminal is hosted |
 | Accounts | MT5 | MT5, MT4 and cTrader, through the same calls |
 
@@ -144,7 +144,7 @@ match request.state:
 
 On every platform the retcodes are MT5's. `completed` means the trade server completed the
 request, whatever it was: a market order filled, but also a pending order placed, an order modified
-or cancelled, or stops set. So `accepted` (completed, placed or partial) says the trade server took
+or canceled, or stops set. So `accepted` (completed, placed or partial) says the trade server took
 the request, not that anything filled. A fill shows as a deal:
 `result["deal"]` is non-zero (and `sent["action"]` is `"deal"`). A pending order that was placed
 has `result["order"]` set and `result["deal"]` 0.
@@ -156,9 +156,9 @@ a cTrader one code `not_supported_on_ctrader`). A
 state this SDK doesn't know yet comes through as its string,
 neither accepted nor final. See [Errors and retcodes](https://docs.brokersocket.com/errors).
 
-### What a close realised
+### What a close realized
 
-A close (`positions.close`, `positions.close_by`) carries `realised`: what it realised, from the
+A close (`positions.close`, `positions.close_by`) carries `realised`: what it realized, from the
 broker's closing deals. So does, on a netting account, a market order naming no position, or a
 pending order once it fills, since either may reduce, close or reverse the symbol's position. So
 do the requests in a close-all's and the kill switch's `closed`, and a lookup. It is `None` when
@@ -182,13 +182,13 @@ acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 
 closed = acct.requests.get("req_5f0c2a9e41d7b3a8c6e2f190")
 realised = closed.realised
-if realised is None:  # closed nothing, or recorded before realised existed
-    print("no realised data: read its deals in acct.history.deals(...)")
+if realised is None:  # closed nothing, or recorded before the field existed
+    print("no realized data: read its deals in acct.history.deals(...)")
 elif "profit" in realised:  # status "known": every closing deal is in
     net = realised["profit"] + realised["commission"] + realised["swap"] + realised["fee"]
-    print("realised", net, realised["currency"], "from deals", realised["deals"])
+    print("realized", net, realised["currency"], "from deals", realised["deals"])
 else:  # "pending" or "unknown": no amounts yet, look it up again later
-    print("realised", realised["status"], "so far deals", realised["deals"])
+    print("realized", realised["status"], "so far deals", realised["deals"])
 ```
 
 ## MT5, MT4 and cTrader
@@ -360,13 +360,13 @@ print(outcome["flat"], len(outcome["closed"]), len(outcome["failed"]))
 
 Each close is recorded under the call's idempotency key and the position's ticket, so the same key
 never sends a second close for a position. Each entry in `closed` is a close sent, with its
-request and what it realised so far; `failed` lists the positions nothing reached the broker for,
+request and what it realized so far; `failed` lists the positions nothing reached the broker for,
 and why. Pending orders are left alone. Its failures follow the trade calls' rules: if the call
 may have reached the host and no answer came back, it raises `OutcomeUnknown` with the key, and
 calling again with that key is safe.
 
 `cancel_pending=True` flattens the whole account: it cancels every pending order, closes every
-position open after that (an order may fill while it is cancelled), and reads the account again.
+position open after that (an order may fill while it is canceled), and reads the account again.
 It takes no `symbol`, `side` or `magic` (`InvalidRequest`, nothing sent). The outcome adds
 `cancellations` (each removal sent, a rejected one included), `cancel_failed` (each order nothing
 reached the broker for) and `orders_remaining`. It closes everything on the account, so the
@@ -436,7 +436,8 @@ An exception means there is no recorded request in hand. Every exception derives
 are not paid for (distinct from `BillingHold`, 423); nothing was changed. `ReadOnlyAccount` is a
 `403 read_only`: the account is logged in with its investor (read-only) password, so it can't trade
 or engage the kill switch; nothing was sent, and reads still work. Change the account's password to
-its trading (master) password to trade. `RateLimited` is a `429 rate_limited`,
+its trading (master) password to trade. A cTrader account connected with read-only access gets it
+too: connect its cTrader ID again with trading access. `RateLimited` is a `429 rate_limited`,
 over the gateway's request rate or with too many reads in progress on one account (or `busy` from
 the compile or upload service); nothing was sent, and its `retry_after` is the wait in seconds.
 Every account call (reads, order checks, the kill switch and trade calls), `rules.preview`,
@@ -530,10 +531,11 @@ except AccountUnavailable as error:
     print("engaged, but the terminal didn't answer:", error.kill_switch)
 ```
 
-On an account with Hosted EAs, the EAs are stopped before anything is engaged. When they can't be
-stopped, `engage` tries again, then raises `Unavailable` with the code `hosted_ea_not_stopped`:
-unlike `AccountUnavailable`, the switch is not engaged, nothing was blocked, deleted or closed,
-and the EAs may still be trading. Engage it again shortly.
+On an account with Hosted EAs, new orders are blocked first, then the EAs are stopped, then
+pending orders are canceled and positions closed. When the EAs can't be stopped, `engage` tries
+again, then raises `Unavailable` with the code `hosted_ea_not_stopped`: the switch is engaged and
+blocks new orders, but nothing was canceled or closed, and the EAs may still be trading. The switch
+view is in `error.body["kill_switch"]`. Engage it again shortly to stop them and close what is open.
 
 ## Trade copier
 
@@ -550,7 +552,7 @@ automate it:
   closes and reductions of copied positions still reach the Followers. `change_follower(copier,
   follower, {"resume": True})` resumes a Follower paused by `conflict` or `spec_drift`.
   `remove_follower` and `delete` stop everything: copied positions stay open and nothing manages
-  them any more.
+  them anymore.
 - **The copier's kill switch closes positions.** `engage_kill_switch(copier)` closes every copied
   position on every Follower and skips new copies until `lift_kill_switch(copier)`; the Master is
   not touched, and lifting reopens nothing. An account's own kill switch is `acct.kill_switch`.
@@ -606,7 +608,7 @@ which stores nothing. Rules act for the key's workspace, on the accounts you nam
   again. `acct.kill_switch.lift()` removes only the manual lock and answers `engaged: True` while a
   rule still holds the switch.
 - **Orders past a rule's limit are refused.** They raise `RuleBlocked` (`rule_blocked`, 423), never
-  retried, with the rule and its limit in `message`. Closing positions, cancelling orders and setting
+  retried, with the rule and its limit in `message`. Closing positions, canceling orders and setting
   stops still work.
 
 ```python
@@ -1004,7 +1006,7 @@ the API of this SDK, and the changelog says how. Report bugs in this SDK on
 [GitHub issues](https://github.com/brokersocket/brokersocket-python/issues). Questions about your account
 or billing go to [support@brokersocket.com](mailto:support@brokersocket.com).
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE).
 

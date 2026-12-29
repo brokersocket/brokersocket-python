@@ -111,7 +111,7 @@ class PartnerAccountDeleted(TypedDict):
 
 
 class PartnerServer(TypedDict):
-    """One server in a broker catalogue."""
+    """One server in a broker catalog."""
 
     server: str
     company: str | None
@@ -147,7 +147,7 @@ class PartnerCapacity(TypedDict):
     environments: list[PartnerCapacityEnvironment]
 
 
-# The Partner API's webhook events, in the catalogue's order.
+# The Partner API's webhook events, in the catalog's order.
 PartnerEventType: TypeAlias = (
     Literal[
         "account.connected",

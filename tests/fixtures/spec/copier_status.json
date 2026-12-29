@@ -23,7 +23,7 @@
             "swap": -1.2
           }
         ],
-        "feed": "push"
+        "feed": null
       },
       "followers": [
         {
@@ -82,7 +82,7 @@
             "swap": -1.2
           }
         ],
-        "feed": "push"
+        "feed": null
       },
       "followers": [
         {
@@ -147,7 +147,7 @@
             "swap": -1.2
           }
         ],
-        "feed": "push"
+        "feed": null
       },
       "followers": [
         {
@@ -155,7 +155,7 @@
           "account": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d7a10",
           "connected": false,
           "status": "disconnected",
-          "reason": "The follower's host did not answer.",
+          "reason": "Brokersocket couldn't reach the follower's account just now.",
           "symbol": null,
           "symbols": [],
           "balance": null,
@@ -169,7 +169,7 @@
         }
       ],
       "unanswered_hosts": [
-        "ny-01"
+        "new-york"
       ],
       "checked_ms": 1796911513020
     }
@@ -199,11 +199,11 @@
   "503": {
     "not_ready": {
       "error": "not_ready",
-      "message": "The gateway has not loaded its routing table yet."
+      "message": "Brokersocket is still starting up. Try again shortly."
     },
     "control_unavailable": {
       "error": "control_unavailable",
-      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+      "message": "Brokersocket is temporarily unavailable. Try again shortly."
     }
   }
 }

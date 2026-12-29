@@ -14,7 +14,7 @@ The rules, in short (the README has them for users):
   nothing was sent.
 - No new attempt starts after the retry deadline, counted from the start of the first attempt.
 - A copier, webhook, rules, journal or hosted EA change is sent once: it carries no key, so a
-  repeat can't be recognised.
+  repeat can't be recognized.
 - The compile, upload and download services get their own grant or nothing, never the API key.
 """
 
@@ -464,8 +464,9 @@ SAFE_POLICY: dict[str, Policy] = {
     "account_not_connected": _STOP,
     "bridge_outdated": _STOP,
     "account_restarting": _STOP,
-    # Engaging the kill switch: the account's Hosted EAs couldn't be stopped, so nothing was
-    # engaged or closed. Engaging it again is safe.
+    # Engaging the kill switch: the switch is engaged and blocks new orders, but the account's
+    # Hosted EAs couldn't be stopped, so they may still trade and nothing was canceled or closed.
+    # Engaging it again shortly is safe.
     "hosted_ea_not_stopped": Policy("yes"),
     "engine_busy": Policy("yes"),
     "history_syncing": Policy("if_retry_after"),

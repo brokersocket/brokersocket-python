@@ -135,25 +135,42 @@
           }
         ]
       },
-      "message": "The kill switch is engaged, but the account's terminal did not answer, so nothing was closed. Engage it again once the terminal is connected."
+      "message": "The kill switch is engaged, but the account could not be reached, so nothing was closed. Engage it again once the account is connected."
     },
     "engine_busy": {
       "error": "engine_busy",
-      "message": "The engine has too many calls in flight; try again."
+      "message": "Too many calls are in progress right now. Try again shortly."
     },
     "engine_unavailable": {
       "error": "engine_unavailable",
-      "message": "The account's engine is not connected."
+      "message": "Brokersocket couldn't reach this account just now. Try again shortly, and send a trade again only with the same Idempotency-Key."
     },
     "hosted_ea_not_stopped": {
       "error": "hosted_ea_not_stopped",
-      "message": "The account's hosted EAs could not be stopped, so the kill switch was not engaged and nothing was closed. Engage it again shortly."
+      "kill_switch": {
+        "engaged": true,
+        "since": 1794064225,
+        "deviation": 20,
+        "locks": [
+          {
+            "source": "manual",
+            "rule": null,
+            "name": null,
+            "template": null,
+            "since_ms": 1794064225310,
+            "auto_lift_at_ms": null,
+            "flatten": false,
+            "message": "The kill switch was engaged."
+          }
+        ]
+      },
+      "message": "The kill switch is blocking new orders, but the account's Hosted EAs couldn't be stopped, so they may still trade and nothing was closed. Engage it again shortly."
     }
   },
   "504": {
     "engine_timeout": {
       "error": "engine_timeout",
-      "message": "The account's engine did not answer in time."
+      "message": "This account didn't answer in time. A trade may have gone through, so only send it again with the same Idempotency-Key."
     }
   }
 }

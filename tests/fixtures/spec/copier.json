@@ -85,7 +85,7 @@
       "revision": 5,
       "applied": false,
       "pending_hosts": [
-        "lon-02"
+        "london"
       ],
       "master": {
         "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
@@ -180,11 +180,11 @@
   "503": {
     "not_ready": {
       "error": "not_ready",
-      "message": "The gateway has not loaded its routing table yet."
+      "message": "Brokersocket is still starting up. Try again shortly."
     },
     "control_unavailable": {
       "error": "control_unavailable",
-      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+      "message": "Brokersocket is temporarily unavailable. Try again shortly."
     }
   }
 }

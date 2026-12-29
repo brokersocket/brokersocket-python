@@ -66,17 +66,17 @@
   "503": {
     "engine_busy": {
       "error": "engine_busy",
-      "message": "The engine has too many calls in flight; try again."
+      "message": "Too many calls are in progress right now. Try again shortly."
     },
     "engine_unavailable": {
       "error": "engine_unavailable",
-      "message": "The account's engine is not connected."
+      "message": "Brokersocket couldn't reach this account just now. Try again shortly, and send a trade again only with the same Idempotency-Key."
     }
   },
   "504": {
     "engine_timeout": {
       "error": "engine_timeout",
-      "message": "The account's engine did not answer in time."
+      "message": "This account didn't answer in time. A trade may have gone through, so only send it again with the same Idempotency-Key."
     }
   }
 }

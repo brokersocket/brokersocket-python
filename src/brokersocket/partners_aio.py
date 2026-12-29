@@ -250,7 +250,7 @@ class Brokers:
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> PartnerServerList:
-        """The catalogued MT5 or MT4 servers whose name or company holds `q`."""
+        """The cataloged MT5 or MT4 servers whose name or company holds `q`."""
         params = servers_query(q, limit)
         spec = partner_read("list_broker_servers", brokers_path(platform, "/servers"), params)
         return cast(PartnerServerList, await self._requester.call(spec, timeout, max_retries))

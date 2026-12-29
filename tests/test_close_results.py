@@ -1,4 +1,4 @@
-"""What a close realised, close-all's opt-in flatten, and MT5's filling mode left to the symbol
+"""What a close realized, close-all's opt-in flatten, and MT5's filling mode left to the symbol
 on orders and closes.
 
 Each test replays answers at the HTTP transport (the document's own examples where it has one)
@@ -66,7 +66,7 @@ KNOWN = {
 }
 
 
-# What a close realised, on every path that answers a close.
+# What a close realized, on every path that answers a close.
 
 
 @pytest.mark.parametrize("flavour", FLAVOURS)
@@ -118,7 +118,7 @@ def test_a_close_by_answers_what_both_positions_realised(
     [
         ("closed", KNOWN),
         ("closed_deals_pending", {"status": "pending", "deals": []}),
-        # An order that only opened, and a rejection, closed nothing: no realised at all.
+        # An order that only opened, and a rejection, closed nothing: no `realised` at all.
         ("done", None),
         ("trade_rejected", None),
         ("not_sent", None),

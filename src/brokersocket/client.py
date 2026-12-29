@@ -1098,7 +1098,7 @@ class Copiers:
         return cast(Copier, self._call(spec, timeout, None))
 
     def delete(self, copier_id: str, *, timeout: float | None = None) -> CopierDeleted:
-        """Delete a copier. Copied positions stay open and nothing closes them any more: to
+        """Delete a copier. Copied positions stay open and nothing closes them anymore: to
         keep closes flowing, pause it instead."""
         spec = control_change("delete_copier", "DELETE", copier_path(copier_id))
         return cast(CopierDeleted, self._call(spec, timeout, None))

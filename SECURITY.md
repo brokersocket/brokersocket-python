@@ -2,7 +2,7 @@
 
 Please report a vulnerability in this SDK privately to
 [security@brokersocket.com](mailto:security@brokersocket.com), not in a public issue. Say what you found
-and how to reproduce it. We will answer within two working days.
+and how to reproduce it. We will answer within two business days.
 
 Never put an API key, an account id that isn't the docs' example, or anything from your account
 in an issue, a pull request or a test. If a key may have leaked, roll it on the dashboard's

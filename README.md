@@ -9,7 +9,7 @@ the Trade journal and Hosted EAs.
 ## Why
 
 The terminal (or cTrader connection) runs at Brokersocket, so your code runs anywhere Python does:
-one `pip install`, no terminal on your machine, and typed answers. It covers every call in the API
+one `pip install`, no terminal on your machine and typed answers. It covers every call in the API
 document (21 account calls, 18 Trade copier calls, 13 webhook calls, 13 rules calls, 8 Trade
 journal calls and 19 Hosted EA calls) and the price stream.
 
@@ -182,13 +182,13 @@ acct = Brokersocket().account("acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f")
 
 closed = acct.requests.get("req_5f0c2a9e41d7b3a8c6e2f190")
 realised = closed.realised
-if realised is None:  # closed nothing, or recorded before realised existed
-    print("no realised data: read its deals in acct.history.deals(...)")
+if realised is None:  # closed nothing, or recorded before the field existed
+    print("no realized data: read its deals in acct.history.deals(...)")
 elif "profit" in realised:  # status "known": every closing deal is in
     net = realised["profit"] + realised["commission"] + realised["swap"] + realised["fee"]
-    print("realised", net, realised["currency"], "from deals", realised["deals"])
+    print("realized", net, realised["currency"], "from deals", realised["deals"])
 else:  # "pending" or "unknown": no amounts yet, look it up again later
-    print("realised", realised["status"], "so far deals", realised["deals"])
+    print("realized", realised["status"], "so far deals", realised["deals"])
 ```
 
 ## MT5, MT4 and cTrader
@@ -552,7 +552,7 @@ automate it:
   closes and reductions of copied positions still reach the Followers. `change_follower(copier,
   follower, {"resume": True})` resumes a Follower paused by `conflict` or `spec_drift`.
   `remove_follower` and `delete` stop everything: copied positions stay open and nothing manages
-  them any more.
+  them anymore.
 - **The copier's kill switch closes positions.** `engage_kill_switch(copier)` closes every copied
   position on every Follower and skips new copies until `lift_kill_switch(copier)`; the Master is
   not touched, and lifting reopens nothing. An account's own kill switch is `acct.kill_switch`.

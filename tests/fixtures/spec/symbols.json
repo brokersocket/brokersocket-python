@@ -44,33 +44,33 @@
   "503": {
     "account_not_connected": {
       "error": "account_not_connected",
-      "message": "The account's terminal is not connected."
+      "message": "The account is not connected. Start it if it is stopped, or try again shortly."
     },
     "engine_busy": {
       "error": "engine_busy",
-      "message": "The engine has too many calls in flight; try again."
+      "message": "Too many calls are in progress right now. Try again shortly."
     },
     "engine_unavailable": {
       "error": "engine_unavailable",
-      "message": "The account's engine is not connected."
+      "message": "Brokersocket couldn't reach this account just now. Try again shortly, and send a trade again only with the same Idempotency-Key."
     },
     "symbol_too_large": {
       "error": "symbol_too_large",
-      "message": "The account's terminal did not list its symbols."
+      "message": "One of the account's symbols is too large to list."
     },
     "terminal_error": {
       "error": "terminal_error",
-      "message": "The account's terminal did not answer about the symbol."
+      "message": "The symbol couldn't be read just now. Try again shortly."
     }
   },
   "504": {
     "engine_timeout": {
       "error": "engine_timeout",
-      "message": "The account's engine did not answer in time."
+      "message": "This account didn't answer in time. A trade may have gone through, so only send it again with the same Idempotency-Key."
     },
     "terminal_timeout": {
       "error": "terminal_timeout",
-      "message": "The account's terminal did not answer in time."
+      "message": "The account did not answer in time. Try again shortly."
     }
   }
 }

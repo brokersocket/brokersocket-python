@@ -481,12 +481,12 @@ class Positions(_Resource):
 
         Each close is recorded under the idempotency key and the position's ticket, so sending
         the same key again never sends a second close for a position. Each entry in `closed`
-        carries its request with what the close realised so far (`realised`). On MT5, without
+        carries its request with what the close realized so far (`realised`). On MT5, without
         `type_filling` each close takes its symbol's mode as `close` does, but is never refused
         for it: where the symbol leaves no mode to pick, the close goes with "return".
 
         Pending orders are left alone unless `cancel_pending` is True: then every pending order
-        is cancelled first, every position open after that is closed, and the account is read
+        is canceled first, every position open after that is closed, and the account is read
         again. It flattens the whole account, so it takes no `symbol`, `side` or `magic`
         (InvalidRequest, nothing sent). The outcome adds `cancellations` (removals sent),
         `cancel_failed` (orders nothing reached the broker for) and `orders_remaining`, and
@@ -844,16 +844,19 @@ class KillSwitch(_Resource):
         timeout: float | None = None,
         max_retries: int | None = None,
     ) -> KillSwitchOutcome:
-        """Engage the kill switch: close every position and cancel every pending order, and
-        refuse new exposure until it is lifted. Safe to repeat: engaging again retries what is
-        left. If the terminal doesn't answer, AccountUnavailable carries `kill_switch`: the
-        switch is engaged all the same. An account's Hosted EAs are stopped first, and when they
-        can't be, it raises Unavailable with code `hosted_ea_not_stopped` after the retries: the
-        switch is not engaged, nothing was closed, and the EAs may still be trading, so engage it
-        again shortly. Each entry in `closed` carries its request with what the close realised so
-        far (`realised`). On MT5 each close takes its symbol's filling mode as
-        `positions.close` does without `type_filling`, and goes with "return" where the symbol
-        leaves no mode to pick.
+        """Engage the kill switch: block new exposure until it is lifted, close every position
+        and cancel every pending order. On an account with Hosted EAs, new orders are blocked
+        first, then the EAs are stopped, then orders are canceled and positions closed. Safe to
+        repeat: engaging again retries what is left. If the terminal doesn't answer,
+        AccountUnavailable carries `kill_switch`: the switch is engaged all the same. When the
+        account's Hosted EAs can't be stopped, it raises Unavailable with code
+        `hosted_ea_not_stopped` after the retries: the switch is engaged and blocks new orders,
+        but the EAs may still be trading and nothing was canceled or closed. The switch view is in
+        `error.body["kill_switch"]`; engage it again shortly to stop them and close what is open.
+        Each entry in `closed` carries its request with what the close realized so far
+        (`realised`). On MT5 each close takes its symbol's filling mode as `positions.close`
+        does without `type_filling`, and goes with "return" where the symbol leaves no mode to
+        pick.
         """
         body = None if deviation is None else json_body({"deviation": deviation})
         spec = safe("engage_kill_switch", "POST", self._account, "/kill-switch", body=body)
@@ -1059,7 +1062,7 @@ class Copiers:
 
     Reads are tried again like any read. A change (create, update, delete, the kill switch, a
     Follower or symbol change) is sent once and never repeated, since the copier service can't
-    recognise a repeat: if it raises APIConnectionError, or Unavailable with code
+    recognize a repeat: if it raises APIConnectionError, or Unavailable with code
     control_unavailable, the change may have been made, so read the copier before sending it
     again. Answers are the API's JSON as it came.
     """
@@ -1673,8 +1676,9 @@ class Journal:
         tz: str | None = None,
         timeout: float | None = None,
     ) -> JournalDayShown:
-        """Write a date's premarket and debrief notes and tick its routine. A field left out keeps
-        its value, and a note is replaced whole. `account` and `tz` shape the day it answers."""
+        """Write a date's premarket and debrief notes and check off its routine. A field left
+        out keeps its value, and a note is replaced whole. `account` and `tz` shape the day it
+        answers."""
         params = query(account=account, tz=tz)
         spec = control_change("update_journal_day", "PATCH", journal_day_path(date), body, params)
         return cast(JournalDayShown, self._requester.call(spec, timeout, None))

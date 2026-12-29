@@ -3,7 +3,30 @@
 Each release names the API document snapshot it was built from (`openapi.json`, with the
 fingerprint `python scripts/spec_diff.py --fingerprint openapi.json` prints).
 
-## 0.9.0 (28 Dec 2026)
+## 0.9.1 (unreleased)
+
+Built from the API document snapshot, fingerprint `e6118b3fe690`. No call, type name or field
+changed. Every 0.9.0 call works as before.
+
+### Changed
+
+- Engaging an account's kill switch now blocks new orders first, then stops its Hosted EAs, then
+  cancels pending orders and closes positions. `503 hosted_ea_not_stopped` now means the switch
+  is engaged and blocks new orders, but the Hosted EAs couldn't be stopped: they may still
+  trade, and nothing was canceled or closed. The answer's `kill_switch` view is in
+  `error.body["kill_switch"]`; engage it again shortly.
+- `403 read_only` now also covers a cTrader account connected with read-only access: connect its
+  cTrader ID again with trading access.
+- A ticket in the path that isn't a whole number now answers 400 `invalid_request` with a JSON
+  body, raising `InvalidRequest`; an empty 400 body is still handled the same way.
+- `feed` on the copier's live Master (`CopierMasterLive`) is marked deprecated in the document.
+- US English in the documentation and docstrings.
+
+### Spec
+
+- Synced `openapi.json` with the published document. Still 92 operations.
+
+## 0.9.0 (Dec 28, 2026)
 
 Built from the API document snapshot, fingerprint `b20feab1aae8`, which adds the `read_only`
 refusal. Adds the Partner API clients (`BrokersocketPartners` and `AsyncBrokersocketPartners`) for
@@ -43,7 +66,7 @@ managing partner webhooks. Every 0.8.0 call works as before.
 - Synced `openapi.json` with the published document, which adds the `read_only` refusal and the
   Journal `409 conflict`. Still 92 operations.
 
-## 0.8.0 (27 Dec 2026)
+## 0.8.0 (Dec 27, 2026)
 
 Built from the API document snapshot, fingerprint `13c636ce307e`, which adds the Trade journal and
 Hosted EAs. Every 0.7.0 call works as before.
@@ -91,7 +114,7 @@ Hosted EAs. Every 0.7.0 call works as before.
 
 - 92 operations, up from 65: 8 under `/v1/journal` and 19 under `/v1/ea`.
 
-## 0.7.0 (23 Dec 2026)
+## 0.7.0 (Dec 23, 2026)
 
 Built from the API document snapshot, fingerprint `8a182118e9b1`, which adds Rules and removes the
 Trade copier's daily drawdown limit.
@@ -113,7 +136,7 @@ Trade copier's daily drawdown limit.
   the SDK never fills in. Calls have the copier calls' 95 s default attempt timeout.
 - `RuleBlocked` for `423 rule_blocked`, raised when an order would cross a rule's limit on the
   account. Never retried: nothing was sent. If an earlier attempt may have been sent, the call ends
-  as `OutcomeUnknown` with `RuleBlocked` as its cause. Closing positions, cancelling orders and
+  as `OutcomeUnknown` with `RuleBlocked` as its cause. Closing positions, canceling orders and
   setting stops still work.
 - Types for the Rules schemas in `brokersocket.types`, with `RuleRefusal` and `KillSwitchLockView`,
   plus `locks` and `message` on `KillSwitchView`, `swap` on `CopierPosition` and `connected` on
@@ -132,7 +155,7 @@ Trade copier's daily drawdown limit.
 
 - 65 operations, up from 52: the 13 under `/v1/rules`.
 
-## 0.6.1 (22 Dec 2026)
+## 0.6.1 (Dec 22, 2026)
 
 Built from the API document snapshot, fingerprint `fb2652227b60`. No API or behavior changes from
 `0.6.0`.
@@ -142,7 +165,7 @@ Built from the API document snapshot, fingerprint `fb2652227b60`. No API or beha
 - Synced `openapi.json` with the published document, which rewords the description of `feed` on
   `CopierMasterLive`.
 
-## 0.6.0 (22 Dec 2026)
+## 0.6.0 (Dec 22, 2026)
 
 Built from the API document snapshot, fingerprint `865f349692d2`, which removes the sandbox
 copier. Its methods and types are gone from the SDK too. Engaging the kill switch on an account
@@ -171,7 +194,7 @@ with Hosted EAs has its own failure.
 - 52 operations, without `POST /v1/copiers/sandbox` and `POST /v1/copiers/{copier}/sandbox-tests`.
   Removing a Follower no longer answers `409`.
 
-## 0.5.0 (17 Dec 2026)
+## 0.5.0 (Dec 17, 2026)
 
 Built from the API document snapshot, fingerprint `c6aa26279af0`, which adds Trade copier
 Follower settings (the price stream is a WebSocket, not in the document). Live prices over one
@@ -212,15 +235,15 @@ WebSocket per account. Every 0.4.0 call works as before.
 - New dependency: `websockets>=14,<17`. The stream never follows a redirect, and websockets'
   DEBUG lines, which list the opening request's headers, are left out of its log.
 
-## 0.4.0 (13 Dec 2026)
+## 0.4.0 (Dec 13, 2026)
 
-Built from the API document snapshot, fingerprint `4ff6b2e8aa5f`: what a close realised, an
+Built from the API document snapshot, fingerprint `4ff6b2e8aa5f`: what a close realized, an
 opt-in flatten for close-all, and a filling mode MT5 picks from the symbol. Every 0.3.1 call works
 as before, with the same defaults.
 
 ### Added
 
-- `TradeRequest.realised`: what a request realised from the broker's closing deals, typed as
+- `TradeRequest.realised`: what a request realized from the broker's closing deals, typed as
   `Realised` (`RealisedKnown` or `RealisedAwaited`). `status` "known" carries `profit`,
   `commission`, `swap`, `fee`, `currency` and `deals`; "pending" and "unknown" carry only the
   `deals` known so far, never 0 in place of amounts. `None` when the request closed nothing.
@@ -270,7 +293,7 @@ as before, with the same defaults.
   `filling_unavailable`, 404 `no_such_symbol` and 503 `terminal_error`. Close-all and the kill
   switch: on MT5 a close whose symbol leaves no mode goes with "return".
 
-## 0.3.1 (13 Dec 2026)
+## 0.3.1 (Dec 13, 2026)
 
 Built from the API document snapshot, fingerprint `b1b6fa968788`, which adds two Trade copier
 response fields. No method changes from `0.3.0`.
@@ -281,7 +304,7 @@ response fields. No method changes from `0.3.0`.
   (copies its host holds open, or `None` while unknown).
 - README links to the website, interactive API demo, SDK documentation and free MT5 sandbox.
 
-## 0.3.0 (12 Dec 2026)
+## 0.3.0 (Dec 12, 2026)
 
 cTrader accounts, the Trade copier and webhooks. The SDK now covers all 54 operations of the API
 document: 21 account calls, 20 Trade copier calls and 13 webhook calls, on `Brokersocket` and
@@ -370,7 +393,7 @@ MT4 accounts. Brokersocket hosts MT4 accounts as well as MT5 ones, behind the sa
 - Built from the API document snapshot, fingerprint `02c8e84aa5b9`. The `magic_reserved`,
   `trade_rejected`, `not_executed` and `bad_command` descriptions now cover MT4.
 
-## 0.1.1 (7 Dec 2026)
+## 0.1.1 (Dec 7, 2026)
 
 - Added MetaTrader 5 / MT5 search keywords and updated package metadata and support contact. No code or API changes from `0.1.0`.
 

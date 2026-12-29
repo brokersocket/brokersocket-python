@@ -206,11 +206,11 @@
   "503": {
     "not_ready": {
       "error": "not_ready",
-      "message": "The gateway has not loaded its routing table yet."
+      "message": "Brokersocket is still starting up. Try again shortly."
     },
     "control_unavailable": {
       "error": "control_unavailable",
-      "message": "Brokersocket couldn't reach its control plane. Try again shortly."
+      "message": "Brokersocket is temporarily unavailable. Try again shortly."
     }
   }
 }

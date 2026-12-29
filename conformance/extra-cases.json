@@ -177,7 +177,7 @@
     },
     {
       "id": "k-engage-hosted-ea-not-stopped-then-ok",
-      "title": "engaging the kill switch retries hosted_ea_not_stopped: nothing was engaged yet",
+      "title": "engaging the kill switch retries hosted_ea_not_stopped: engaged, but nothing closed yet",
       "call": "engage_kill_switch",
       "attempts": [
         {"respond": {"status": 503, "body": {"error": "hosted_ea_not_stopped", "message": "..."}}},
@@ -187,7 +187,7 @@
     },
     {
       "id": "k-engage-hosted-ea-not-stopped-exhausted",
-      "title": "503 hosted_ea_not_stopped on engage until retries run out raises Unavailable, never AccountUnavailable: the switch is not engaged",
+      "title": "503 hosted_ea_not_stopped on engage until retries run out raises Unavailable, never AccountUnavailable: engaged, but the Hosted EAs still run",
       "call": "engage_kill_switch",
       "attempts": [
         {"respond": {"status": 503, "body": {"error": "hosted_ea_not_stopped", "message": "..."}}},

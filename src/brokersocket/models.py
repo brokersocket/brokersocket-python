@@ -40,11 +40,11 @@ class TradeRequest:
     - pending, unknown: None
 
     `completed` means MT5 completed the request, whatever it was: a market order filled, but
-    also a pending order placed, an order modified or cancelled, stops set. A fill shows as a
+    also a pending order placed, an order modified or canceled, stops set. A fill shows as a
     deal: `result["deal"]` is non-zero (and `sent["action"]` is "deal"). A placed pending order
     has `result["order"]` set and `result["deal"]` 0.
 
-    `realised` is what the request realised, from the broker's closing deals: None when the
+    `realised` is what the request realized, from the broker's closing deals: None when the
     request is known to have closed nothing (an order that only opened or added, a rejection,
     any request but a close, a close by or a netting order). Its `status` is:
 

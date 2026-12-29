@@ -46,7 +46,7 @@
   "422": {
     "history_limit": {
       "error": "history_limit",
-      "message": "The range starts before the oldest bar the terminal keeps: the terminal keeps 100000 bars of M1."
+      "message": "The range starts before the oldest bar available."
     },
     "invalid_request": {
       "error": "invalid_request",
@@ -62,7 +62,7 @@
   "503": {
     "account_not_connected": {
       "error": "account_not_connected",
-      "message": "The account's terminal is not connected."
+      "message": "The account is not connected. Start it if it is stopped, or try again shortly."
     },
     "bad_command": {
       "error": "bad_command",
@@ -70,37 +70,37 @@
     },
     "bridge_outdated": {
       "error": "bridge_outdated",
-      "message": "The account's terminal runs bridge protocol v1; restart the account to update it."
+      "message": "The account needs a restart before it can take this call: restart it, then try again."
     },
     "engine_busy": {
       "error": "engine_busy",
-      "message": "The engine has too many calls in flight; try again."
+      "message": "Too many calls are in progress right now. Try again shortly."
     },
     "engine_unavailable": {
       "error": "engine_unavailable",
-      "message": "The account's engine is not connected."
+      "message": "Brokersocket couldn't reach this account just now. Try again shortly, and send a trade again only with the same Idempotency-Key."
     },
     "history_syncing": {
       "error": "history_syncing",
-      "message": "The terminal is still loading EURUSD's history from the broker; ask again in a second."
+      "message": "EURUSD's history is still loading from the broker; ask again in a second."
     },
     "symbol_unavailable": {
       "error": "symbol_unavailable",
-      "message": "The terminal could not add XAUUSD.r to Market Watch, so it has no bars for it."
+      "message": "XAUUSD.r could not be added to the account's Market Watch, so there are no bars for it."
     },
     "terminal_error": {
       "error": "terminal_error",
-      "message": "The account's terminal did not answer about the symbol."
+      "message": "The symbol couldn't be read just now. Try again shortly."
     }
   },
   "504": {
     "engine_timeout": {
       "error": "engine_timeout",
-      "message": "The account's engine did not answer in time."
+      "message": "This account didn't answer in time. A trade may have gone through, so only send it again with the same Idempotency-Key."
     },
     "terminal_timeout": {
       "error": "terminal_timeout",
-      "message": "The account's terminal did not answer in time."
+      "message": "The account did not answer in time. Try again shortly."
     }
   }
 }

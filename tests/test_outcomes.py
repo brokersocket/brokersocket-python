@@ -314,6 +314,25 @@ def test_a_ticket_must_be_a_whole_number(ticket: Any) -> None:
     assert clients.transport.requests == []
 
 
+def test_a_400_invalid_request_on_a_ticket_in_the_path_raises_invalid_request() -> None:
+    body = {
+        "error": "invalid_request",
+        "message": "The ticket in the path must be a whole number.",
+    }
+    clients = scripted(respond(400, body))
+
+    with pytest.raises(InvalidRequest) as caught:
+        clients.sync().account(ACCOUNT).orders.cancel(881402377)
+
+    assert (caught.value.status, caught.value.code, caught.value.body) == (
+        400,
+        "invalid_request",
+        body,
+    )
+    assert caught.value.idempotency_key is not None
+    assert len(clients.transport.requests) == 1
+
+
 def test_engaging_the_kill_switch_sends_a_body_only_with_a_deviation() -> None:
     outcome = {"flat": True, "cancelled": [], "closed": [], "unanswered": [], "kill_switch": {}}
     clients = scripted(respond(200, outcome), respond(200, outcome))
@@ -932,7 +951,7 @@ def test_wait_keeps_its_deadline_when_a_cancelled_lookup_cleans_up_slowly() -> N
         with pytest.raises(brokersocket.APITimeoutError):
             await client.account(ACCOUNT).requests.wait(REQUEST_ID, timeout=0.1)
         took = time.monotonic() - started
-        await asyncio.sleep(0.4)  # let the cancelled lookup wind down before the loop closes
+        await asyncio.sleep(0.4)  # let the canceled lookup wind down before the loop closes
         return took
 
     assert asyncio.run(run()) < 0.2

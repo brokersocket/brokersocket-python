@@ -113,7 +113,7 @@ class NotFound(APIError):
 
 class InvalidRequest(APIError):
     """A field, query parameter or header was refused (422), or a path held a ticket that isn't a
-    whole number (400, with no body). Nothing was sent.
+    whole number (400 `invalid_request`, or 400 with no body). Nothing was sent.
 
     The 422 code `not_supported_on_mt4` means the account is MT4 and the call needs MT5: an
     order check, a stop-limit order, or an expiry at the day's end. `not_supported_on_ctrader`
@@ -213,13 +213,14 @@ class ReadOnlyAccount(APIError):
     """403 read_only: the account is logged in with its investor (read-only) password, so it
     can't trade. From trade calls, close-all and engaging the kill switch. Nothing was sent, and
     the call is never retried. Change the account's password to its trading (master) password to
-    trade. Reads still work."""
+    trade. A cTrader account connected with read-only access gets it too: connect its cTrader ID
+    again with trading access. Reads still work."""
 
 
 class RuleBlocked(APIError):
     """423 rule_blocked: an automation rule on the account limits how much it may take on and
     this order would go past it. `message` names the rule and its limit. Closing positions,
-    cancelling orders and setting stops still work."""
+    canceling orders and setting stops still work."""
 
 
 class BillingHold(APIError):
@@ -261,8 +262,10 @@ class HistorySyncing(APIError):
 class Unavailable(APIError):
     """503 engine_unavailable or 504 engine_timeout, on a call that is safe to repeat.
 
-    On engaging an account's kill switch, 503 hosted_ea_not_stopped: its Hosted EAs couldn't be
-    stopped, so the switch is not engaged and nothing was closed.
+    On engaging an account's kill switch, 503 hosted_ea_not_stopped: the switch is engaged and
+    blocks new orders, but its Hosted EAs couldn't be stopped, so they may still trade and nothing
+    was canceled or closed. The switch view is in `error.body["kill_switch"]`; engage it again
+    shortly to stop them and close what is open.
 
     On a copier, webhook, rules, journal or hosted EA call: 503 not_ready (the gateway hasn't
     loaded its routing table, so nothing was forwarded), host_unavailable (a copier, rule or

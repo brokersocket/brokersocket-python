@@ -150,9 +150,9 @@
       },
       "result": {
         "error": "not_executed",
-        "message": "The account's terminal never sent the request to the trade server: its send ledger has no entry for it, and it can no longer arrive."
+        "message": "The request did not execute: it was never sent to the trade server, and it can no longer arrive."
       },
-      "message": "The request did not execute: the account's terminal never sent it to the trade server.",
+      "message": "The request did not execute: it was never sent to the trade server.",
       "error": "not_executed",
       "settlement": "evidence"
     },
@@ -180,9 +180,9 @@
       },
       "result": {
         "error": "busy",
-        "message": "The account's terminal did not send the request: 1000 trading commands are waiting for the trade server"
+        "message": "Not sent: too many trades are waiting for the trade server's answer."
       },
-      "message": "The account's terminal did not send the request: 1000 trading commands are waiting for the trade server",
+      "message": "Not sent: too many trades are waiting for the trade server's answer.",
       "error": "not_sent"
     },
     "pending": {
@@ -271,7 +271,7 @@
         "comment": ""
       },
       "result": null,
-      "message": "The trade server's answer has not arrived in time. Until its outcome is known it blocks conflicting trades on its symbol; it settles when the terminal reports the answer, when the account's records show it, or when the account's owner settles it after checking the broker."
+      "message": "The trade server's answer has not arrived in time. Until its outcome is known it blocks conflicting trades on its symbol; it settles when the answer arrives, when the account's records show it, or when the account's owner settles it after checking the broker."
     }
   },
   "401": {
@@ -303,17 +303,17 @@
   "503": {
     "engine_busy": {
       "error": "engine_busy",
-      "message": "The engine has too many calls in flight; try again."
+      "message": "Too many calls are in progress right now. Try again shortly."
     },
     "engine_unavailable": {
       "error": "engine_unavailable",
-      "message": "The account's engine is not connected."
+      "message": "Brokersocket couldn't reach this account just now. Try again shortly, and send a trade again only with the same Idempotency-Key."
     }
   },
   "504": {
     "engine_timeout": {
       "error": "engine_timeout",
-      "message": "The account's engine did not answer in time."
+      "message": "This account didn't answer in time. A trade may have gone through, so only send it again with the same Idempotency-Key."
     }
   }
 }

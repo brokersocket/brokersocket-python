@@ -51,8 +51,6 @@
             "account.disconnected",
             "account.reconnected",
             "account.status",
-            "kill_switch.engaged",
-            "kill_switch.lifted",
             "billing_hold.on",
             "billing_hold.off"
           ],

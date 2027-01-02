@@ -5,15 +5,18 @@
       "name": "Trade journal sync (EU)",
       "url": "https://example.com/hooks/brokersocket",
       "events": [
-        "kill_switch.*",
+        "rule.*",
         "trading.*"
       ],
       "matches": [
         "deal.created",
         "request.settled",
         "order.closed",
-        "kill_switch.engaged",
-        "kill_switch.lifted"
+        "rule.triggered",
+        "rule.warning",
+        "rule.locked",
+        "rule.unlocked",
+        "rule.attention"
       ],
       "accounts": null,
       "status": "active",

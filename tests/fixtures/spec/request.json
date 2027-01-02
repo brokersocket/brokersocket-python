@@ -126,6 +126,43 @@
       },
       "message": "The request was completed."
     },
+    "no_such_symbol": {
+      "request": "req_5f0c2a9e41d7b3a8c6e2f190",
+      "state": "not_sent",
+      "sent": {
+        "action": "deal",
+        "symbol": "XAUUSD",
+        "type": "buy",
+        "volume": 0.1,
+        "price": 0,
+        "stoplimit": 0,
+        "sl": 1.079,
+        "tp": 0,
+        "deviation": 0,
+        "type_filling": "ioc",
+        "type_time": "gtc",
+        "expiration": 0,
+        "order": 0,
+        "position": 0,
+        "position_by": 0,
+        "magic": 0,
+        "comment": ""
+      },
+      "result": {
+        "error": "no_such_symbol",
+        "message": "The broker has no symbol called XAUUSD.",
+        "suggestions": [
+          "XAUUSD.r",
+          "XAUUSDm"
+        ]
+      },
+      "message": "The broker has no symbol called XAUUSD. Similar symbols on this account: XAUUSD.r, XAUUSDm. Call GET /v1/accounts/acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f/symbols for the full list.",
+      "error": "no_such_symbol",
+      "suggestions": [
+        "XAUUSD.r",
+        "XAUUSDm"
+      ]
+    },
     "not_executed": {
       "request": "req_5f0c2a9e41d7b3a8c6e2f190",
       "state": "not_executed",

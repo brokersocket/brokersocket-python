@@ -3,6 +3,10 @@
     "paused": {
       "ok": true
     },
+    "resumed": {
+      "ok": true,
+      "launch_started_ms": null
+    },
     "restarted": {
       "ok": true,
       "launch_started_ms": 1790000000000

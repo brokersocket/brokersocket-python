@@ -16,8 +16,8 @@
           "balance": 10250.75,
           "equity": 10312.4,
           "answered": true,
-          "kill_switch": {
-            "engaged": false,
+          "account_lock": {
+            "locked": false,
             "locks": []
           },
           "rules": [
@@ -66,7 +66,7 @@
           "balance": null,
           "equity": null,
           "answered": false,
-          "kill_switch": null,
+          "account_lock": null,
           "rules": [
             {
               "rule": "rl_01kc3m9qf2v8s5t6x4b0c1d2e7",

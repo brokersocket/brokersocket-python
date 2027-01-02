@@ -27,7 +27,11 @@
     },
     "no_such_symbol": {
       "error": "no_such_symbol",
-      "message": "The broker has no symbol called XAUUSD.r."
+      "message": "The broker has no symbol called XAUUSD. Similar symbols on this account: XAUUSD.r, XAUUSDm. Call GET /v1/accounts/acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f/symbols for the full list.",
+      "suggestions": [
+        "XAUUSD.r",
+        "XAUUSDm"
+      ]
     }
   },
   "429": {

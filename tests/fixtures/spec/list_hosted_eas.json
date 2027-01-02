@@ -13,6 +13,31 @@
           "can_attach_now": false
         }
       ]
+    },
+    "hosted": {
+      "accounts": [
+        {
+          "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+          "login": 5019284,
+          "server": "Broker-Live",
+          "platform": "mt5",
+          "region": "london",
+          "trial": false,
+          "ea_trial": null,
+          "payment_due": null,
+          "status": "enabled",
+          "placement": "running",
+          "waiting_for_capacity": false,
+          "startup_state": null,
+          "chart_count": 1,
+          "active_charts": 1,
+          "failed_charts": 0,
+          "auto_trading": true,
+          "runner_unavailable": false,
+          "reconnecting": false
+        }
+      ],
+      "eligible": []
     }
   },
   "401": {

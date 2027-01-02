@@ -4,8 +4,6 @@
       "id": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
       "name": "Prop 100k to 200k",
       "status": "active",
-      "kill_switch": false,
-      "kill_switch_at": null,
       "revision": 4,
       "applied": true,
       "pending_hosts": [],
@@ -80,8 +78,6 @@
       "id": "cp_01kc3m9qf2v8s5t6x4b0c1d2e7",
       "name": "Prop 100k to 200k (paused)",
       "status": "paused",
-      "kill_switch": false,
-      "kill_switch_at": null,
       "revision": 5,
       "applied": false,
       "pending_hosts": [

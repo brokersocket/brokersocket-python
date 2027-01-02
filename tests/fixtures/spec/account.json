@@ -20,11 +20,47 @@
       "margin": 21.68,
       "margin_free": 9990.72,
       "server_time": 1794067825,
-      "kill_switch": {
-        "engaged": false,
+      "account_lock": {
+        "locked": false,
         "since": null,
-        "deviation": null,
         "locks": []
+      }
+    },
+    "locked": {
+      "id": "acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f",
+      "login": 5058427372,
+      "server": "FBS-Demo",
+      "status": "connected",
+      "platform": "mt5",
+      "connected": true,
+      "trade_allowed": true,
+      "read_only": false,
+      "company": "FBS Markets Inc.",
+      "currency": "USD",
+      "leverage": 500,
+      "margin_mode": "hedging",
+      "trade_mode": "demo",
+      "balance": 10000,
+      "equity": 10012.4,
+      "credit": 0,
+      "margin": 21.68,
+      "margin_free": 9990.72,
+      "server_time": 1794067825,
+      "account_lock": {
+        "locked": true,
+        "since": 1794064225,
+        "locks": [
+          {
+            "source": "rule",
+            "rule": "rl_01jc8z4m7qk2v9x3t5n6b8w0ya",
+            "name": "Daily loss limit",
+            "template": "daily_loss",
+            "since_ms": 1794064225310,
+            "auto_lift_at_ms": 1794088800000,
+            "flatten": true,
+            "message": "Today's loss reached the limit of 4%."
+          }
+        ]
       }
     }
   },

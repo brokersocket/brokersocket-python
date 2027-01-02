@@ -156,10 +156,6 @@ class DealView(TypedDict):
     time_msc: int
 
 
-class EngageKillSwitch(TypedDict):
-    deviation: NotRequired[int | None]
-
-
 class ErrorBody(TypedDict):
     error: str
     message: str
@@ -174,23 +170,13 @@ class HandSettlement(TypedDict):
     reason: str
 
 
-class KillSwitchLockView(TypedDict):
-    source: str
-    rule: NotRequired[str | None]
-    name: NotRequired[str | None]
-    template: NotRequired[str | None]
-    since_ms: int
-    auto_lift_at_ms: NotRequired[int | None]
-    flatten: bool
+class NoSuchSymbol(TypedDict):
+    error: str
     message: str
+    suggestions: list[str]
 
 
-class KillSwitchView(TypedDict):
-    engaged: bool
-    since: NotRequired[int | None]
-    deviation: NotRequired[int | None]
-    locks: list[KillSwitchLockView]
-    message: NotRequired[str]
+NotFound: TypeAlias = ErrorBody | NoSuchSymbol
 
 
 OrderType: TypeAlias = (
@@ -266,11 +252,6 @@ class RealisedKnown(TypedDict):
     deals: list[int]
 
 
-class Remaining(TypedDict):
-    positions: int
-    orders: int
-
-
 RequestState: TypeAlias = (
     Literal[
         "completed",
@@ -285,6 +266,17 @@ RequestState: TypeAlias = (
     ]
     | str
 )
+
+
+class RuleLockView(TypedDict):
+    source: str
+    rule: str
+    name: str
+    template: str
+    since_ms: int
+    auto_lift_at_ms: NotRequired[int | None]
+    flatten: bool
+    message: str
 
 
 Settlement: TypeAlias = Literal["evidence", "operator"] | str
@@ -453,6 +445,38 @@ class EaPaymentDue(TypedDict):
     attempted: bool
 
 
+EaPlacement: TypeAlias = (
+    Literal["parked", "preparing", "running", "stopping", "saving"] | str
+)
+
+
+class SkippedItem(TypedDict):
+    path: str
+    size: int
+    reason: (
+        Literal[
+            "too_large",
+            "total_too_large",
+            "too_many",
+            "changing",
+            "name_conflict",
+            "unreadable",
+            "bad_name",
+            "path_not_kept",
+        ]
+        | str
+    )
+
+
+class EaCheckpointWarning(TypedDict):
+    skipped: list[SkippedItem]
+
+
+class EaRecovery(TypedDict):
+    recovered_at: str
+    checkpoint_at: str | None
+
+
 class EaAccountSummary(TypedDict):
     id: str
     login: int
@@ -466,7 +490,7 @@ class EaAccountSummary(TypedDict):
         Literal[
             "enabled",
             "paused",
-            "kill_switch",
+            "locked",
             "billing_hold",
             "resource_limit_reached",
             "pending_checkout",
@@ -474,6 +498,8 @@ class EaAccountSummary(TypedDict):
         ]
         | str
     )
+    placement: EaPlacement
+    waiting_for_capacity: bool
     startup_state: Literal["initial", "update", "restart", "failed"] | str | None
     chart_count: int
     active_charts: int
@@ -569,7 +595,7 @@ class EaDetail(TypedDict):
         Literal[
             "enabled",
             "paused",
-            "kill_switch",
+            "locked",
             "billing_hold",
             "resource_limit_reached",
             "pending_checkout",
@@ -577,6 +603,8 @@ class EaDetail(TypedDict):
         ]
         | str
     )
+    placement: EaPlacement
+    waiting_for_capacity: bool
     ea_trial: EaTrial | None
     payment_due: EaPaymentDue | None
     resumable: bool
@@ -586,6 +614,10 @@ class EaDetail(TypedDict):
     uptime_seconds: int | None
     reconnecting: bool
     runner_unavailable: bool
+    auto_failover: bool
+    checkpoint_at: str | None
+    checkpoint_warning: EaCheckpointWarning | None
+    recovery: EaRecovery | None
     files: list[EaFile]
     indicators: list[EaIndicator]
 
@@ -811,8 +843,6 @@ class CopierSummary(TypedDict):
     id: str
     name: str
     status: Literal["active", "paused"] | str
-    kill_switch: bool
-    kill_switch_at: int | None
     revision: int
     applied: bool
     master: CopierAccount
@@ -826,8 +856,6 @@ class Copier(TypedDict):
     id: str
     name: str
     status: Literal["active", "paused"] | str
-    kill_switch: bool
-    kill_switch_at: int | None
     revision: int
     applied: bool
     pending_hosts: list[str]
@@ -1037,6 +1065,7 @@ class CopyTrace(TypedDict):
             "stale_price",
             "stale_age",
             "unmapped_symbol",
+            "account_locked",
             "kill_switch",
             "conflict",
             "follower_unreachable",
@@ -1107,6 +1136,7 @@ class CopyTraceDetail(TypedDict):
             "stale_price",
             "stale_age",
             "unmapped_symbol",
+            "account_locked",
             "kill_switch",
             "conflict",
             "follower_unreachable",
@@ -1169,8 +1199,6 @@ WebhookEventType: TypeAlias = (
         "account.disconnected",
         "account.reconnected",
         "account.status",
-        "kill_switch.engaged",
-        "kill_switch.lifted",
         "billing_hold.on",
         "billing_hold.off",
         "alert.refused",
@@ -1195,8 +1223,6 @@ WebhookEventPattern: TypeAlias = (
         "account.disconnected",
         "account.reconnected",
         "account.status",
-        "kill_switch.engaged",
-        "kill_switch.lifted",
         "billing_hold.on",
         "billing_hold.off",
         "alert.refused",
@@ -1215,7 +1241,6 @@ WebhookEventPattern: TypeAlias = (
         "request.*",
         "order.*",
         "account.*",
-        "kill_switch.*",
         "billing_hold.*",
         "alert.*",
         "delivery.*",
@@ -1423,8 +1448,8 @@ class RuleAttention(TypedDict):
     message: str
 
 
-class RuleKillSwitchLock(TypedDict):
-    source: Literal["manual", "rule"] | str
+class RuleHeldLock(TypedDict):
+    source: Literal["rule"]
     rule: str | None
     name: str | None
     template: str | None
@@ -1434,9 +1459,9 @@ class RuleKillSwitchLock(TypedDict):
     message: str
 
 
-class RuleKillSwitch(TypedDict):
-    engaged: bool
-    locks: list[RuleKillSwitchLock]
+class RuleAccountLock(TypedDict):
+    locked: bool
+    locks: list[RuleHeldLock]
 
 
 class RuleMeter(TypedDict):
@@ -1486,7 +1511,7 @@ class RuleStatus(TypedDict):
         | str
     )
     waiting_for: str | None
-    lock: RuleKillSwitchLock | None
+    lock: RuleHeldLock | None
     suspended_until_ms: int | None
     next_reset_ms: int | None
     meters: list[RuleMeter]
@@ -1502,7 +1527,7 @@ class RuleAccountStatus(TypedDict):
     balance: float | None
     equity: float | None
     answered: bool
-    kill_switch: RuleKillSwitch | None
+    account_lock: RuleAccountLock | None
     rules: list[RuleStatus]
 
 
@@ -1996,7 +2021,7 @@ class RuleExecutionShown(TypedDict):
 
 class RuleLifted(TypedDict):
     rule: Rule
-    kill_switch: RuleKillSwitch
+    account_lock: RuleAccountLock
 
 
 class JournalRefusal(TypedDict):
@@ -2617,8 +2642,6 @@ WebhookEventPatternParam: TypeAlias = Literal[
     "account.disconnected",
     "account.reconnected",
     "account.status",
-    "kill_switch.engaged",
-    "kill_switch.lifted",
     "billing_hold.on",
     "billing_hold.off",
     "alert.refused",
@@ -2637,12 +2660,17 @@ WebhookEventPatternParam: TypeAlias = Literal[
     "request.*",
     "order.*",
     "account.*",
-    "kill_switch.*",
     "billing_hold.*",
     "alert.*",
     "delivery.*",
     "rule.*",
 ]
+
+
+class AccountLockView(TypedDict):
+    locked: bool
+    since: NotRequired[int | None]
+    locks: list[RuleLockView]
 
 
 class AccountView(TypedDict):
@@ -2665,7 +2693,7 @@ class AccountView(TypedDict):
     margin: NotRequired[float | None]
     margin_free: NotRequired[float | None]
     server_time: NotRequired[int | None]
-    kill_switch: KillSwitchView
+    account_lock: AccountLockView
 
 
 class CheckView(TypedDict):
@@ -2723,15 +2751,6 @@ class HistoryOrderView(TypedDict):
     time_done_msc: int
 
 
-class KillSwitchNotConnected(TypedDict):
-    error: str
-    kill_switch: KillSwitchView
-    message: str
-
-
-KillSwitchUnavailable: TypeAlias = ErrorBody | KillSwitchNotConnected
-
-
 class ModifyOrder(TypedDict):
     price: float
     sl: float
@@ -2760,7 +2779,7 @@ class PlaceOrder(TypedDict):
 Realised: TypeAlias = RealisedKnown | RealisedAwaited
 
 
-RequestResult: TypeAlias = TradeResult | ErrorBody | HandSettlement
+RequestResult: TypeAlias = TradeResult | ErrorBody | NoSuchSymbol | HandSettlement
 
 
 class RequestView(TypedDict):
@@ -2771,6 +2790,7 @@ class RequestView(TypedDict):
     realised: NotRequired[Realised]
     message: str
     error: NotRequired[str | None]
+    suggestions: NotRequired[list[str]]
     settlement: NotRequired[Settlement | None]
 
 
@@ -2785,6 +2805,9 @@ class SweptPosition(TypedDict):
 
 
 TradeConflict: TypeAlias = SymbolBusy | RequestView
+
+
+TradeNotFound: TypeAlias = ErrorBody | NoSuchSymbol | RequestView
 
 
 TradeReadOnly: TypeAlias = ErrorBody | RequestView
@@ -2899,16 +2922,6 @@ class CloseAllOutcome(TypedDict):
     cancellations: NotRequired[list[SweptOrder]]
     cancel_failed: NotRequired[list[CancelRefused]]
     orders_remaining: NotRequired[int | None]
-    message: str
-
-
-class KillSwitchOutcome(TypedDict):
-    flat: bool
-    cancelled: list[SweptOrder]
-    closed: list[SweptPosition]
-    remaining: NotRequired[Remaining | None]
-    unanswered: list[str]
-    kill_switch: KillSwitchView
     message: str
 
 

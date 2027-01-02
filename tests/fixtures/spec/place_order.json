@@ -113,7 +113,11 @@
     },
     "no_such_symbol": {
       "error": "no_such_symbol",
-      "message": "The broker has no symbol called XAUUSD.r."
+      "message": "The broker has no symbol called XAUUSD. Similar symbols on this account: XAUUSD.r, XAUUSDm. Call GET /v1/accounts/acc_0195f1e2a3b47c8d9e0f1a2b3c4d5e6f/symbols for the full list.",
+      "suggestions": [
+        "XAUUSD.r",
+        "XAUUSDm"
+      ]
     }
   },
   "409": {
@@ -220,13 +224,13 @@
     }
   },
   "423": {
+    "account_locked": {
+      "error": "account_locked",
+      "message": "The account is locked by the rule Daily loss limit (until 22:00 UTC): new orders and changes to pending orders are refused until the lock is lifted. Closing positions, canceling orders and setting stops still work."
+    },
     "billing_hold": {
       "error": "billing_hold",
       "message": "The account is close-only because the workspace's payment is overdue: new orders and changes to pending orders are refused until the payment goes through. Closing positions, canceling orders and setting stops still work."
-    },
-    "kill_switch_engaged": {
-      "error": "kill_switch_engaged",
-      "message": "The account's kill switch is engaged: new orders and changes to pending orders are refused until it is lifted. Closing positions, canceling orders and setting stops still work."
     },
     "rule_blocked": {
       "error": "rule_blocked",

@@ -23,7 +23,7 @@
   "409": {
     "conflict": {
       "error": "conflict",
-      "message": "Another change to these EAs is in progress. Try again in a moment."
+      "message": "Files can't be changed while the EAs are starting. Try again once they run."
     }
   },
   "422": {
